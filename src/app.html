@@ -186,7 +186,7 @@ table.tb td.n{white-space:nowrap}
 <body>
 
 <div id="bar">
-  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v0.4</small></div>
+  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v0.5</small></div>
   <button class="sec" id="bNew" title="Empezar un proyecto vacío">Nuevo</button>
   <button class="sec" id="bOpen" title="Abrir un proyecto guardado (.json)">Abrir</button>
   <button id="bSave" title="Guardar el proyecto en un archivo .json">Guardar</button>
@@ -366,7 +366,7 @@ table.tb td.n{white-space:nowrap}
 const LOGO='data:image/png;base64,/*LOGO*/';
 const LOGO_NAVAL='data:image/png;base64,/*NAVAL*/';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const VERSION='0.4';
+const VERSION='0.5';
 
 /* ================== equipos ================== */
 const EQ={
@@ -388,9 +388,9 @@ const EQ={
   ES125:{nombre:'BLUETTI ES125',linea:'ci',mppt:2,inp:1,sMax:'auto',comb:true,vmax:900,vocMin:0,mpptMin:394,mpptMax:686.8,full:null,vStart:null,iIn:160,iscIn:500,pMppt:null,pMpptMax:null,pIn:126000,pRec:140000,par:{red:8,isla:2},
     fuente:'Folleto Soluciones C&I V3.0 ES; cortocircuito según el informe de ensayo Intertek 260302102GZU (junio 2026)',
     filas:[['Tipo','Gabinete de 125 kW y 257 kWh refrigerado por líquido, trifásico 400 V; entrada FV opcional'],['Entradas MPPT','2, una entrada cada una; los strings se agrupan en una caja combinadora'],['Rango MPPT','394 a 686,8 V'],['Tensión máxima de entrada','900 V'],['Corriente máxima','160 A por entrada; cortocircuito 500 A'],['Potencia','126 kW nominal y 140 kW máxima de entrada FV'],['Paralelo','Hasta 8 equipos con red y 2 aislados']]},
-  ES125X:{nombre:'BLUETTI ES125X',linea:'ci',mppt:2,inp:2,sMax:'auto',comb:true,vmax:650,vocMin:0,mpptMin:250,mpptMax:530,full:[375,530],vStart:null,iIn:80,iscIn:96,pMppt:null,pMpptMax:null,pIn:110000,pRec:110000,par:{red:4,isla:4},
-    fuente:'Manual del usuario ES125X (2025) y ficha V1.2 ES; donde no coinciden se toma el valor más exigente',
-    filas:[['Tipo','Gabinete de 125 kW y 241 kWh refrigerado por aire, trifásico 400 V'],['Entradas MPPT','2, con 2 entradas cada una; los strings se agrupan en cajas combinadoras'],['Rango MPPT','250 a 530 V; plena potencia de 375 a 530 V'],['Tensión máxima de entrada','650 V'],['Corriente máxima','80 A por entrada; cortocircuito 96 A'],['Potencia','110 kW de entrada FV'],['Paralelo','Hasta 4 equipos']]},
+  ES125X:{nombre:'BLUETTI ES125X',linea:'ci',mppt:2,inp:2,sMax:'auto',comb:true,vmax:650,vocMin:0,mpptMin:250,mpptMax:530,full:[375,530],vStart:null,iIn:80,iscIn:96,pMppt:50000,pMpptMax:55000,pIn:110000,pRec:110000,par:{red:4,isla:4},
+    fuente:'Manual del usuario ES125X (mayo 2026) y ficha V1.2 ES; en la tensión, donde no coinciden, se toma el valor más exigente',
+    filas:[['Tipo','Gabinete de 125 kW y 241 kWh refrigerado por aire, trifásico 400 V'],['Entradas MPPT','2, con 2 entradas cada una; los strings se agrupan en cajas combinadoras'],['Rango MPPT','250 a 530 V; plena potencia de 375 a 530 V'],['Tensión máxima de entrada','650 V'],['Corriente máxima','80 A por entrada; cortocircuito 96 A'],['Potencia','110 kW de entrada FV: 2 convertidores de 50 kW nominales y 55 kW máximos, uno por MPPT'],['Paralelo','Hasta 4 equipos, con red o aislado']]},
   ES215:{nombre:'BLUETTI ES215',linea:'ci',sinFV:true,mppt:0,par:{red:6,isla:null},
     fuente:'Ficha ES215 V4.0 ES',
     filas:[['Tipo','Gabinete de 215 kW y 418 kWh refrigerado por líquido, 800 o 690 V trifásico'],['Entrada FV','No tiene: los paneles se conectan con un inversor de red aparte (acople en CA)'],['Paralelo','Hasta 6 equipos conectados a red']]}
@@ -582,6 +582,7 @@ function designStrings(){
   if(w.nMin>w.nMax){msgs.push(['er',`Con este panel no hay cantidad de paneles por string que cumpla: el mínimo es ${w.nMin} y el máximo ${w.nMax}.`]);return res;}
   const p=S.panel, imp=num(p.imp), isc=num(p.isc), pmax=num(p.pmax);
   const slotsTotal=e.mppt*cant, spm=spmOf(e,imp,isc);
+  const needM=(k,n)=>Math.min(k,Math.max(Math.ceil(k/spm),e.pMpptMax?Math.ceil(k*n*pmax/e.pMpptMax):1));
   let mpptIdx=0;
   for(const s of S.sup){
     const P=Math.max(0,Math.floor(num(s.paneles)||0));
@@ -597,7 +598,7 @@ function designStrings(){
       for(let k=1;k<=maxS;k++){
         const n=Math.min(w.nMax,Math.floor(P/k)); if(n<w.nMin)break;
         const used=n*k, inFull=w.nFmin==null||(n>=w.nFmin&&n<=w.nFmax);
-        const need=Math.ceil(k/spm), fits=mpptIdx+need<=slotsTotal;
+        const need=needM(k,n), fits=mpptIdx+need<=slotsTotal;
         // potencia aprovechable: la corriente de cada entrada se recorta en su máximo
         const bq=Math.floor(k/need), bx=k%need; let iEff=0, pOK=true;
         for(let j=0;j<need;j++){const st=bq+(j<bx?1:0), q=Math.floor(st/e.inp), rr=st%e.inp;
@@ -623,7 +624,7 @@ function designStrings(){
     if(e.vocMin&&vocStc<e.vocMin)r.msgs.push(['av',`Voc del string ${fmt(vocStc,1)} V, bajo el recomendado de ${e.vocMin} V.`]);
     if(e.vStart&&vocStc<e.vStart+10)r.msgs.push(['av',`Voc del string ${fmt(vocStc,1)} V, cerca de la tensión de arranque de ${e.vStart} V: con poca luz puede tardar en arrancar.`]);
     // MPPT
-    const nM=Math.ceil(r.s/spm), base=Math.floor(r.s/nM), extra=r.s%nM;
+    const nM=needM(r.s,r.n), base=Math.floor(r.s/nM), extra=r.s%nM;
     for(let k=0;k<nM;k++){
       const strs=base+(k<extra?1:0);
       const unit=Math.floor(mpptIdx/e.mppt)+1, inp=mpptIdx%e.mppt+1;
@@ -644,7 +645,7 @@ function designStrings(){
   // MPPT disponibles
   if(mpptIdx>slotsTotal)msgs.push(['er',`Hacen falta ${mpptIdx} entradas MPPT y ${cant>1?'los equipos tienen':'el equipo tiene'} ${slotsTotal}. ${cant<pmx?'Sumá un equipo en paralelo o ':''}juntá superficies con la misma orientación.`]);
   // potencia por MPPT
-  if(e.pMppt){const over=res.mppts.filter(m=>m.w>e.pMppt); if(over.length){const mx=Math.max(...over.map(m=>m.w)); msgs.push(['av',`${over.length===res.mppts.length?'Todas las entradas':over.length+' entrada'+(over.length>1?'s':'')} pasan los ${fmt(e.pMppt)} W por MPPT (hasta ${fmt(mx)} W): se recorta en las horas pico. El máximo recomendado es ${fmt(e.pRec/e.mppt)} W por entrada.`]);}}
+  if(e.pMppt){const over=res.mppts.filter(m=>m.w>e.pMppt); if(over.length){const mx=Math.max(...over.map(m=>m.w)); msgs.push(['av',`${over.length===res.mppts.length&&over.length>1?'Todas las entradas pasan':over.length>1?over.length+' entradas pasan':'Una entrada pasa'} los ${fmt(e.pMppt)} W nominales por MPPT (hasta ${fmt(mx)} W): se recorta en las horas pico. El máximo ${e.pMpptMax?'':'recomendado '}es ${fmt(e.pMpptMax||e.pRec/e.mppt)} W por MPPT.`]);}}
   if(e.pMpptMax){const over=res.mppts.filter(m=>m.w>e.pMpptMax); if(over.length)msgs.push(['er',`${over.length===res.mppts.length&&over.length>1?'Todas las entradas superan':over.length>1?over.length+' entradas superan':'Una entrada supera'} la potencia máxima de ${fmt(e.pMpptMax)} W por MPPT (hasta ${fmt(Math.max(...over.map(m=>m.w)))} W).`]);}
   // potencia total
   const pRec=e.pRec*cant, pIn=e.pIn*cant;

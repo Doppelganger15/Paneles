@@ -60,6 +60,6 @@ python3 test/t_equipos.py                        # armado de strings de cada equ
 
 - Radiación y generación: PVGIS 5.3, Centro Común de Investigación de la Comisión Europea.
 - Especificaciones de los equipos: fichas técnicas BLUETTI de cada modelo, folleto Soluciones C&I V3.0 (ES125), manuales del usuario HV6K, HV10K y ES125X, e informe de ensayo Intertek del ES125 (cortocircuito).
-- Pendiente de confirmar con BLUETTI: ES125X (la ficha V1.2 y el manual no coinciden; se usa el valor más exigente) y el máximo de cortocircuito de HV6K y ES60, que sus documentos no informan.
+- Pendiente de confirmar con BLUETTI: el rango de tensión MPPT del ES125X (la ficha V1.2 y el manual no coinciden; se usa el más exigente) y el máximo de cortocircuito de HV6K y ES60, que sus documentos no informan.
 - HV6K y HV10K: versión aislada de red (sin paralelo). La versión híbrida con HB500E tiene otros límites y no está cargada.
 - Lector de PDF: pdf.js 4.10.38, cargado desde jsDelivr solo cuando se abre un plano en PDF.
