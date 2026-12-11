@@ -46,6 +46,17 @@ Requisitos del puente: PHP 7.4 o superior con salida a internet por HTTPS (cURL 
 
 Hace falta el puente porque PVGIS no acepta consultas hechas desde una página web; sí las acepta desde un servidor.
 
+## Cómo se publica cada versión
+
+Cada cambio de la herramienta sale junto con su manual, con los dos números de versión subidos 0,1:
+
+1. Subir `VERSION` en `src/app.html` y `VERSION_MANUAL` en `docs/manual/build_manual.py`.
+2. `python3 build.py`, `python3 docs/manual/capturas.py` y `python3 docs/manual/build_manual.py`.
+3. Subir los dos archivos a la carpeta «Diseño FV» del Drive de Naval Motor: `Diseño FV Bluetti X.Y.html` y `Manual del Diseño FV Bluetti X.Y.pdf`.
+4. Commit y push a este repositorio.
+
+Versiones publicadas: herramienta 1.5 (en el código figuraba como 0.5) y manual 1.0. La próxima es herramienta 1.6 y manual 1.1.
+
 ## Modificar
 
 Editar `src/app.html` o `src/plano.js` y volver a armar:
