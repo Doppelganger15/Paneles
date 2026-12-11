@@ -7,6 +7,8 @@ APP=(R/'dist/diseno-fv-bluetti.html').as_uri()
 fx=json.load(open(IMG/'ejemplo_satelite.json'))
 GEN_TECHO=[168,142,137,110,88,72,80,104,121,148,158,171]
 GEN_TERR=[170,143,136,106,83,67,75,99,118,148,160,174]
+GEN_SUR=[152,119,104,74,52,39,46,67,89,123,141,157]
+r0=fx['roof']; GALPON=[r0[0],r0[1],[2*r0[2][0]-r0[1][0],2*r0[2][1]-r0[1][1]],[2*r0[3][0]-r0[0][0],2*r0[3][1]-r0[0][1]]]; RIDGE=[r0[3],r0[2]]
 marks={}
 async def main():
     async with async_playwright() as p:
@@ -60,35 +62,48 @@ async def main():
         await cap('p2_equipo','section[data-step="equipo"] .card',[
             (6,'[data-k="equipo.modelo"]','l'),(7,'#eqCant','l'),(8,'#eqSpec table','tl'),(9,'#eqSpec p','l')],nth=1)
         await cap('p2_criterios','section[data-step="equipo"] .card',[
-            (10,'[data-k="crit.tcelda"]','l'),(11,'[data-k="crit.perdidas"]','l'),(12,'[data-k="crit.retiro"]','l'),(13,'[data-k="crit.filas"]','l')],nth=2)
+            (10,'[data-k="crit.tcelda"]','l'),(11,'[data-k="crit.perdidas"]','l'),(12,'[data-k="crit.retiro"]','l'),(13,'[data-k="crit.pasillo"]','l'),(14,'[data-k="crit.filas"]','l')],nth=2)
         # ---------- Paso 3
         await pg.click('[data-go="superficies"]'); await pg.wait_for_timeout(200)
         await pg.set_input_files('#fPlano',str(IMG/'ejemplo_satelite.png')); await pg.wait_for_timeout(800)
         await pg.locator('#planoCard').scroll_into_view_if_needed()
         await pg.click('[data-cvmode="escala"]'); await click_img(fx['scale'][0]); await click_img(fx['scale'][1])
         await pg.fill('#escM','10'); await pg.click('#bEscOk'); await pg.wait_for_timeout(100)
-        await pg.fill('[data-k="sup.0.nombre"]','Techo norte'); await pg.wait_for_timeout(80)
+        await pg.fill('[data-k="sup.0.nombre"]','Galpón'); await pg.wait_for_timeout(80)
         await pg.click('[data-cvmode="dibujar"]')
-        for q in fx['roof']: await click_img(q)
-        await click_img(fx['roof'][0]); r=fx['roof']; await click_img([(r[0][0]+r[1][0])/2,(r[0][1]+r[1][1])/2]); await pg.wait_for_timeout(200)
-        await pg.click('[data-usefit]'); await pg.wait_for_timeout(150)
+        for q in GALPON: await click_img(q)
+        await click_img(GALPON[0]); await pg.wait_for_timeout(200)
+        await pg.click('#cvMsg [data-cvmode="cumbrera"]'); await click_img(RIDGE[0]); await click_img(RIDGE[1]); await pg.wait_for_timeout(250)
         await pg.click('#bSupAdd'); await pg.wait_for_timeout(100)
-        await pg.select_option('[data-k="sup.1.montaje"]','plano'); await pg.fill('[data-k="sup.1.nombre"]','Terraza'); await pg.fill('[data-k="sup.1.incl"]','15'); await pg.wait_for_timeout(100)
-        await pg.select_option('#cvSup',index=1); await pg.click('[data-cvmode="dibujar"]')
+        await pg.select_option('[data-k="sup.2.montaje"]','plano'); await pg.fill('[data-k="sup.2.nombre"]','Terraza'); await pg.fill('[data-k="sup.2.incl"]','15'); await pg.wait_for_timeout(100)
+        await pg.select_option('#cvSup',index=2); await pg.click('[data-cvmode="dibujar"]')
         for q in fx['terr']: await click_img(q)
         await click_img(fx['terr'][0]); await pg.wait_for_timeout(200)
-        b1=pg.locator('[data-usefit]'); 
-        if await b1.count(): await b1.first.click(); await pg.wait_for_timeout(150)
         await pg.select_option('#cvSup',index=0); await pg.wait_for_timeout(100)
         await pg.evaluate("window.scrollTo(0,0)")
         # marcadores sobre el lienzo
-        e0=await img_pt(fx['roof'][0]); e1=await img_pt(fx['roof'][1]); mid=[(e0[0]+e1[0])/2,(e0[1]+e1[1])/2]
+        r0p=await img_pt(RIDGE[0]); r1p=await img_pt(RIDGE[1]); rm=[r0p[0]*0.75+r1p[0]*0.25,r0p[1]*0.75+r1p[1]*0.25]
         t0=await img_pt([fx['terr'][0][0]+80,fx['terr'][0][1]+30])
+        cvb=await pg.locator('#cv').bounding_box()
         await cap('p3_lienzo','#planoCard',[
-            (1,'#bPlano','l'),(2,'[data-cvmode="escala"]','b'),(3,'label:has(#norteIn)','b'),(4,'#cvSup','b'),(5,'[data-cvmode="dibujar"]','b'),(6,'[data-cvmode="borde"]','b'),
-            (7,[mid[0]-18,mid[1]-30,1,1],'c'),(8,[t0[0],t0[1],1,1],'c'),(9,'#cvZoom','l'),(10,'#cvMsg','l')])
-        await cap('p3_superficie','#supList .card',[
-            (11,'[data-k="sup.0.montaje"]','l'),(12,'[data-k="sup.0.incl"]','l'),(13,'[data-k="sup.0.orient"]','l'),(14,'[data-k="sup.0.paneles"]','l'),(15,'[data-k="sup.0.nStr"]','l'),(16,'[data-fitout]','l'),(17,'[data-cvsel]','l')],nth=0)
+            (1,'#bPlano','l'),(2,'[data-cvmode="escala"]','b'),(3,'label:has(#norteIn)','b'),(4,'#cvSup','b'),(5,'[data-cvmode="dibujar"]','b'),(6,'[data-cvmode="borde"]','b'),(7,'.tools [data-cvmode="cumbrera"]','b'),
+            (8,[rm[0],rm[1]-16,1,1],'c'),(9,[t0[0],t0[1],1,1],'c'),(10,[cvb['x']+14,cvb['y']+cvb['height']-60,1,1],'c'),(11,'#cvZoom','l'),(12,'#cvMsg','l')])
+        await cap('p3_superficie','#supList > .card',[
+            (13,'[data-k="sup.1.montaje"]','l'),(14,'[data-k="sup.1.incl"]','l'),(15,'[data-k="sup.1.orient"]','l'),(16,'[data-k="sup.1.paneles"]','l'),(17,'[data-k="sup.1.nStr"]','l'),(18,'#supList > .card:nth-child(2) [data-supup]','l'),(19,'#supList > .card:nth-child(2) [data-supout] .msg','l'),(20,'#supList > .card:nth-child(2) [data-fitout]','l'),(21,'#supList > .card:nth-child(2) [data-cvsel]','l')],nth=1)
+        # dos aguas: acercar el galpón
+        await pg.evaluate("(P)=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),c=FV.cv,k=Math.min(c.W/(x1-x0),c.H/(y1-y0))*0.9; c.k=k; c.x=c.W/2-(x0+x1)/2*k; c.y=c.H/2-(y0+y1)/2*k; FV.cvDraw();}",GALPON)
+        await pg.locator('#cvWrap').scroll_into_view_if_needed(); await pg.wait_for_timeout(150)
+        async def vp_pt(ip):
+            return await pg.evaluate("(ip)=>{const r=FV.cv.el.getBoundingClientRect();return [r.left+FV.cv.x+ip[0]*FV.cv.k, r.top+FV.cv.y+ip[1]*FV.cv.k];}",ip)
+        cvb=await pg.locator('#cv').bounding_box()
+        g=await pg.evaluate("(()=>{const s=FV.S.sup[1],l=FV.layoutPoly(s),pk=l._pk?l._pk.idx:[];const free=l.px.map((r,i)=>i).filter(i=>!pk.includes(i));const c=r=>[(r[0][0]+r[2][0])/2,(r[0][1]+r[2][1])/2];return {free:free.length?c(l.px[free[0]]):null,used:c(l.px[pk[0]])};})()")
+        rq0=await vp_pt(RIDGE[0]); rq1=await vp_pt(RIDGE[1]); rq=[rq0[0]*0.82+rq1[0]*0.18,rq0[1]*0.82+rq1[1]*0.18]
+        fr=await vp_pt(g['free']) if g['free'] else None
+        items=[(1,[rq[0],rq[1],1,1],'c')]
+        if fr: items.append((2,[fr[0],fr[1],1,1],'c'))
+        items.append((3,[cvb['x']+14,cvb['y']+cvb['height']-50,1,1],'c'))
+        await cap('p3_dosaguas','#cvWrap',items)
+        await pg.click('[data-zoom="fit"]'); await pg.wait_for_timeout(100)
         # ---------- Paso 4
         await pg.click('[data-go="sombras"]'); await pg.wait_for_timeout(150)
         await pg.click('#bObsAdd'); await pg.wait_for_timeout(80)
@@ -100,7 +115,7 @@ async def main():
         # ---------- Paso 5
         await pg.click('[data-go="generacion"]'); await pg.wait_for_timeout(200)
         await pg.fill('[data-k="temp.manual"]','-2'); await pg.wait_for_timeout(100)
-        for i,v in enumerate([GEN_TECHO,GEN_TERR]):
+        for i,v in enumerate([GEN_TECHO,GEN_SUR,GEN_TERR]):
             await pg.locator('[data-pvman]').nth(i).click(); await pg.locator('[data-mantext]').nth(i).fill(' '.join(map(str,v))); await pg.locator('[data-mansave]').nth(i).click(); await pg.wait_for_timeout(150)
         await pg.evaluate("FV.S.sup.forEach(s=>{if(s.pv)s.pv.archivo='PVcalc_ejemplo.json'})"); await pg.click('[data-go="generacion"]'); await pg.wait_for_timeout(200)
         await pg.locator('[data-pvurl]').first.click(); await pg.wait_for_timeout(150)

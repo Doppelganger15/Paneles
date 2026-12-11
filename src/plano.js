@@ -15,6 +15,7 @@ function imgReady(){const im=ensurePlanoImg(); return !!(im&&im.complete&&im.nat
 function mpp(){const e=S.plano.esc; if(!e||!e.a||!e.b||!(num(e.m)>0))return null; const d=Math.hypot(e.b[0]-e.a[0],e.b[1]-e.a[1]); return d>0?num(e.m)/d:null;}
 function vecBearing(dx,dy){const th=deg(Math.atan2(dx,-dy)); return ((th-(num(S.plano.norte)||0))%360+360)%360;}
 function bearingVec(b){const th=rad(b+(num(S.plano.norte)||0)); return [Math.sin(th),-Math.cos(th)];}
+function deg360(b){return ((Math.round(b)%360)+360)%360;}
 function angDiff(a,b){return Math.abs(((a-b)%360+540)%360-180);}
 
 /* ---- geometría ---- */
@@ -50,7 +51,7 @@ function layoutPoly(s){
   if(!pl||!pw)return {err:'Faltan las medidas del panel (paso 2).'};
   if(selfCross(s.poly))return {err:'El dibujo se cruza a sí mismo: corregí los vértices.'};
   const l=loc();
-  const key=JSON.stringify([s.poly,s.edge,s.incl,s.orient,s.montaje,s.disp,S.plano.esc,S.plano.norte,pl,pw,S.crit.retiro,S.crit.sep,S.crit.filas,l&&l.lat]);
+  const key=JSON.stringify([s.poly,s.edge,s.dir,s.incl,s.orient,s.montaje,s.disp,S.plano.esc,S.plano.norte,pl,pw,S.crit.retiro,S.crit.sep,S.crit.filas,S.crit.pasillo,S.crit.pasilloAncho,S.crit.bloque,l&&l.lat]);
   if(layCache.has(key))return layCache.get(key);
   const res=layoutCompute(s,m,pl,pw,l);
   if(layCache.size>80)layCache.clear(); layCache.set(key,res); return res;
@@ -65,7 +66,23 @@ function faceInfo(s,P){
     if(s.montaje==='plano'&&angDiff(vecBearing(nx,ny),num(s.orient)||0)>90){nx=-nx;ny=-ny;}
     return {vx:nx,vy:ny,bearing:vecBearing(nx,ny),fromEdge:true};
   }
+  if(s.dir&&s.dir.length===2){const L=Math.hypot(s.dir[0],s.dir[1]); if(L>1e-9){const vx=s.dir[0]/L,vy=s.dir[1]/L; return {vx,vy,bearing:vecBearing(vx,vy),fromEdge:true,fromRidge:true};}}
   const [vx,vy]=bearingVec(num(s.orient)||0); return {vx,vy,bearing:num(s.orient)||0,fromEdge:false};
+}
+/* pasillos: cada cuántas filas va un pasillo de mantenimiento (0 = ninguno) */
+function aisleEvery(disp,rowsEst,flat){
+  const c=S.crit.pasillo;
+  if(c==null||c==='auto')return flat?0:(rowsEst>3?(disp==='vertical'?2:4):0);
+  return Math.max(0,Math.floor(num(c)||0));
+}
+function aisleW(){return Math.max(0,num(S.crit.pasilloAncho)??60)/100;}
+/* cortes a lo largo de la fila: bloques iguales de hasta crit.bloque metros, separados por un pasillo */
+function blockBands(u0,u1){
+  const Lmax=num(S.crit.bloque)||0, aw=aisleW(), U=u1-u0;
+  if(!(Lmax>0)||U<=Lmax||aw<=0)return [];
+  const nb=Math.ceil((U+aw)/(Lmax+aw)), bl=(U-(nb-1)*aw)/nb, out=[];
+  for(let j=1;j<nb;j++){const a=u0+j*bl+(j-1)*aw; out.push([a,a+aw]);}
+  return out;
 }
 function layoutCompute(s,m,pl,pw,l){
   const P=s.poly.map(p=>[p[0]*m,p[1]*m]);
@@ -77,35 +94,87 @@ function layoutCompute(s,m,pl,pw,l){
   let umin=Infinity,umax=-Infinity,vmin=Infinity,vmax=-Infinity;
   for(const q of Q){if(q[0]<umin)umin=q[0];if(q[0]>umax)umax=q[0];if(q[1]<vmin)vmin=q[1];if(q[1]>vmax)vmax=q[1];}
   const opts=s.disp==='auto'?['vertical','horizontal']:[s.disp];
+  const aw=aisleW(), bands=blockBands(umin+ret,umax-ret);
   let best=null;
   for(const disp of opts){
     const d=disp==='vertical'?pl:pw, w=disp==='vertical'?pw:pl;
     let depth,pitch,gap=null;
     if(inc){depth=d;pitch=d+sep;}
     else{const g=rowGap(s,d,l,fi.bearing); if(g.err)return {err:g.err}; depth=d*Math.cos(tilt); gap=g.gap; pitch=depth+gap;}
+    const gapR=inc?sep:gap, Na=aisleEvery(disp,Math.floor((vmax-vmin-2*ret+gapR)/pitch),!inc);
     const pu=w+sep, step=Math.max(0.02,Math.min(0.1,pu/12)), NV=6;
     let bd=null;
     for(let ov=0;ov<NV;ov++){
-      const rects=[]; let rows=0,maxRow=0;
-      for(let v0=vmin+ret+ov*pitch/NV; v0+depth+ret<=vmax+1e-9; v0+=pitch){
-        let cnt=0,u=umin+ret,first=null,last=null;
+      const rects=[]; let rows=0,maxRow=0,ri=0;
+      for(let v0=vmin+ret+ov*pitch/NV; v0+depth+ret<=vmax+1e-9; ri++){
+        let cnt=0,u=umin+ret,run0=null,runEnd=null;
         while(u+w+ret<=umax+1e-9){
-          if(rectIn(u-ret,v0-ret,u+w+ret,v0+depth+ret,Q)){rects.push([u,v0,u+w,v0+depth]);cnt++;if(first==null)first=u;last=u+w;u+=pu;}
+          const bnd=bands.find(b=>u<b[1]-1e-9&&u+w>b[0]+1e-9);
+          if(bnd){u=bnd[1]; if(run0!=null){maxRow=Math.max(maxRow,runEnd-run0);run0=null;} continue;}
+          if(rectIn(u-ret,v0-ret,u+w+ret,v0+depth+ret,Q)){rects.push([u,v0,u+w,v0+depth,ri,bands.filter(b=>u>=b[1]-1e-9).length]);cnt++;
+            if(run0!=null&&u-runEnd>sep+1e-6){maxRow=Math.max(maxRow,runEnd-run0);run0=null;}
+            if(run0==null)run0=u; runEnd=u+w; u+=pu;}
           else u+=step;
           if(rects.length>6000)break;
         }
-        if(cnt){rows++;maxRow=Math.max(maxRow,last-first);}
+        if(run0!=null)maxRow=Math.max(maxRow,runEnd-run0);
+        if(cnt)rows++;
+        v0+=depth+((Na>0&&(ri+1)%Na===0)?Math.max(gapR,aw):gapR);
       }
       if(!bd||rects.length>bd.rects.length)bd={rects,rows,maxRow};
     }
-    const cand={disp,n:bd.rects.length,rects:bd.rects,rows:bd.rows,rowLen:bd.maxRow,pitch:inc?null:pitch,gap};
+    const cand={disp,n:bd.rects.length,rects:bd.rects,rows:bd.rows,rowLen:bd.maxRow,pitch:inc?null:pitch,gap,aisle:Na,blocks:bands.length+1};
     if(!best||cand.n>best.n)best=cand;
   }
   const toImg=(u,vp)=>{const v=vp/k;return [(u*ux+v*fi.vx)/m,(u*uy+v*fi.vy)/m];};
   best.px=best.rects.map(r=>[toImg(r[0],r[1]),toImg(r[2],r[1]),toImg(r[2],r[3]),toImg(r[0],r[3])]);
+  best.row=best.rects.map(r=>r[4]); best.blk=best.rects.map(r=>r[5]);
   delete best.rects;
   const aPlan=polyArea(P);
   return Object.assign(best,{bearing:Math.round(fi.bearing*10)/10,fromEdge:fi.fromEdge,areaPlan:aPlan,areaReal:aPlan*k});
+}
+
+/* ---- qué lugares se usan cuando el equipo admite menos paneles de los que entran ----
+   Se toman filas completas desde el centro del campo (lejos de los bordes, donde el viento carga más)
+   y se ordenan en zigzag para que cada string quede junto. */
+function choosePos(lay,P){
+  const N=lay.px.length; P=Math.max(0,Math.min(N,P|0));
+  if(lay._pk&&lay._pk.P===P)return lay._pk.idx;
+  const rows=new Map(); (lay.row||lay.px.map(()=>0)).forEach((r,i)=>{if(!rows.has(r))rows.set(r,[]);rows.get(r).push(i);});
+  const keys=[...rows.keys()].sort((a,b)=>a-b), take=new Map();
+  if(P>=N)keys.forEach(k=>take.set(k,rows.get(k)));
+  else{
+    // bloques de filas entre pasillos: se llenan enteros, empezando por el del centro
+    const Na=lay.aisle||0, gOf=k=>Na>0?Math.floor(k/Na):0, groups=new Map();
+    keys.forEach(k=>{const g=gOf(k); if(!groups.has(g))groups.set(g,[]); groups.get(g).push(k);});
+    const gk=[...groups.keys()].sort((a,b)=>a-b), gmid=(gk[0]+gk[gk.length-1])/2;
+    const gorder=gk.slice().sort((a,b)=>Math.abs(a-gmid)-Math.abs(b-gmid)||a-b);
+    let left=P;
+    for(const g of gorder){
+      if(left<=0)break;
+      const ks=groups.get(g), kmid=(ks[0]+ks[ks.length-1])/2, order=ks.slice().sort((a,b)=>Math.abs(a-kmid)-Math.abs(b-kmid)||a-b);
+      for(const k of order){if(left<=0)break; const a=rows.get(k); if(a.length<=left){take.set(k,a);left-=a.length;} else {const st=Math.floor((a.length-left)/2); take.set(k,a.slice(st,st+left)); left=0;}}
+    }
+  }
+  // orden de conexión: bloque por bloque y, dentro de cada bloque, fila por fila en zigzag
+  const blk=lay.blk||lay.px.map(()=>0), nb=Math.max(0,...blk)+1, idx=[];
+  for(let bi=0;bi<nb;bi++){let flip=false; for(const k of keys){if(!take.has(k))continue; const a=take.get(k).filter(i=>blk[i]===bi); if(!a.length)continue; idx.push(...(flip?a.slice().reverse():a)); flip=!flip;}}
+  lay._pk={P,idx}; return idx;
+}
+/* colores por entrada MPPT; los strings de una misma entrada alternan dos tonos */
+const MP_COL=['#1f5fa8','#c2671b','#23875a','#8a3fb8','#b03a48','#12808c','#7d6b12','#4d5b66'];
+function mpCol(i,alt){const h=MP_COL[i%MP_COL.length]; if(!alt)return h; const n=parseInt(h.slice(1),16),mix=c=>Math.round(c+(255-c)*0.28); return `rgb(${mix(n>>16&255)},${mix(n>>8&255)},${mix(n&255)})`;}
+/* para cada superficie: lugares usados en orden y el color de cada panel */
+function panelPaint(st){
+  const out=new Map(); if(!st)return out;
+  for(const r of st.sups){
+    const s=S.sup.find(x=>x.id===r.id); if(!s||!s.poly||s.poly.length<3)continue;
+    const lay=layoutPoly(s); if(!lay||lay.err||!lay.px)continue;
+    const idx=choosePos(lay,r.P), col=new Array(idx.length).fill(null);
+    if(r.n>0&&r.mppts.length){let t=0; for(const m of r.mppts)for(let j=0;j<m.strs;j++)for(let q=0;q<r.n&&t<idx.length;q++)col[t++]={c:mpCol(m.idx,j%2===1),mp:m};}
+    out.set(r.id,{idx,col,lay});
+  }
+  return out;
 }
 
 /* ---- lienzo ---- */
@@ -170,9 +239,16 @@ function cvClick(p){
     let bi=null,bd=14;
     for(let i=0;i<s.poly.length;i++){const a=toS(s.poly[i]),b=toS(s.poly[(i+1)%s.poly.length]); const d=distSeg(p,a,b); if(d<bd){bd=d;bi=i;}}
     if(bi==null){toast('Hacé clic más cerca de un borde de la superficie.');return;}
-    s.edge=bi; cv.mode='';
-    const lay=layoutPoly(s); if(lay&&!lay.err&&lay.fromEdge){s.orient=Math.round(lay.bearing); toast(`Orientación de «${s.nombre||'superficie'}»: ${cardName(s.orient)}.`);}
+    s.edge=bi; s.dir=null; s.ridge=null; cv.mode='';
+    const lay=layoutPoly(s); if(lay&&!lay.err&&lay.fromEdge){s.orient=deg360(lay.bearing); toast(`Orientación de «${s.nombre||'superficie'}»: ${cardName(s.orient)}.`);}
     commit(true); cvUI(); return;
+  }
+  if(cv.mode==='cumbrera'){
+    if(!s||!s.poly){cv.mode='';cvUI();return;}
+    cv.pts.push(snapPoly(p,s.poly)); if(cv.pts.length<2){cvUI();return;}
+    const [a,b]=cv.pts; cv.pts=[]; cv.mode='';
+    if(Math.hypot(b[0]-a[0],b[1]-a[1])<2){toast('Marcá los dos extremos de la cumbrera, separados.');cvUI();return;}
+    splitRidge(s,a,b); cvUI(); return;
   }
   // sin modo: elegir superficie tocando dentro
   const hit=S.sup.find(x=>x.poly&&x.poly.length>=3&&pip(ip,x.poly)); if(hit&&hit.id!==cv.sel){cv.sel=hit.id; $('#cvSup').value=hit.id; cvUI();}
@@ -180,16 +256,58 @@ function cvClick(p){
 function distSeg(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy; let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0; t=Math.max(0,Math.min(1,t)); return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);}
 function cvClose(){
   const s=selSup(); if(!s||cv.tmp.length<3)return;
-  s.poly=cv.tmp.map(p=>[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10]); s.edge=null; cv.tmp=[];
+  s.poly=cv.tmp.map(p=>[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10]); s.edge=null; s.dir=null; s.ridge=null; cv.tmp=[];
   cv.mode=s.montaje==='plano'?'':'borde';
   commit(true); cvUI();
-  toast(s.montaje==='plano'?'Superficie dibujada.':'Superficie dibujada. Ahora hacé clic en el alero.');
+  toast(s.montaje==='plano'?'Superficie dibujada.':'Superficie dibujada. Si el techo es de un agua, hacé clic en el alero; si es a dos aguas, marcá la cumbrera.');
+}
+/* acerca el clic a un vértice o a un borde de la superficie (12 px en pantalla) */
+function snapPoly(p,poly){
+  let best=null,bd=12;
+  poly.forEach(q=>{const sp=toS(q),d=Math.hypot(sp[0]-p[0],sp[1]-p[1]); if(d<bd){bd=d;best=q.slice();}});
+  if(best)return best;
+  for(let i=0;i<poly.length;i++){const a=toS(poly[i]),b=toS(poly[(i+1)%poly.length]),dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy; if(!L)continue;
+    const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)), x=a[0]+t*dx, y=a[1]+t*dy, d=Math.hypot(x-p[0],y-p[1]);
+    if(d<bd){bd=d;best=toI(x,y);}}
+  return best||toI(p[0],p[1]);
+}
+/* corta un polígono con la recta a-b y se queda con el lado sg */
+function clipHalf(P,a,b,sg){
+  const side=p=>sg*((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])), out=[];
+  for(let i=0;i<P.length;i++){const c=P[i],n=P[(i+1)%P.length],sc=side(c),sn=side(n);
+    if(sc>=0)out.push(c);
+    if((sc>0&&sn<0)||(sc<0&&sn>0)){const t=sc/(sc-sn); out.push([c[0]+(n[0]-c[0])*t,c[1]+(n[1]-c[1])*t]);}}
+  const q=[]; for(const p of out){const r=[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10]; const l=q[q.length-1]; if(!l||Math.hypot(l[0]-r[0],l[1]-r[1])>0.3)q.push(r);}
+  if(q.length>2&&Math.hypot(q[0][0]-q[q.length-1][0],q[0][1]-q[q.length-1][1])<=0.3)q.pop();
+  return q;
+}
+function cardShort(b){const v=((b%360)+360)%360; let best=CARD[0],bd=999; for(const c of CARD){const d=angDiff(v,c[1]); if(d<bd){bd=d;best=c;}} return best[0].toLowerCase();}
+/* techo a dos aguas: divide la superficie por la cumbrera en dos superficies con su propia orientación */
+function splitRidge(s,a,b){
+  const P=s.poly, A=polyArea(P), H=[clipHalf(P,a,b,1),clipHalf(P,a,b,-1)];
+  if(H.some(h=>h.length<3||polyArea(h)<A*0.03)){toast('La cumbrera tiene que cruzar la superficie de lado a lado.');return false;}
+  const ex=b[0]-a[0], ey=b[1]-a[1], L=Math.hypot(ex,ey);
+  const onLine=p=>Math.abs(ex*(p[1]-a[1])-ey*(p[0]-a[0]))/L<1, tOf=p=>((p[0]-a[0])*ex+(p[1]-a[1])*ey)/L;
+  const halves=H.map(h=>{const c=centroid(h); let nx=-ey/L, ny=ex/L; if((c[0]-a[0])*nx+(c[1]-a[1])*ny<0){nx=-nx;ny=-ny;}
+    const on=h.filter(onLine).sort((p,q)=>tOf(p)-tOf(q)), ridge=on.length>=2?[on[0],on[on.length-1]]:[a,b];
+    return {poly:h,dir:[Math.round(nx*1e4)/1e4,Math.round(ny*1e4)/1e4],bearing:vecBearing(nx,ny),ridge};});
+  const l=loc(), want=l&&l.lat>0?180:0;
+  halves.sort((x,y)=>angDiff(x.bearing,want)-angDiff(y.bearing,want));
+  const base=(s.nombre||'Techo').replace(/\s*·\s*agua\s.*$/i,'');
+  const [h1,h2]=halves;
+  Object.assign(s,{poly:h1.poly,dir:h1.dir,ridge:h1.ridge,edge:null,orient:deg360(h1.bearing),nombre:`${base} · agua ${cardShort(h1.bearing)}`,paneles:''});
+  const n={id:uid(),nombre:`${base} · agua ${cardShort(h2.bearing)}`,montaje:s.montaje,incl:s.incl,orient:deg360(h2.bearing),paneles:'',L:'',W:'',disp:s.disp,nStr:'',poly:h2.poly,edge:null,dir:h2.dir,ridge:h2.ridge};
+  S.sup.splice(S.sup.indexOf(s)+1,0,n);
+  commit(true);
+  toast(`Techo a dos aguas: «${s.nombre}» y «${n.nombre}», cada una con su orientación y sus propios strings.`);
+  return true;
 }
 function cvSetMode(m){
   if(!imgReady()){toast('Primero elegí una imagen o un plano.');return;}
   const s=selSup();
-  if((m==='dibujar'||m==='borde')&&!s)return;
-  if(m==='borde'&&!(s.poly&&s.poly.length>=3)){toast('Primero dibujá la superficie.');return;}
+  if((m==='dibujar'||m==='borde'||m==='cumbrera')&&!s)return;
+  if((m==='borde'||m==='cumbrera')&&!(s.poly&&s.poly.length>=3)){toast('Primero dibujá la superficie.');return;}
+  if(m==='cumbrera'&&s.montaje==='plano'){toast('La cumbrera es para techos inclinados: elegí «Techo inclinado» en el montaje de la superficie.');return;}
   if(m==='dibujar'&&s.poly&&s.poly.length){ s.poly=null; s.edge=null; commit(false); }
   cv.mode=cv.mode===m?'':m; cv.pts=[]; cv.tmp=[]; $('#escForm').style.display='none'; cvUI();
 }
@@ -201,10 +319,11 @@ function cvUI(){
     'escala-m':'Escribí la distancia real entre los dos puntos.',
     'norte':'Hacé clic en la cola y después en la punta de la flecha de norte del plano.',
     'dibujar':`Hacé clic en cada esquina de ${nm}. Para cerrar, clic en el primer punto o doble clic. Arrastrá para mover la imagen.`,
-    'borde':s&&s.montaje==='plano'?`Hacé clic en el borde de ${nm} con el que se alinean las filas.`:`Hacé clic en el alero de ${nm}, el borde más bajo del faldón: los paneles miran hacia ese lado.`
+    'borde':s&&s.montaje==='plano'?`Hacé clic en el borde de ${nm} con el que se alinean las filas.`:`Si el techo es de un agua, hacé clic en el alero de ${nm}, el borde más bajo del faldón: los paneles miran hacia ese lado. Si es a dos aguas, marcá la cumbrera.`,
+    'cumbrera':`Hacé clic en los dos extremos de la cumbrera de ${nm}, la línea donde se juntan las dos aguas. Cada agua queda como una superficie aparte, con su orientación y sus propios strings.`
   }[cv.mode];
   let h;
-  if(msg)h=`<b>${msg}</b> <button class="btn sec sm" id="bCvCancel">Cancelar</button>${cv.mode==='dibujar'&&cv.tmp.length?' <button class="btn sec sm" id="bCvUndo">Borrar último punto</button>':''}${cv.mode==='dibujar'&&cv.tmp.length>=3?' <button class="btn sm" id="bCvClose">Cerrar figura</button>':''}`;
+  if(msg)h=`<b>${msg}</b> <button class="btn sec sm" id="bCvCancel">Cancelar</button>${cv.mode==='dibujar'&&cv.tmp.length?' <button class="btn sec sm" id="bCvUndo">Borrar último punto</button>':''}${cv.mode==='dibujar'&&cv.tmp.length>=3?' <button class="btn sm" id="bCvClose">Cerrar figura</button>':''}${cv.mode==='borde'&&s&&s.montaje!=='plano'?' <button class="btn sm" data-cvmode="cumbrera">Es a dos aguas: marcar la cumbrera</button>':''}`;
   else if(!imgReady())h='<span class="hint">Sin imagen todavía. También podés cargar las medidas a mano en cada superficie.</span>';
   else{
     const n=S.sup.filter(x=>x.poly&&x.poly.length>=3).length;
@@ -217,20 +336,44 @@ function arrow(c,x0,y0,x1,y1,col,lw){c.strokeStyle=col;c.fillStyle=col;c.lineWid
 function tag(c,x,y,t,col,fs){c.font=`600 ${fs||12}px Barlow,sans-serif`;const w=c.measureText(t).width+12,h=(fs||12)+8;c.fillStyle='rgba(20,28,34,.78)';c.fillRect(x-w/2,y-h/2,w,h);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y+0.5);c.fillStyle=col;c.fillRect(x-w/2,y-h/2,3,h);}
 function drawNorth(c,x,y,r){const N=num(S.plano.norte)||0, a=rad(N); c.save(); c.translate(x,y); c.fillStyle='rgba(255,255,255,.88)'; c.beginPath(); c.arc(0,0,r,0,7); c.fill(); c.rotate(a); c.fillStyle='#a12622'; c.beginPath(); c.moveTo(0,-r*0.78); c.lineTo(r*0.32,r*0.1); c.lineTo(-r*0.32,r*0.1); c.closePath(); c.fill(); c.fillStyle='#55616b'; c.beginPath(); c.moveTo(0,r*0.62); c.lineTo(r*0.32,r*0.1); c.lineTo(-r*0.32,r*0.1); c.closePath(); c.fill(); c.restore(); c.font=`700 ${Math.round(r*0.55)}px Barlow,sans-serif`; c.fillStyle='#1d2a33'; c.textAlign='center'; c.textBaseline='middle'; const tx=x+Math.sin(a)*(r+9), ty=y-Math.cos(a)*(r+9); c.fillText('N',tx,ty);}
 function drawOverlay(c,T,o){
+  const st=o.st||designStrings(), paint=panelPaint(st);
   S.sup.forEach((s,i)=>{
     if(!s.poly||s.poly.length<2)return;
     const col=PAL[i%PAL.length], isSel=o.ui&&s.id===cv.sel, lay=s.poly.length>=3?layoutPoly(s):null;
     c.beginPath(); s.poly.forEach((p,j)=>{const q=T(p); j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);}); c.closePath();
     c.fillStyle=hexA(col,isSel?0.18:0.1); c.fill(); c.lineWidth=isSel?2.5:2; c.strokeStyle=col; c.stroke();
-    if(lay&&!lay.err&&lay.px){c.fillStyle='rgba(14,34,60,.9)';c.strokeStyle='rgba(190,222,240,.95)';c.lineWidth=o.pl||0.8;
-      for(const r of lay.px){c.beginPath();r.forEach((p,j)=>{const q=T(p);j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);});c.closePath();c.fill();c.stroke();}}
+    const pp=paint.get(s.id), r=st.sups.find(x=>x.id===s.id);
+    if(lay&&!lay.err&&lay.px){
+      const path=rc=>{c.beginPath();rc.forEach((p,j)=>{const q=T(p);j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);});c.closePath();};
+      const used=new Set(pp?pp.idx:[]);
+      if(o.ui){c.setLineDash([3,3]);c.lineWidth=1;c.strokeStyle='rgba(255,255,255,.5)';lay.px.forEach((rc,j)=>{if(!used.has(j)){path(rc);c.stroke();}});c.setLineDash([]);}
+      c.lineWidth=o.pl||1; c.strokeStyle='rgba(255,255,255,.92)';
+      (pp?pp.idx:[]).forEach((j,t)=>{const k=pp.col[t]; c.fillStyle=k?k.c:(r&&r.n>0?'rgba(161,38,34,.8)':'rgba(14,34,60,.9)'); path(lay.px[j]); c.fill(); c.stroke();});
+    }
     if(s.edge!=null&&s.poly.length>=3&&s.edge<s.poly.length){
       const a=T(s.poly[s.edge]),b=T(s.poly[(s.edge+1)%s.poly.length]); c.lineWidth=5; c.strokeStyle='#f2a900'; c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.stroke();
       if(lay&&!lay.err){const v=bearingVec(lay.bearing),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2; arrow(c,mx,my,mx+v[0]*30,my+v[1]*30,'#f2a900',3);}
+    } else if(s.ridge&&s.dir&&s.poly.length>=3){
+      const a=T(s.ridge[0]),b=T(s.ridge[1]); c.setLineDash([9,6]); c.lineWidth=3; c.strokeStyle='#f2a900'; c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.stroke(); c.setLineDash([]);
+      if(lay&&!lay.err){const v=bearingVec(lay.bearing),mx=(a[0]*0.6+b[0]*0.4),my=(a[1]*0.6+b[1]*0.4); arrow(c,mx+v[0]*6,my+v[1]*6,mx+v[0]*36,my+v[1]*36,'#f2a900',3);}
     }
     if(isSel)s.poly.forEach(p=>{const q=T(p);c.beginPath();c.arc(q[0],q[1],5,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=2;c.strokeStyle=col;c.stroke();});
-    const q=T(centroid(s.poly)); tag(c,q[0],q[1],`${s.nombre||'Superficie'}${lay&&!lay.err?' · '+lay.n+' paneles':''}`,col,o.fs);
+    const q=T(centroid(s.poly)); tag(c,q[0],q[1],`${s.nombre||'Superficie'}${lay&&!lay.err?' · '+(r?r.P:lay.n)+' paneles':''}`,col,o.fs);
   });
+  return st;
+}
+/* leyenda de colores: una entrada por MPPT con paneles dibujados */
+function legendItems(st){
+  const paint=panelPaint(st), seen=new Map();
+  for(const [,p] of paint)p.col.forEach(k=>{if(k&&!seen.has(k.mp.idx))seen.set(k.mp.idx,k.mp);});
+  const multi=st.cant>1||[...seen.values()].some(m=>m.unit>1);
+  return [...seen.values()].sort((a,b)=>a.idx-b.idx).map(m=>({c:mpCol(m.idx),t:`${multi?'Equipo '+m.unit+' · ':''}MPPT ${m.inp}: ${m.strs} × ${m.n}`}));
+}
+function drawLegend(c,x,y,items,fs){
+  if(!items.length)return;
+  c.font=`600 ${fs}px Barlow,sans-serif`; const lh=fs+7, sw=fs, w=Math.max(...items.map(it=>c.measureText(it.t).width))+sw+22, h=items.length*lh+8;
+  c.fillStyle='rgba(255,255,255,.9)'; c.fillRect(x,y-h,w,h);
+  items.forEach((it,i)=>{const yy=y-h+4+i*lh+lh/2; c.fillStyle=it.c; c.fillRect(x+7,yy-sw/2,sw,sw); c.fillStyle='#1d2a33'; c.textAlign='left'; c.textBaseline='middle'; c.fillText(it.t,x+sw+13,yy+0.5);});
 }
 function cvDraw(){
   const c=cv.ctx; if(!c||!cv.W)return;
@@ -239,8 +382,9 @@ function cvDraw(){
   c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(planoImg,cv.x,cv.y,S.plano.w*cv.k,S.plano.h*cv.k);
   const e=S.plano.esc;
   if(e&&e.a&&e.b&&cv.mode!=='escala'&&cv.mode!=='escala-m'){const a=toS(e.a),b=toS(e.b); c.setLineDash([7,5]); c.lineWidth=2.5; c.strokeStyle='#f2a900'; c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.stroke(); c.setLineDash([]); tag(c,(a[0]+b[0])/2,(a[1]+b[1])/2-14,`${fmt(num(e.m),2)} m`,'#f2a900');}
-  drawOverlay(c,toS,{ui:true});
-  const pts=cv.mode==='dibujar'?cv.tmp:(cv.mode==='escala'||cv.mode==='escala-m'||cv.mode==='norte')?cv.pts:[];
+  const st=drawOverlay(c,toS,{ui:true});
+  drawLegend(c,10,cv.H-10,legendItems(st),12);
+  const pts=cv.mode==='dibujar'?cv.tmp:(cv.mode==='escala'||cv.mode==='escala-m'||cv.mode==='norte'||cv.mode==='cumbrera')?cv.pts:[];
   if(pts.length){
     const col=cv.mode==='dibujar'?PAL[Math.max(0,S.sup.indexOf(selSup()))%PAL.length]:'#f2a900';
     c.lineWidth=2.5; c.strokeStyle=col; c.beginPath(); pts.forEach((p,j)=>{const q=toS(p); j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);});
@@ -284,7 +428,8 @@ let siteKey=null, siteUrl=null;
 function siteComposite(){
   if(!imgReady())return null;
   const polys=S.sup.filter(s=>s.poly&&s.poly.length>=3);
-  const key=JSON.stringify([S.plano.src.length,S.plano.src.slice(-40),S.plano.esc,S.plano.norte,S.sup.map(s=>[s.poly,s.edge,s.incl,s.orient,s.montaje,s.disp,s.nombre]),S.panel.largo,S.panel.ancho,S.crit.retiro,S.crit.sep,S.crit.filas,S.proyecto.coords]);
+  const st0=designStrings();
+  const key=JSON.stringify([S.plano.src.length,S.plano.src.slice(-40),S.plano.esc,S.plano.norte,S.sup.map(s=>[s.poly,s.edge,s.dir,s.incl,s.orient,s.montaje,s.disp,s.nombre]),S.panel.largo,S.panel.ancho,S.crit,S.proyecto.coords,st0.sups.map(r=>[r.P,r.n,r.s]),st0.mppts.map(m=>[m.idx,m.strs,m.n])]);
   if(key===siteKey)return siteUrl;
   const W=S.plano.w,H=S.plano.h, R=714/270;
   let x0=0,y0=0,x1=W,y1=H;
@@ -298,10 +443,10 @@ function siteComposite(){
   const c=document.createElement('canvas'); c.width=cw; c.height=ch; const x=c.getContext('2d');
   x.imageSmoothingQuality='high'; x.drawImage(planoImg,x0,y0,x1-x0,y1-y0,0,0,cw,ch);
   const T=p=>[(p[0]-x0)*k,(p[1]-y0)*k];
-  drawOverlay(x,T,{ui:false,pl:1,fs:Math.round(Math.max(12,ch/26))});
+  const st=drawOverlay(x,T,{ui:false,pl:1,fs:Math.round(Math.max(12,ch/26)),st:st0});
   const r=Math.max(16,Math.round(ch/18)); drawNorth(x,cw-r-14,r+18,r);
   const m=mpp(); if(m){const want=(cw*0.18)/k*m; const nice=[1,2,5,10,20,25,50,100,200,500].reduce((a,b)=>Math.abs(b-want)<Math.abs(a-want)?b:a); const L=nice/m*k, bx=16, by=ch-18;
     x.fillStyle='rgba(255,255,255,.88)'; x.fillRect(bx-8,by-24,L+16+60,32); x.fillStyle='#1d2a33'; x.fillRect(bx,by-6,L,6); x.fillStyle='#fff'; x.fillRect(bx+L/2,by-6,L/2,6); x.strokeStyle='#1d2a33'; x.lineWidth=1; x.strokeRect(bx,by-6,L,6);
-    x.font=`600 ${Math.round(Math.max(12,ch/34))}px Barlow,sans-serif`; x.textAlign='left'; x.textBaseline='alphabetic'; x.fillText(`${nice} m`,bx+L+8,by);}
+    x.font=`600 ${Math.round(Math.max(12,ch/34))}px Barlow,sans-serif`; x.fillStyle='#1d2a33'; x.textAlign='left'; x.textBaseline='alphabetic'; x.fillText(`${nice} m`,bx+L+8,by);}
   siteKey=key; siteUrl=c.toDataURL('image/jpeg',0.88); return siteUrl;
 }

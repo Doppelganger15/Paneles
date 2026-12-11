@@ -1,6 +1,6 @@
 {
  "tipo": "bluetti-fv-proyecto",
- "version": "0.5",
+ "version": "1.6",
  "proyecto": {
   "nombre": "Galpón de ejemplo",
   "cliente": "Cliente de ejemplo S.A.",
@@ -63,16 +63,19 @@
   "retiro": 50,
   "sep": 2,
   "filas": "mediodia",
-  "usarHorizonte": true
+  "usarHorizonte": true,
+  "pasillo": "auto",
+  "pasilloAncho": 60,
+  "bloque": 20
  },
  "sup": [
   {
-   "id": "b06pus",
-   "nombre": "Techo norte",
+   "id": "vtorjh",
+   "nombre": "Galpón · agua norte",
    "montaje": "inclinado",
    "incl": 20,
    "orient": 15,
-   "paneles": 72,
+   "paneles": "",
    "L": "",
    "W": "",
    "disp": "auto",
@@ -95,7 +98,21 @@
      336.4
     ]
    ],
-   "edge": 0,
+   "edge": null,
+   "dir": [
+    0.2588,
+    -0.9659
+   ],
+   "ridge": [
+    [
+     192,
+     336.4
+    ],
+    [
+     675,
+     465.9
+    ]
+   ],
    "pv": {
     "esp": [
      168,
@@ -119,12 +136,78 @@
    }
   },
   {
-   "id": "a863ty",
+   "id": "pq8h1i",
+   "nombre": "Galpón · agua sur",
+   "montaje": "inclinado",
+   "incl": 20,
+   "orient": 195,
+   "paneles": "",
+   "L": "",
+   "W": "",
+   "disp": "auto",
+   "nStr": "",
+   "poly": [
+    [
+     675,
+     465.9
+    ],
+    [
+     602,
+     738.2
+    ],
+    [
+     119.1,
+     608.7
+    ],
+    [
+     192,
+     336.4
+    ]
+   ],
+   "edge": null,
+   "dir": [
+    -0.2588,
+    0.9659
+   ],
+   "ridge": [
+    [
+     192,
+     336.4
+    ],
+    [
+     675,
+     465.9
+    ]
+   ],
+   "pv": {
+    "esp": [
+     152,
+     119,
+     104,
+     74,
+     52,
+     39,
+     46,
+     67,
+     89,
+     123,
+     141,
+     157
+    ],
+    "anual": 1163,
+    "archivo": "PVcalc_ejemplo.json",
+    "fecha": "2026-12-11",
+    "sig": "20,0|15|14,0|24.4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,24.4,25.8,26.5,26.6,26.5,25.8",
+    "db": ""
+   }
+  },
+  {
+   "id": "46vfoj",
    "nombre": "Terraza",
    "montaje": "plano",
    "incl": 15,
    "orient": 0,
-   "paneles": 24,
+   "paneles": "",
    "L": "",
    "W": "",
    "disp": "auto",
@@ -156,6 +239,8 @@
     ]
    ],
    "edge": null,
+   "dir": null,
+   "ridge": null,
    "pv": {
     "esp": [
      170,
@@ -181,7 +266,7 @@
  ],
  "obs": [
   {
-   "id": "smh2yx",
+   "id": "7svx71",
    "nombre": "Edificio vecino",
    "dir": 330,
    "altura": 9,

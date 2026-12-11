@@ -3,22 +3,30 @@
   [
    1,
    1,
-   "Techo norte",
+   "Galpón · agua norte",
+   2,
+   16,
+   17600
+  ],
+  [
+   1,
+   2,
+   "Galpón · agua norte",
+   2,
+   16,
+   17600
+  ],
+  [
+   2,
+   1,
+   "Galpón · agua sur",
    2,
    18,
    19800
   ],
   [
-   1,
    2,
-   "Techo norte",
    2,
-   18,
-   19800
-  ],
-  [
-   2,
-   1,
    "Terraza",
    2,
    12,
@@ -28,7 +36,19 @@
  "msgs": [
   [
    "av",
+   "68,20 kWp supera la entrada de 60,0 kW: se recorta en las horas pico (relación 1,14)."
+  ],
+  [
+   "in",
+   "Entran 64 paneles y se usan 36: es lo que admiten los 2 BLUETTI EP2000 junto con las otras superficies. Con otro equipo en paralelo se pueden usar más."
+  ],
+  [
+   "av",
    "Fuera del rango de plena potencia (500 a 800 V): el equipo no entrega toda su potencia con este string."
+  ],
+  [
+   "av",
+   "Genera un 22 % menos por kWp que «Galpón · agua norte». Conviene llenar primero las superficies que más generan: ponelas arriba en la lista."
   ],
   [
    "av",

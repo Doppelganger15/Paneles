@@ -43,7 +43,7 @@ async def main():
         # comparar con medidas a mano
         lay=await pg.evaluate("(()=>{const l=FV.layoutPoly(FV.S.sup[0]);return [l.n,l.disp,l.rows,Math.round(l.areaPlan*10)/10,Math.round(l.areaReal*10)/10]})()")
         print('layout:',lay)
-        await pg.click('[data-usefit]'); await pg.wait_for_timeout(100)
+        # desde 1.6 la cantidad es automática: no hace falta tocar «Usar»
         # superficie 2: terraza plana en L
         await pg.click('#bSupAdd'); await pg.wait_for_timeout(100)
         await pg.select_option('[data-k="sup.1.montaje"]','plano'); await pg.fill('[data-k="sup.1.nombre"]','Terraza'); await pg.fill('[data-k="sup.1.incl"]','15'); await pg.wait_for_timeout(100)
@@ -62,12 +62,7 @@ async def main():
         await click_img(pg,fx['terr'][0]); await pg.wait_for_timeout(200)
         outs=await pg.query_selector_all('[data-fitout]')
         print('fit1b:',await outs[1].inner_text())
-        b1=[q for q in await pg.query_selector_all('[data-usefit]')]
-        for bb in b1:
-            await bb.click(); await pg.wait_for_timeout(100); break
-        b1=await pg.query_selector_all('[data-usefit]')
-        if b1: await b1[0].click(); await pg.wait_for_timeout(100)
-        print('paneles:',await pg.evaluate("FV.S.sup.map(s=>s.paneles)"))
+        print('paneles:',await pg.evaluate("FV.designStrings().sups.map(r=>[r.nombre,r.auto,r.fit,r.P,r.s+'x'+r.n])"))
         await pg.screenshot(path=str(O/'v2_s3b.png'),full_page=False)
         # vértice arrastrado
         await pg.select_option('#cvSup',index=1); await pg.wait_for_timeout(50)

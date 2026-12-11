@@ -6,7 +6,7 @@ from PIL import Image
 M = Path(__file__).resolve().parent
 R = M.parent.parent
 IMG = M / 'img'
-VERSION_MANUAL = '1.0'
+VERSION_MANUAL = '1.1'
 VERSION_HERRAMIENTA = re.search(r"const VERSION='([^']+)'", (R / 'src/app.html').read_text(encoding='utf-8')).group(1)
 FONTS = (R / 'assets/fonts.css').read_text(encoding='utf-8')
 LOGO = (R / 'assets/bluetti_logo.b64').read_text().strip()
@@ -63,10 +63,11 @@ PAGES = []
 TOC = [
     (2, 'La barra superior y el resumen'), (3, 'Paso 1 · Proyecto'),
     (4, 'Paso 2 · Panel y criterios'), (5, 'Paso 2 · Equipos BLUETTI'),
-    (6, 'Paso 3 · Medir sobre la imagen'), (7, 'Paso 3 · Qué calcula cada superficie'),
-    (8, 'Paso 4 · Sombras'), (9, 'Paso 5 · Generación con PVGIS'),
-    (10, 'Paso 6 · Strings por MPPT'), (11, 'Paso 7 · Informe y datos para el cotizador'),
-    (12, 'Lista de control'), (13, 'Errores comunes y consejos'),
+    (6, 'Paso 3 · Medir sobre la imagen'), (7, 'Paso 3 · Dos aguas y paneles por equipo'),
+    (8, 'Paso 3 · Qué calcula cada superficie'), (9, 'Paso 4 · Sombras'),
+    (10, 'Paso 5 · Generación con PVGIS'), (11, 'Paso 6 · Strings por MPPT'),
+    (12, 'Paso 7 · Informe y datos para el cotizador'), (13, 'Lista de control'),
+    (14, 'Errores comunes y consejos'),
 ]
 
 # ---------------------------------------------------------------- página 1
@@ -74,7 +75,7 @@ pasos = [
     ('Abrí el archivo', f'{code("diseno-fv-bluetti.html")} en Chrome, Edge o Safari, o el enlace de navalmotor.com. Si ya lo usaste en esa computadora, recupera solo el último borrador.'),
     ('Proyecto.', 'Cliente, dirección y las coordenadas del techo copiadas de Google Maps.'),
     ('Panel y equipo.', 'La ficha del panel que va a poner el instalador, el equipo BLUETTI y cuántos en paralelo.'),
-    ('Superficies.', 'Una captura de Google Earth o Google Maps, o el plano: escala, dibujo de cada techo y cuántos paneles entran.'),
+    ('Superficies.', 'Una captura de Google Earth o Google Maps, o el plano: escala, dibujo de cada techo (con la cumbrera si es a dos aguas), cuántos paneles entran y cuántos admite el equipo.'),
     ('Sombras.', 'Los edificios, árboles o tanques que pueden tapar el sol.'),
     ('Generación.', 'Los datos de PVGIS de cada superficie y la temperatura mínima del lugar.'),
     ('Strings e informe.', 'Revisá el armado por MPPT, completá el pie del informe, guardá el proyecto y generá el PDF.'),
@@ -153,8 +154,9 @@ PAGES.append(page(4, 'Paso 2 · Panel y criterios', 'La ficha del panel define c
 {items([
     (10, '<b>Temperatura de celda en verano.</b> 70 °C por defecto. Con ella se calcula la tensión más baja del string.'),
     (11, '<b>Pérdidas del sistema.</b> 14 % por defecto: cables, suciedad, desajuste entre paneles. Se manda a PVGIS.'),
-    (12, '<b>Retiro perimetral y separación.</b> 50 cm de borde libre (nunca menos de 40) y 2 cm entre paneles.'),
-    (13, '<b>Filas en techo plano.</b> Separadas para que no se hagan sombra el 21 de junio al mediodía, o de 10 a 14 h.'),
+    (12, '<b>Retiro perimetral y separación.</b> 50 cm de borde libre (nunca menos de 40) y 2 cm entre paneles para las grampas.'),
+    (13, '<b>Pasillos de mantenimiento.</b> En automático, en techos inclinados con más de 3 filas va un pasillo de 60 cm cada 2 filas en vertical o cada 4 en horizontal. El <i>largo máximo de bloque</i> (20 m) corta las filas largas en tramos iguales con un pasillo entre tramos.'),
+    (14, '<b>Filas en techo plano.</b> Separadas para que no se hagan sombra el 21 de junio al mediodía, o de 10 a 14 h. Ese paso entre filas ya sirve de pasillo.'),
 ], cols=2)}
 {co('El <b>margen sobre la mínima de PVGIS</b> (5 °C) se resta a la temperatura más baja del año típico. Así el string no pasa la tensión máxima del equipo en una mañana más fría que la del registro.')}
 '''))
@@ -197,40 +199,68 @@ PAGES.append(page(6, 'Paso 3 · Medir sobre la imagen', 'Sobre una captura satel
     (3, '<b>Norte.</b> 0° si la imagen tiene el norte arriba. En un plano girado, <i>Marcar norte</i>: clic en la cola y en la punta de la flecha del plano.'),
     (4, '<b>Superficie.</b> Elegí cuál vas a dibujar. Cada superficie de la lista tiene su color.'),
     (5, '<b>2 · Dibujar.</b> Clic en cada esquina. Para cerrar: clic en el primer punto, doble clic o Enter. Retroceso borra el último punto.'),
-    (6, '<b>3 · Alero o borde.</b> En techo inclinado, clic en el alero (el borde más bajo): los paneles miran hacia ese lado y la orientación se carga sola. En techo plano es opcional: alinea las filas con un borde del edificio.'),
-    (7, '<b>Alero y flecha.</b> El borde marcado queda en naranja con una flecha hacia donde miran los paneles.'),
-    (8, '<b>Paneles.</b> Se dibujan con los retiros y la separación entre filas, con la cantidad que entra.'),
-    (9, '<b>Zoom.</b> Botones, rueda del mouse o dos dedos. Arrastrando la imagen se mueve; arrastrando un vértice se corrige el dibujo.'),
-    (10, '<b>Estado.</b> Escala, norte y cuántas superficies están dibujadas.'),
+    (6, '<b>3 · Alero o borde.</b> Techo de un agua: clic en el alero, el borde más bajo; los paneles miran hacia ese lado. En techo plano es opcional: alinea las filas con un borde.'),
+    (7, '<b>Cumbrera.</b> Techo a dos aguas: clic en los dos extremos de la cumbrera. La superficie se divide en dos, una por agua (página 7).'),
+    (8, '<b>Cumbrera y flechas.</b> Punteada en naranja, con una flecha hacia donde mira cada agua. Un alero queda en naranja lleno.'),
+    (9, '<b>Paneles.</b> Se dibujan los que se van a instalar, con los retiros, los pasillos y el color de su entrada MPPT.'),
+    (10, '<b>Leyenda.</b> Qué color es cada entrada y cuántos strings lleva.'),
+    (11, '<b>Zoom.</b> Botones, rueda del mouse o dos dedos. Arrastrando la imagen se mueve; arrastrando un vértice se corrige el dibujo.'),
+    (12, '<b>Estado.</b> Escala, norte y cuántas superficies están dibujadas.'),
 ], cols=2)}
-{co('<b>La captura:</b> en Google Maps, vista satélite y el norte arriba; en Google Earth, tocá la tecla N para enderezar la vista. Acercate al techo antes de capturar (en Windows, Windows + Mayús + S; en Mac, Cmd + Mayús + 4) y dejá a la vista una distancia conocida para la escala.')}
+{co('<b>La captura:</b> en Google Maps, vista satélite y el norte arriba; en Google Earth, la tecla N endereza la vista. Acercate al techo y dejá a la vista una distancia conocida para la escala.')}
 '''))
 
-# ---------------------------------------------------------------- página 7
-PAGES.append(page(7, 'Paso 3 · Qué calcula cada superficie', 'Cada faldón o sector con su propia inclinación y orientación es una superficie. Debajo de la imagen está su tarjeta.', f'''
+# ---------------------------------------------------------------- página 7 (nueva en 1.1)
+PAGES.append(page(7, 'Paso 3 · Dos aguas y paneles por equipo', 'Cada agua de un techo mira para un lado distinto, así que va con sus propios strings. Y nunca se dibujan más paneles de los que el equipo puede conectar.', f'''
+{shot('p3_dosaguas', 'full')}
+{items([
+    (1, '<b>Cumbrera.</b> Divide el techo en <i>agua norte</i> y <i>agua sur</i> (o este y oeste), cada una con su orientación y su retiro a cada lado de la cumbrera.'),
+    (2, '<b>Lugares libres.</b> Punteados: entran en el techo, pero el equipo ya no los admite.'),
+    (3, '<b>Colores por MPPT.</b> Cada entrada tiene un color; dentro de una entrada los strings alternan dos tonos.'),
+], cols=3)}
+<h3>Techo a dos aguas, paso a paso</h3>
+{items([
+    (1, 'Dibujá el techo completo, de alero a alero, como una sola figura.'),
+    (2, 'Cuando pide el alero, tocá <i>Es a dos aguas: marcar la cumbrera</i> (o el botón <i>Cumbrera</i>).'),
+    (3, 'Clic en los dos extremos de la cumbrera. Se acercan solos al borde del dibujo.'),
+    (4, 'Quedan dos superficies con la misma inclinación y orientaciones opuestas. Revisá la inclinación de cada una.'),
+], cols=2)}
+{calc('Cuántos paneles se usan', [
+    'En <i>Paneles</i> vacío, la cantidad es <b>automática</b>: lo que entra en el dibujo, hasta lo que admite el equipo en entradas MPPT, corriente y potencia, y siempre en strings completos.',
+    'Si el equipo no alcanza para todas las superficies, las entradas y la potencia van primero a las que más generan. Con PVGIS cargado usa la generación real; si no, una estimación por orientación e inclinación. Si dos generan parecido, manda el orden de la lista (<i>Subir</i>).',
+    'Se eligen las filas del centro del techo, lejos de los bordes, por bloques entre pasillos, y cada string se arma con paneles vecinos.',
+    'Un string nunca mezcla dos aguas: cada superficie va a sus propias entradas MPPT.',
+    'Si escribís una cantidad a mano, se respeta; si el equipo no puede conectarla toda, es un <b>error</b> y aparecen <i>Usar N paneles</i> y <i>Cantidad automática</i>.',
+])}
+{co('<b>Un solo MPPT y dos aguas:</b> el HV6K tiene una sola entrada, así que con un techo a dos aguas usa solo la mejor. Para aprovechar las dos aguas hace falta un equipo con más entradas.', 'gray')}
+'''))
+
+# ---------------------------------------------------------------- página 8
+PAGES.append(page(8, 'Paso 3 · Qué calcula cada superficie', 'Cada faldón o sector con su propia inclinación y orientación es una superficie. Debajo de la imagen está su tarjeta.', f'''
 {shot('p3_superficie', 'full')}
 {items([
-    (11, '<b>Montaje.</b> <i>Techo inclinado</i>: paneles apoyados sobre el techo. <i>Plano, con estructura</i>: terrazas y suelo, en filas.'),
-    (12, '<b>Inclinación.</b> La pendiente real del techo. En techo plano o suelo, la de la estructura; la herramienta sugiere una y ofrece <i>Usar</i>.'),
-    (13, '<b>Orientación.</b> Hacia dónde miran los paneles, en grados de brújula: norte 0°, este 90°, sur 180°, oeste 270°. Con el alero marcado se carga sola.'),
-    (14, '<b>Paneles.</b> Los que se van a instalar. <i>Usar N paneles</i> carga los que entran en el dibujo.'),
-    (15, '<b>Paneles por string.</b> Vacío es automático. Escribí un número solo si el instalador quiere un armado fijo.'),
-    (16, '<b>Resultado.</b> Paneles que entran, disposición, filas y superficie dibujada.'),
-    (17, '<b>Ver en la imagen.</b> Lleva al dibujo de esa superficie, o empieza a dibujarla si todavía no tiene.'),
+    (13, '<b>Montaje.</b> <i>Techo inclinado</i>: paneles apoyados sobre el techo. <i>Plano, con estructura</i>: terrazas y suelo, en filas.'),
+    (14, '<b>Inclinación.</b> La pendiente real del techo. En techo plano o suelo, la de la estructura; la herramienta sugiere una y ofrece <i>Usar</i>.'),
+    (15, '<b>Orientación.</b> Hacia dónde miran los paneles, en grados de brújula: norte 0°, este 90°, sur 180°, oeste 270°. Con el alero o la cumbrera marcados se carga sola.'),
+    (16, '<b>Paneles.</b> Vacío es automático y muestra cuántos se usan. Escribí un número solo si querés una cantidad fija.'),
+    (17, '<b>Paneles por string.</b> Vacío es automático. Escribí un número solo si el instalador quiere un armado fijo.'),
+    (18, '<b>Subir.</b> Las superficies de arriba se llenan primero cuando generan parecido.'),
+    (19, '<b>Avisos de la superficie.</b> Por ejemplo, que mira al sur y genera menos, o que el equipo ya está completo.'),
+    (20, '<b>Resultado.</b> Paneles que entran, filas, pasillos, superficie dibujada y cuántos se usan.'),
+    (21, '<b>Ver en la imagen.</b> Lleva al dibujo de esa superficie, o empieza a dibujarla si todavía no tiene.'),
 ], cols=2)}
 {calc('Cómo calcula', [
-    'Deja libre el <b>retiro perimetral</b> en todo el borde y la <b>separación</b> entre paneles.',
+    'Deja libre el <b>retiro perimetral</b> en todo el borde, la <b>separación</b> entre paneles y los <b>pasillos</b> de los criterios.',
     'En <b>techo inclinado</b>, la vista desde arriba acorta la pendiente; la herramienta la corrige con la inclinación. Un faldón de 12 m a 20° se ve de 11,3 m en la imagen.',
     'En <b>techo plano o suelo</b>, deja entre filas el espacio para que una fila no le haga sombra a la de atrás el 21 de junio, a la hora elegida en los criterios.',
     'Prueba los paneles en vertical y en horizontal, y varias posiciones de la grilla, y se queda con la que más entra.',
-    'Avisa si una fila pasa de 12 m: hay que prever una junta de dilatación en la estructura.',
-    'La inclinación sugerida para techo plano es la latitud menos 5°, redondeada a 5° y nunca menos de 10°.',
+    'Avisa si un tramo de paneles pasa de 12 m: hay que prever una junta de dilatación en los perfiles.',
 ])}
 {co('<b>Sin imagen ni plano:</b> si no dibujás la superficie, la tarjeta pide el largo y el ancho del sector en metros y calcula igual, como si fuera un rectángulo.')}
 '''))
 
 # ---------------------------------------------------------------- página 8
-PAGES.append(page(8, 'Paso 4 · Sombras', 'Los obstáculos cercanos se cargan con su dirección, altura y distancia. La herramienta muestra cuándo tapan el sol y se los manda a PVGIS.', f'''
+PAGES.append(page(9, 'Paso 4 · Sombras', 'Los obstáculos cercanos se cargan con su dirección, altura y distancia. La herramienta muestra cuándo tapan el sol y se los manda a PVGIS.', f'''
 {shot('p4_obstaculo', 'full')}
 {items([
     (1, '<b>Dirección.</b> Hacia dónde está el obstáculo visto desde los paneles, en grados de brújula.'),
@@ -253,7 +283,7 @@ PAGES.append(page(8, 'Paso 4 · Sombras', 'Los obstáculos cercanos se cargan co
 '''))
 
 # ---------------------------------------------------------------- página 9
-PAGES.append(page(9, 'Paso 5 · Generación con PVGIS', 'PVGIS es la base de datos de radiación del Centro Común de Investigación de la Comisión Europea. Da la generación de cada mes para un año típico.', f'''
+PAGES.append(page(10, 'Paso 5 · Generación con PVGIS', 'PVGIS es la base de datos de radiación del Centro Común de Investigación de la Comisión Europea. Da la generación de cada mes para un año típico.', f'''
 {shot('p5_web', 'full', crop=(0, 100))}
 {shot('p5_temp', 'full', style='margin-top:8px')}
 {shot('p5_sup', 'full', style='margin-top:8px')}
@@ -289,19 +319,21 @@ err_rows = [
     ['Hace falta una caja combinadora', 'Varios strings en paralelo por entrada (línea C&amp;I)', 'Información'],
     ['Hacen falta N entradas MPPT', 'Hay más superficies o strings que entradas disponibles', 'Error'],
     ['Supera la potencia FV máxima', 'Hay más paneles de los que admite el equipo', 'Error'],
-    ['N paneles quedan sin conectar', 'Con esa cantidad no se arman strings parejos', 'Aviso'],
+    ['N paneles quedan sin conectar', 'La cantidad cargada a mano no entra en el equipo o no arma strings completos', 'Error'],
+    ['Queda sin paneles', 'El equipo ya se completó con las superficies que más generan', 'Aviso'],
+    ['Mira al sur… genera un X % menos', 'Esa superficie rinde menos que las que miran al norte', 'Aviso'],
 ]
-PAGES.append(page(10, 'Paso 6 · Strings por MPPT', 'La herramienta propone cuántos paneles van por string y en qué entrada, y verifica tensión, corriente y potencia contra la ficha del equipo.', f'''
-{shot('p6_strings', 'full')}
+PAGES.append(page(11, 'Paso 6 · Strings por MPPT', 'La herramienta propone cuántos paneles van por string y en qué entrada, y verifica tensión, corriente y potencia contra la ficha del equipo.', f'''
+<div class="side"><div>{shot('p6_strings', 'full')}</div>
 {items([
     (1, '<b>Rango por string.</b> Tensión de un panel en frío y en calor, y entre cuántos paneles puede ir cada string.'),
     (2, '<b>Avisos y errores.</b> Cada uno dice qué pasa y en qué superficie.'),
     (3, '<b>Asignación de entradas.</b> Qué superficie va a cada MPPT, con la tensión en frío, la tensión en calor y la potencia.'),
-], cols=3)}
+], cols=1)}</div>
 {calc('Cómo calcula', [
     'Tensión en frío de un panel = Voc × (1 + coeficiente × (temperatura mínima − 25)). Con −0,27 %/°C y −5 °C, un panel de 49,6 V llega a 53,6 V.',
     'El string no puede pasar la tensión máxima del equipo en frío ni bajar del mínimo MPPT en calor. De ahí sale el rango de paneles por string.',
-    'Cada superficie va a sus propias entradas: dos orientaciones distintas no comparten un MPPT.',
+    'Cada superficie va a sus propias entradas: dos orientaciones distintas no comparten un MPPT. En el dibujo del paso 3 cada entrada tiene su color.',
     'Entre los armados posibles elige el que más potencia aprovecha, sin pasar los límites; si cuesta menos del 3 %, prefiere el que queda dentro del rango de plena potencia.',
     'En la línea C&amp;I pone en paralelo los strings que admite la corriente de cada entrada.',
 ])}
@@ -310,7 +342,7 @@ PAGES.append(page(10, 'Paso 6 · Strings por MPPT', 'La herramienta propone cuá
 '''))
 
 # ---------------------------------------------------------------- página 11
-PAGES.append(page(11, 'Paso 7 · Informe y datos para el cotizador', 'El informe tiene dos hojas A4 con la estética BLUETTI. La vista previa es lo que se imprime.', f'''
+PAGES.append(page(12, 'Paso 7 · Informe y datos para el cotizador', 'El informe tiene dos hojas A4 con la estética BLUETTI. La vista previa es lo que se imprime.', f'''
 <div class="two rep">
 <div>{shot('p7_pag1', 'pagecap')}</div>
 <div>{shot('p7_pag2', 'pagecap')}</div>
@@ -335,15 +367,15 @@ PAGES.append(page(11, 'Paso 7 · Informe y datos para el cotizador', 'El informe
 chk = [
     'Coordenadas verificadas con <i>ver en Google Maps</i>.', 'Ficha real del panel cargada (sin el aviso de valores de ejemplo).',
     'Equipo, cantidad en paralelo y conexión elegidos.', 'Escala marcada y comprobada con una segunda medida conocida.',
-    'Norte correcto: imagen enderezada o flecha del plano marcada.', 'Cada superficie dibujada, con el alero marcado en techos inclinados.',
-    'Inclinación real de cada techo (o anotado que se confirma en obra).', 'Cantidad de paneles cargada con <i>Usar N paneles</i> o ajustada a mano.',
+    'Norte correcto: imagen enderezada o flecha del plano marcada.', 'Cada superficie dibujada, con el alero o la cumbrera marcados en techos inclinados.',
+    'Inclinación real de cada techo (o anotado que se confirma en obra).', 'Cantidad de paneles en automático, o la cargada a mano sin paneles sin conectar.',
     'Obstáculos con la altura sobre los paneles, no desde el suelo.', 'PVGIS cargado en todas las superficies y ninguna <i>Desactualizada</i>.',
     'Temperatura mínima del lugar cargada, no la provisoria de −5 °C.', 'Strings sin errores; avisos revisados y explicables al cliente.',
     'Encabezado y pie del informe completos, nada entre corchetes.', f'Proyecto guardado en {code(".json")} y datos para el cotizador descargados.',
     'Informe generado en PDF, A4 y con gráficos de fondo.', 'Cliente avisado de que el diseño se confirma con el relevamiento en obra.',
 ]
 chk_html = ''.join(f'<div class="ck"><span class="bx"></span><div>{c}</div></div>' for c in chk)
-PAGES.append(page(12, 'Lista de control', 'Lo que hay que revisar antes de mandarle el informe al cliente o pasar los datos al cotizador.', f'''
+PAGES.append(page(13, 'Lista de control', 'Lo que hay que revisar antes de mandarle el informe al cliente o pasar los datos al cotizador.', f'''
 <h3>Antes de entregar</h3>
 <div class="cks">{chk_html}</div>
 <h3>Del diseño a la obra</h3>
@@ -363,22 +395,23 @@ faq = [
     ['«No entiendo esas coordenadas»', 'El formato no se reconoce', f'Pegalas como las da Google Maps: {code("-34.5275, -58.4740")}'],
     ['«Marcá la escala de la imagen para poder medir»', 'Falta la escala', '<i>1 · Escala</i> y una distancia conocida'],
     ['«El dibujo se cruza a sí mismo»', 'Dos lados del dibujo se cruzan', 'Arrastrá los vértices o <i>Borrar dibujo</i> y dibujá de nuevo'],
-    ['«Marcá el alero para orientar los paneles»', 'Techo inclinado sin alero marcado', '<i>3 · Alero o borde</i> y clic en el borde más bajo'],
+    ['«Marcá el alero o la cumbrera…»', 'Techo inclinado sin alero ni cumbrera', '<i>3 · Alero o borde</i> en techo de un agua; <i>Cumbrera</i> si es a dos aguas'],
     ['La superficie dice <i>Desactualizada</i>', 'Cambiaste inclinación, orientación, pérdidas u obstáculos después de cargar PVGIS', 'Descargá de nuevo y cargá el archivo nuevo'],
     ['«… no coinciden con ninguna superficie»', 'El archivo es de otra inclinación u orientación', 'Arrastralo sobre la tarjeta de su superficie o descargalo de nuevo'],
     ['«Ojo: … es de otra ubicación»', 'El archivo se bajó con otras coordenadas', 'Descargalo de nuevo desde el botón de la superficie'],
     ['«Temperatura mínima provisoria de −5 °C»', 'Falta la temperatura del lugar', 'Descargá el año típico o cargala a mano; en la Patagonia o en altura puede ser mucho menor'],
-    ['«N paneles quedan sin conectar»', 'La cantidad no arma strings parejos', 'Usá la cantidad que sugiere el aviso'],
+    ['«N paneles quedan sin conectar»', 'La cantidad cargada a mano no entra en el equipo', '<i>Usar N paneles</i>, <i>Cantidad automática</i> o un equipo más en paralelo'],
+    ['«Queda sin paneles»', 'El equipo se completó con las superficies que más generan', 'Sumá un equipo en paralelo o subí esa superficie en la lista'],
     ['«Hacen falta N entradas MPPT»', 'Más superficies o strings que entradas', 'Sumá un equipo en paralelo o juntá superficies con la misma orientación'],
     ['«El proyecto es muy pesado para guardarlo como borrador»', 'La imagen ocupa más de lo que guarda el navegador', f'Usá <i>Guardar</i>: el {code(".json")} no tiene ese límite'],
     ['«No se pudo cargar el lector de PDF»', 'Sin conexión a internet', 'Conectate o exportá el plano como imagen'],
     ['El archivo de PVGIS no aparece', 'Quedó en Descargas o en la barra del navegador', 'Arrastralo desde la barra de descargas o buscalo en Descargas'],
     ['«El ES215 no tiene entrada fotovoltaica»', 'El equipo es de acople en CA', 'Los paneles van con un inversor de red aparte'],
 ]
-PAGES.append(page(13, 'Errores comunes y consejos', 'Qué significa cada aviso de la herramienta y cómo resolverlo.', f'''
+PAGES.append(page(14, 'Errores comunes y consejos', 'Qué significa cada aviso de la herramienta y cómo resolverlo.', f'''
 {table(['Si ves esto', 'Qué significa', 'Qué hacer'], faq, ['34%', '33%', '33%'], 'small faq')}
 <div class="two">
-{co('<b>Una superficie por orientación:</b> si un techo tiene dos aguas útiles, cargalas como dos superficies. Cada una va a sus propias entradas MPPT.')}
+{co('<b>Una superficie por orientación:</b> en un techo a dos aguas usá <i>Cumbrera</i>; en uno de cuatro aguas, dibujá cada faldón aparte. Cada superficie va a sus propias entradas MPPT.')}
 {co('<b>Probá variantes:</b> guardá el proyecto, cambiá el equipo o la cantidad en paralelo y compará. Con <i>Abrir</i> volvés a la versión anterior.')}
 </div>
 '''))
@@ -439,6 +472,7 @@ code{font:700 11.5px 'DejaVu Sans Mono',ui-monospace,monospace;background:#eef3f
 .dots.small{font-size:11.6px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
 .two .co{margin:6px 0}
+.side{display:grid;grid-template-columns:62% 1fr;gap:14px;align-items:center}
 .rep .shot{margin:0 0 8px 10px}
 .cks{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;margin:4px 0 10px}
 .ck{display:flex;gap:9px;align-items:flex-start}
