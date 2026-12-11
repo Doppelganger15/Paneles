@@ -186,7 +186,7 @@ table.tb td.n{white-space:nowrap}
 <body>
 
 <div id="bar">
-  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v0.2</small></div>
+  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v0.4</small></div>
   <button class="sec" id="bNew" title="Empezar un proyecto vacío">Nuevo</button>
   <button class="sec" id="bOpen" title="Abrir un proyecto guardado (.json)">Abrir</button>
   <button id="bSave" title="Guardar el proyecto en un archivo .json">Guardar</button>
@@ -248,7 +248,8 @@ table.tb td.n{white-space:nowrap}
   <div class="card">
     <div class="head"><div class="ttl">Equipo BLUETTI</div></div>
     <div class="grid">
-      <label class="f">Modelo<select class="i" data-k="equipo.modelo"><option value="EP760">EP760</option><option value="EP2000">EP2000</option></select></label>
+      <label class="f">Modelo<select class="i" data-k="equipo.modelo"><optgroup label="Residencial"><option value="EP760">EP760</option><option value="EP2000">EP2000</option><option value="HV6K">HV6K</option><option value="HV10K">HV10K</option></optgroup><optgroup label="Comercial e industrial"><option value="ES60">ES60</option><option value="ES125">ES125</option><option value="ES125X">ES125X</option><option value="ES215">ES215</option></optgroup></select></label>
+      <label class="f" id="modoWrap">Conexión<select class="i" data-k="equipo.modo"><option value="red">Con red</option><option value="isla">Aislado de red</option></select></label>
       <label class="f">Equipos en paralelo<select class="i" data-k="equipo.cant" data-num id="eqCant"></select></label>
       <label class="f" id="vlimWrap">Límite de tensión del string<select class="i" data-k="equipo.vlim" data-num><option value="500">500 V (recomendado)</option><option value="550">550 V (máximo)</option></select></label>
     </div>
@@ -365,15 +366,41 @@ table.tb td.n{white-space:nowrap}
 const LOGO='data:image/png;base64,/*LOGO*/';
 const LOGO_NAVAL='data:image/png;base64,/*NAVAL*/';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const VERSION='0.2';
+const VERSION='0.4';
 
 /* ================== equipos ================== */
 const EQ={
-  EP760:{nombre:'BLUETTI EP760',mppt:3,spm:1,vmax:550,vocMin:240,mpptMin:150,mpptMax:500,full:null,vStart:null,imax:12.5,iscMax:15,pMppt:3000,pIn:9000,pRec:13500,parMax:2,
-    filas:[['Entradas MPPT','3, un string cada una'],['Rango MPPT','150 a 500 V (nominal 360 V)'],['Tensión máxima de entrada','550 V; Voc recomendado del string 240 a 500 V'],['Corriente máxima','12,5 A por MPPT; cortocircuito 15 A'],['Potencia','3.000 W por MPPT, 9.000 W en total; arreglo recomendado hasta 13,5 kWp'],['Paralelo','Hasta 2 equipos']]},
-  EP2000:{nombre:'BLUETTI EP2000',mppt:2,spm:2,vmax:1000,vocMin:250,mpptMin:160,mpptMax:850,full:[500,800],vStart:180,imax:15,iscMax:20,pMppt:null,pIn:30000,pRec:40000,parMax:3,
-    filas:[['Entradas MPPT','2, hasta dos strings cada una'],['Rango MPPT','160 a 850 V (nominal 500 V); plena potencia de 500 a 800 V'],['Tensión máxima de entrada','1.000 V; arranque 180 V'],['Corriente máxima','15 A por string; cortocircuito 20 A por string'],['Potencia','30 kW de entrada; arreglo recomendado hasta 40 kWp'],['Paralelo','Hasta 3 equipos']]}
+  EP760:{nombre:'BLUETTI EP760',linea:'res',mppt:3,inp:1,sMax:1,vmax:550,vocMin:240,mpptMin:150,mpptMax:500,full:null,vStart:null,iIn:12.5,iscIn:15,pMppt:3000,pMpptMax:null,pIn:9000,pRec:13500,par:{red:2,isla:2},
+    fuente:'Ficha técnica EP760',
+    filas:[['Tipo','Sistema híbrido monofásico de 7,6 kW con baterías B500'],['Entradas MPPT','3, un string cada una'],['Rango MPPT','150 a 500 V (nominal 360 V)'],['Tensión máxima de entrada','550 V; Voc recomendado del string 240 a 500 V'],['Corriente máxima','12,5 A por MPPT; cortocircuito 15 A'],['Potencia','3.000 W por MPPT, 9.000 W en total; arreglo recomendado hasta 13,5 kWp'],['Paralelo','Hasta 2 equipos']]},
+  EP2000:{nombre:'BLUETTI EP2000',linea:'res',mppt:2,inp:2,sMax:2,vmax:1000,vocMin:250,mpptMin:160,mpptMax:850,full:[500,800],vStart:180,iIn:15,iscIn:20,pMppt:null,pMpptMax:null,pIn:30000,pRec:40000,par:{red:3,isla:3},
+    fuente:'Ficha técnica EP2000 V2.0',
+    filas:[['Tipo','Sistema trifásico de 20 kW con baterías B700'],['Entradas MPPT','2, hasta dos strings cada una'],['Rango MPPT','160 a 850 V (nominal 500 V); plena potencia de 500 a 800 V'],['Tensión máxima de entrada','1.000 V; arranque 180 V'],['Corriente máxima','15 A por string; cortocircuito 20 A por string'],['Potencia','30 kW de entrada; arreglo recomendado hasta 40 kWp'],['Paralelo','Hasta 3 equipos']]},
+  HV6K:{nombre:'BLUETTI HV6K',linea:'res',mppt:1,inp:1,sMax:2,vmax:500,vocMin:0,mpptMin:90,mpptMax:450,full:null,vStart:150,iIn:18,iscIn:27.6,iscSoft:'de la configuración más alta que recomienda el manual (2 strings con 13,82 A cada uno)',pMppt:null,pMpptMax:6500,pIn:6500,pRec:6500,par:{red:1,isla:1},
+    fuente:'Ficha HV6K y HV10K V1.0 ES y manual del usuario HV6K V1.0 (versión aislada de red)',
+    filas:[['Tipo','Inversor aislado de red, monofásico, 6,2 kW, con baterías HB500 de 51,2 V'],['Entradas MPPT','1; admite 2 strings en paralelo'],['Rango MPPT','90 a 450 V (nominal 320 V); arranque 150 V ± 10 V'],['Tensión máxima de entrada','500 V'],['Corriente máxima','18 A. El manual no fija un máximo de cortocircuito: su tabla recomienda hasta 2 strings con 13,82 A de cortocircuito cada uno (27,6 A)'],['Potencia','Campo FV de hasta 6.500 W'],['Paralelo','No admite equipos en paralelo']]},
+  HV10K:{nombre:'BLUETTI HV10K',linea:'res',mppt:2,inp:1,sMax:2,vmax:500,vocMin:0,mpptMin:90,mpptMax:450,full:null,vStart:150,iIn:22,iscIn:27,iscSoft:'que informa el manual (su propia tabla llega a 28,1 A con 2 strings de 14,03 A)',pMppt:null,pMpptMax:7000,pIn:14000,pRec:14000,par:{red:1,isla:1},
+    fuente:'Ficha HV6K y HV10K V1.0 ES y manual del usuario HV10K V1.0 (versión aislada de red)',
+    filas:[['Tipo','Inversor aislado de red, monofásico, 10 kW, con baterías HB500 de 51,2 V'],['Entradas MPPT','2; cada una admite 2 strings en paralelo'],['Rango MPPT','90 a 450 V (nominal 320 V); arranque 150 V ± 10 V'],['Tensión máxima de entrada','500 V'],['Corriente máxima','22 A por entrada; cortocircuito 27 A, aunque la tabla del manual recomienda 2 strings con 14,03 A cada uno (28,1 A)'],['Potencia','7.000 W por entrada, 14.000 W en total'],['Paralelo','No admite equipos en paralelo']]},
+  ES60:{nombre:'BLUETTI ES60',linea:'ci',mppt:2,inp:1,sMax:'auto',comb:true,vmax:850,vocMin:0,mpptMin:200,mpptMax:800,full:null,vStart:null,iIn:64,iscIn:null,pMppt:null,pMpptMax:null,pIn:76800,pRec:76800,par:{red:6,isla:6},
+    fuente:'Ficha ES60 V4.0 ES',
+    filas:[['Tipo','Gabinete de 60 kW y 128 kWh refrigerado por líquido, trifásico 400 V'],['Entradas MPPT','2, una entrada cada una; los strings se agrupan en una caja combinadora'],['Rango de operación FV','200 a 800 V'],['Tensión máxima de entrada','850 V'],['Corriente máxima','64 A por entrada; la ficha no informa la de cortocircuito'],['Potencia','76,8 kW de entrada FV'],['Paralelo','Hasta 6 equipos, con red o aislado']]},
+  ES125:{nombre:'BLUETTI ES125',linea:'ci',mppt:2,inp:1,sMax:'auto',comb:true,vmax:900,vocMin:0,mpptMin:394,mpptMax:686.8,full:null,vStart:null,iIn:160,iscIn:500,pMppt:null,pMpptMax:null,pIn:126000,pRec:140000,par:{red:8,isla:2},
+    fuente:'Folleto Soluciones C&I V3.0 ES; cortocircuito según el informe de ensayo Intertek 260302102GZU (junio 2026)',
+    filas:[['Tipo','Gabinete de 125 kW y 257 kWh refrigerado por líquido, trifásico 400 V; entrada FV opcional'],['Entradas MPPT','2, una entrada cada una; los strings se agrupan en una caja combinadora'],['Rango MPPT','394 a 686,8 V'],['Tensión máxima de entrada','900 V'],['Corriente máxima','160 A por entrada; cortocircuito 500 A'],['Potencia','126 kW nominal y 140 kW máxima de entrada FV'],['Paralelo','Hasta 8 equipos con red y 2 aislados']]},
+  ES125X:{nombre:'BLUETTI ES125X',linea:'ci',mppt:2,inp:2,sMax:'auto',comb:true,vmax:650,vocMin:0,mpptMin:250,mpptMax:530,full:[375,530],vStart:null,iIn:80,iscIn:96,pMppt:null,pMpptMax:null,pIn:110000,pRec:110000,par:{red:4,isla:4},
+    fuente:'Manual del usuario ES125X (2025) y ficha V1.2 ES; donde no coinciden se toma el valor más exigente',
+    filas:[['Tipo','Gabinete de 125 kW y 241 kWh refrigerado por aire, trifásico 400 V'],['Entradas MPPT','2, con 2 entradas cada una; los strings se agrupan en cajas combinadoras'],['Rango MPPT','250 a 530 V; plena potencia de 375 a 530 V'],['Tensión máxima de entrada','650 V'],['Corriente máxima','80 A por entrada; cortocircuito 96 A'],['Potencia','110 kW de entrada FV'],['Paralelo','Hasta 4 equipos']]},
+  ES215:{nombre:'BLUETTI ES215',linea:'ci',sinFV:true,mppt:0,par:{red:6,isla:null},
+    fuente:'Ficha ES215 V4.0 ES',
+    filas:[['Tipo','Gabinete de 215 kW y 418 kWh refrigerado por líquido, 800 o 690 V trifásico'],['Entrada FV','No tiene: los paneles se conectan con un inversor de red aparte (acople en CA)'],['Paralelo','Hasta 6 equipos conectados a red']]}
 };
+function parMax(e){const m=S.equipo.modo==='isla'&&e.par.isla?'isla':'red'; return e.par[m]||1;}
+function spmOf(e,imp,isc){
+  let n=e.sMax==='auto'?e.inp*Math.max(1,Math.floor(e.iIn/imp)):e.sMax;
+  if(e.iscIn&&!e.iscSoft&&isc>0)n=Math.min(n,e.inp*Math.max(1,Math.floor(e.iscIn/isc)));
+  return Math.max(1,n);
+}
 const MESES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DOY15=[15,46,74,105,135,166,196,227,258,288,319,349];
@@ -392,7 +419,7 @@ function DEF(){return {
   marca:marcaGuardada(),
   plano:{src:null,w:0,h:0,nombre:'',tipo:'',esc:null,norte:0},
   panel:{marca:'',modelo:'',pmax:550,voc:49.6,vmp:41.6,isc:14,imp:13.2,bvoc:-0.27,bvmp:-0.35,largo:2278,ancho:1134,ejemplo:true},
-  equipo:{modelo:'EP760',cant:1,vlim:500},
+  equipo:{modelo:'EP760',cant:1,vlim:500,modo:'red'},
   crit:{tcelda:70,margen:5,perdidas:14,retiro:50,sep:2,filas:'mediodia',usarHorizonte:true},
   sup:[{id:uid(),nombre:'Techo principal',montaje:'inclinado',incl:20,orient:0,paneles:0,L:'',W:'',disp:'auto',nStr:'',poly:null,edge:null}],
   obs:[],
@@ -401,6 +428,7 @@ function DEF(){return {
 function hydrate(js){
   const d=DEF(), s=Object.assign(d,js);
   s.proyecto=Object.assign(DEF().proyecto,js.proyecto||{});
+  s.equipo=Object.assign(DEF().equipo,js.equipo||{}); if(!EQ[s.equipo.modelo])s.equipo.modelo='EP760';
   s.crit=Object.assign(DEF().crit,js.crit||{}); s.temp=Object.assign(DEF().temp,js.temp||{});
   s.marca=Object.assign({},MARCA_DEF,js.marca||marcaGuardada()); s.plano=Object.assign(DEF().plano,js.plano||{});
   if(js.img&&!s.plano.src){s.plano.src=js.img;s.plano.w=0;s.plano.h=0;s.plano.nombre='Imagen del sitio';s.plano.tipo='imagen';}
@@ -544,15 +572,16 @@ function windows(){
   return {vocC,vmpH,vmpC,vlim,nMin,nMax,nFmin,nFmax,T,Tc};
 }
 function designStrings(){
-  const msgs=[], e=EQ[S.equipo.modelo], cant=Math.max(1,Math.min(e.parMax,num(S.equipo.cant)||1));
+  const msgs=[], e=EQ[S.equipo.modelo], pmx=parMax(e), cant=Math.max(1,Math.min(pmx,num(S.equipo.cant)||1));
   const res={msgs,sups:[],mppts:[],e,cant,ok:false,dcW:0,used:0,leftover:0};
+  if(e.sinFV){msgs.push(['av',`El ${e.nombre} no tiene entrada fotovoltaica: los paneles se conectan con un inversor de red aparte (acople en CA). La generación se calcula igual, pero acá no se arman strings.`]); res.noFV=true; res.level='av'; return res;}
   if(!panelOK()){msgs.push(['er','Faltan datos de la ficha del panel (paso 2).']);return res;}
   const w=windows(); res.w=w;
   const td=tminDis();
   if(td.src==='provisoria')msgs.push(['av','Temperatura mínima provisoria de −5 °C: cargá el archivo de PVGIS o la temperatura a mano (paso 5).']);
   if(w.nMin>w.nMax){msgs.push(['er',`Con este panel no hay cantidad de paneles por string que cumpla: el mínimo es ${w.nMin} y el máximo ${w.nMax}.`]);return res;}
   const p=S.panel, imp=num(p.imp), isc=num(p.isc), pmax=num(p.pmax);
-  const slotsTotal=e.mppt*cant;
+  const slotsTotal=e.mppt*cant, spm=spmOf(e,imp,isc);
   let mpptIdx=0;
   for(const s of S.sup){
     const P=Math.max(0,Math.floor(num(s.paneles)||0));
@@ -563,14 +592,23 @@ function designStrings(){
     let pick=null;
     if(over>0){pick={n:over,s:Math.floor(P/over)}; if(pick.s<1){r.msgs.push(['er',`Con ${P} paneles no se arma un string de ${over}.`]);continue;}}
     else{
-      const maxS=e.mppt*e.parMax*e.spm;
+      const maxS=Math.min(600,e.mppt*pmx*spm);
+      const vmp=num(p.vmp), cands=[];
       for(let k=1;k<=maxS;k++){
         const n=Math.min(w.nMax,Math.floor(P/k)); if(n<w.nMin)break;
         const used=n*k, inFull=w.nFmin==null||(n>=w.nFmin&&n<=w.nFmax);
-        const need=e.spm===2?Math.ceil(k/2):k, fits=mpptIdx+need<=slotsTotal;
-        const sc=[fits?1:0,used,inFull?1:0,-k];
-        if(!pick||better(sc,pick.sc)) pick={n,s:k,sc};
+        const need=Math.ceil(k/spm), fits=mpptIdx+need<=slotsTotal;
+        // potencia aprovechable: la corriente de cada entrada se recorta en su máximo
+        const bq=Math.floor(k/need), bx=k%need; let iEff=0, pOK=true;
+        for(let j=0;j<need;j++){const st=bq+(j<bx?1:0), q=Math.floor(st/e.inp), rr=st%e.inp;
+          iEff+=rr*Math.min((q+1)*imp,e.iIn)+(e.inp-rr)*Math.min(q*imp,e.iIn);
+          if(e.pMpptMax&&st*n*pmax>e.pMpptMax)pOK=false;}
+        if(used*pmax>e.pRec*cant)pOK=false;
+        const eff=Math.round(iEff*n*vmp);
+        const c={n,s:k,inFull,eff,sc:[fits?1:0,pOK?1:0,eff,used,inFull?1:0,-k]}; cands.push(c);
+        if(!pick||better(c.sc,pick.sc)) pick=c;
       }
+      if(pick&&!pick.inFull){const alt=cands.filter(c=>c.inFull&&c.sc[0]===pick.sc[0]&&c.sc[1]===pick.sc[1]&&c.eff>=0.97*pick.eff).sort((x,y)=>better(x.sc,y.sc)?-1:1)[0]; if(alt)pick=alt;}
       if(!pick){r.msgs.push(['er',`${P} paneles no alcanzan para un string: el mínimo es ${w.nMin} por string.`]);continue;}
     }
     r.n=pick.n; r.s=pick.s; r.used=r.n*r.s; r.left=P-r.used;
@@ -582,11 +620,12 @@ function designStrings(){
     if(vmpHs<e.mpptMin)r.msgs.push(['er',`Vmp en calor ${fmt(vmpHs,1)} V queda bajo el mínimo MPPT de ${e.mpptMin} V.`]);
     if(vmpCs>e.mpptMax)r.msgs.push(['av',`Vmp en frío ${fmt(vmpCs,1)} V pasa el máximo MPPT de ${e.mpptMax} V.`]);
     if(e.full&&(vmpHs<e.full[0]||vmpCs>e.full[1]))r.msgs.push(['av',`Fuera del rango de plena potencia (${e.full[0]} a ${e.full[1]} V): el equipo no entrega toda su potencia con este string.`]);
-    if(vocStc<e.vocMin)r.msgs.push(['av',`Voc del string ${fmt(vocStc,1)} V, bajo el recomendado de ${e.vocMin} V.`]);
+    if(e.vocMin&&vocStc<e.vocMin)r.msgs.push(['av',`Voc del string ${fmt(vocStc,1)} V, bajo el recomendado de ${e.vocMin} V.`]);
+    if(e.vStart&&vocStc<e.vStart+10)r.msgs.push(['av',`Voc del string ${fmt(vocStc,1)} V, cerca de la tensión de arranque de ${e.vStart} V: con poca luz puede tardar en arrancar.`]);
     // MPPT
-    const nM=e.spm===2?Math.ceil(r.s/2):r.s;
+    const nM=Math.ceil(r.s/spm), base=Math.floor(r.s/nM), extra=r.s%nM;
     for(let k=0;k<nM;k++){
-      const strs=e.spm===2?Math.min(2,r.s-2*k):1;
+      const strs=base+(k<extra?1:0);
       const unit=Math.floor(mpptIdx/e.mppt)+1, inp=mpptIdx%e.mppt+1;
       const m={idx:mpptIdx,unit,inp,sup:r.nombre,supId:r.id,strs,n:r.n,w:strs*r.n*pmax};
       r.mppts.push(m); res.mppts.push(m); mpptIdx++;
@@ -594,16 +633,22 @@ function designStrings(){
     res.used+=r.used; res.leftover+=r.left;
   }
   res.dcW=res.used*pmax;
-  // corriente
-  if(imp>e.imax)msgs.push(['av',`Imp del panel ${fmt(imp,1)} A supera los ${fmt(e.imax,1)} A ${e.spm===2?'por string':'por MPPT'}: en las horas de más sol se recorta cerca de un ${fmt((imp-e.imax)/imp*100)} %.`]);
-  if(isc>e.iscMax)msgs.push(['er',`Isc del panel ${fmt(isc,1)} A supera el máximo de ${fmt(e.iscMax)} A ${e.spm===2?'por string':'por MPPT'}.`]);
+  // corriente por entrada
+  const ent=e.inp>1?'por entrada':'por MPPT';
+  const perIn=Math.max(1,...res.mppts.map(m=>Math.ceil(m.strs/e.inp)));
+  const iTot=perIn*imp, iscTot=perIn*isc;
+  if(iTot>e.iIn)msgs.push(['av',perIn===1?`Imp del panel ${fmt(imp,1)} A supera los ${fmt(e.iIn,1)} A ${ent}: en las horas de más sol se recorta cerca de un ${fmt((imp-e.iIn)/imp*100)} %.`:`Con ${perIn} strings en paralelo la corriente llega a ${fmt(iTot,1)} A y el equipo admite ${fmt(e.iIn,1)} A ${ent}: en las horas de más sol se recorta cerca de un ${fmt((iTot-e.iIn)/iTot*100)} %.`]);
+  if(e.iscIn&&e.iscSoft&&iscTot>e.iscIn)msgs.push(['av',`${perIn===1?'Isc del panel':`Con ${perIn} strings en paralelo el cortocircuito llega a`} ${fmt(iscTot,1)} A, más que los ${fmt(e.iscIn,1)} A ${e.iscSoft}. Confirmalo con BLUETTI.`]);
+  else if(e.iscIn&&iscTot>e.iscIn)msgs.push(['er',perIn===1?`Isc del panel ${fmt(isc,1)} A supera el máximo de ${fmt(e.iscIn)} A ${ent}.`:`Con ${perIn} strings en paralelo el cortocircuito llega a ${fmt(iscTot,1)} A y el máximo es ${fmt(e.iscIn)} A ${ent}.`]);
+  if(e.comb&&perIn>1)msgs.push(['in',`Cada entrada recibe hasta ${perIn} strings en paralelo: hace falta una caja combinadora con fusible por string.`]);
   // MPPT disponibles
-  if(mpptIdx>slotsTotal)msgs.push(['er',`Hacen falta ${mpptIdx} entradas MPPT y ${cant>1?'los equipos tienen':'el equipo tiene'} ${slotsTotal}. ${cant<e.parMax?'Sumá un equipo en paralelo o ':''}juntá superficies con la misma orientación.`]);
+  if(mpptIdx>slotsTotal)msgs.push(['er',`Hacen falta ${mpptIdx} entradas MPPT y ${cant>1?'los equipos tienen':'el equipo tiene'} ${slotsTotal}. ${cant<pmx?'Sumá un equipo en paralelo o ':''}juntá superficies con la misma orientación.`]);
   // potencia por MPPT
   if(e.pMppt){const over=res.mppts.filter(m=>m.w>e.pMppt); if(over.length){const mx=Math.max(...over.map(m=>m.w)); msgs.push(['av',`${over.length===res.mppts.length?'Todas las entradas':over.length+' entrada'+(over.length>1?'s':'')} pasan los ${fmt(e.pMppt)} W por MPPT (hasta ${fmt(mx)} W): se recorta en las horas pico. El máximo recomendado es ${fmt(e.pRec/e.mppt)} W por entrada.`]);}}
+  if(e.pMpptMax){const over=res.mppts.filter(m=>m.w>e.pMpptMax); if(over.length)msgs.push(['er',`${over.length===res.mppts.length&&over.length>1?'Todas las entradas superan':over.length>1?over.length+' entradas superan':'Una entrada supera'} la potencia máxima de ${fmt(e.pMpptMax)} W por MPPT (hasta ${fmt(Math.max(...over.map(m=>m.w)))} W).`]);}
   // potencia total
   const pRec=e.pRec*cant, pIn=e.pIn*cant;
-  if(res.dcW>pRec)msgs.push(['er',`${fmt(res.dcW/1000,2)} kWp supera el arreglo máximo recomendado de ${fmt(pRec/1000,1)} kWp.`]);
+  if(res.dcW>pRec)msgs.push(['er',`${fmt(res.dcW/1000,2)} kWp supera ${pRec===pIn?'la potencia FV máxima':'el arreglo máximo recomendado'} de ${fmt(pRec/1000,1)} kWp${cant>1?` para ${cant} equipos`:''}.`]);
   else if(res.dcW>pIn)msgs.push(['av',`${fmt(res.dcW/1000,2)} kWp supera la entrada de ${fmt(pIn/1000,1)} kW: se recorta en las horas pico (relación ${fmt(res.dcW/pIn,2)}).`]);
   const all=msgs.concat(...res.sups.map(r=>r.msgs));
   res.level=all.some(m=>m[0]==='er')?'er':(all.some(m=>m[0]==='av')?'av':'ok');
@@ -825,12 +870,14 @@ function renderProyecto(){
     l?`Ubicación: ${fmt(l.lat,5)}, ${fmt(l.lon,5)} · <a href="https://www.google.com/maps/@?api=1&map_action=map&center=${l.lat},${l.lon}&zoom=20&basemap=satellite" target="_blank" rel="noopener">ver en Google Maps</a>`:'<span class="pill er">No entiendo esas coordenadas</span> <span class="hint">Pegá el formato de Google Maps: -34.5275, -58.4740</span>';
 }
 function renderEquipo(st){
-  const e=EQ[S.equipo.modelo];
-  $('#eqCant').innerHTML=Array.from({length:e.parMax},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
-  if((num(S.equipo.cant)||1)>e.parMax)S.equipo.cant=e.parMax;
+  const e=EQ[S.equipo.modelo], pmx=parMax(e);
+  $('#eqCant').innerHTML=Array.from({length:pmx},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+  if((num(S.equipo.cant)||1)>pmx)S.equipo.cant=pmx;
+  $('#modoWrap').style.display=e.par.isla&&e.par.isla!==e.par.red?'':'none';
+  $('#eqCant').disabled=pmx<2;
   $('#eqCant').value=String(num(S.equipo.cant)||1);
   $('#vlimWrap').style.display=S.equipo.modelo==='EP760'?'':'none';
-  $('#eqSpec').innerHTML=`<table class="tb"><tr><th>Dato</th><th>${e.nombre}</th></tr>${e.filas.map(f=>`<tr><td>${f[0]}</td><td>${f[1]}</td></tr>`).join('')}</table>`;
+  $('#eqSpec').innerHTML=`<table class="tb"><tr><th>Dato</th><th>${e.nombre}</th></tr>${e.filas.map(f=>`<tr><td>${f[0]}</td><td>${f[1]}</td></tr>`).join('')}</table><p class="hint" style="margin:6px 0 0">Fuente: ${esc(e.fuente)}.</p>`;
   let h='';
   if(S.panel.ejemplo)h+=`<div class="msg av">Son valores de ejemplo de un panel de 550 W. Reemplazalos por la ficha del panel real.</div>`;
   if(panelOK()&&st.w){const w=st.w;h+=`<div class="msg in">Con ${tminDis().src==='provisoria'?'la temperatura provisoria de ':''}${fmt(w.T,1)} °C de mínima y ${fmt(w.Tc)} °C de celda: Voc en frío ${fmt(w.vocC,2)} V, Vmp en calor ${fmt(w.vmpH,2)} V y Vmp en frío ${fmt(w.vmpC,2)} V por panel. Van de <b>${w.nMin} a ${w.nMax} paneles por string</b>${w.nFmin!=null?`, y de ${w.nFmin} a ${w.nFmax} para plena potencia`:''}.</div>`;}
@@ -1035,7 +1082,7 @@ function renderReport(st,gen,op){
       ${sh&&op.shade?svgBars(sh.map(x=>[x.sol-x.tapado,x.tapado]),{stack:true,h:165,title:'Horas de sol por día, a mitad de cada mes',key:'Azul: sol directo · Rojo: tapado'}):''}
       <p class="note" style="margin:0">${obsTxt?'Obstáculos: '+obsTxt+'.':'Sin obstáculos cargados.'}</p>
       <h4 class="st">Conexión eléctrica</h4>
-      <table class="tb"><tr><th>Entrada</th><th>Superficie</th><th class="n">Strings × paneles</th><th class="n">Voc a ${fmt(td.t,1)} °C</th><th class="n">Vmp a ${fmt(num(S.crit.tcelda))} °C</th><th class="n">Potencia</th></tr>${strRows||'<tr><td colspan="6">Sin strings armados.</td></tr>'}</table>
+      ${st.noFV?`<p class="note" style="margin:0">${esc(st.msgs[0][1])}</p>`:`<table class="tb"><tr><th>Entrada</th><th>Superficie</th><th class="n">Strings × paneles</th><th class="n">Voc a ${fmt(td.t,1)} °C</th><th class="n">Vmp a ${fmt(num(S.crit.tcelda))} °C</th><th class="n">Potencia</th></tr>${strRows||'<tr><td colspan="6">Sin strings armados.</td></tr>'}</table>`}
       <p class="note" style="margin:0">Temperatura mínima de diseño ${fmt(td.t,1)} °C (${td.src==='pvgis'?`año típico de PVGIS menos ${fmt(num(S.crit.margen))} °C`:td.src==='manual'?'cargada a mano':'provisoria'}). Límite de tensión del string ${st.w?fmt(st.w.vlim):'—'} V.</p>
       <h4 class="st">Verificación</h4>
       <ul class="vl">${allMsgs.length?allMsgs.slice(0,op.vl).map(m=>`<li>${m[0]==='er'?'<b style="color:#a12622">Error:</b> ':m[0]==='av'?'<b style="color:#9a6a00">Aviso:</b> ':''}${esc(m[1])}</li>`).join('')+(allMsgs.length>op.vl?`<li>Y ${allMsgs.length-op.vl} observaci${allMsgs.length-op.vl>1?'ones':'ón'} más en la herramienta.</li>`:''):'<li>El diseño cumple con los límites de tensión, corriente y potencia del equipo.</li>'}</ul>
@@ -1067,7 +1114,7 @@ function cotData(){
   const st=designStrings(), gen=genCalc(st), l=loc(), td=tminDis();
   return {tipo:'bluetti-fv-cotizador',version:VERSION,fecha:hoy(),
     proyecto:{nombre:S.proyecto.nombre,cliente:S.proyecto.cliente,direccion:S.proyecto.direccion,lat:l?l.lat:null,lon:l?l.lon:null},
-    equipo:{modelo:S.equipo.modelo,cantidad:st.cant},
+    equipo:{modelo:S.equipo.modelo,cantidad:st.cant,conexion:S.equipo.modo==='isla'?'aislado':'con red'},
     panel:{marca:S.panel.marca,modelo:S.panel.modelo,potencia_W:num(S.panel.pmax),cantidad:panT(),conectados:st.used},
     potencia_kWp:Math.round(gen.kwpT*1000)/1000,
     generacion:{anual_kWh:gen.have?Math.round(gen.anual):null,especifica_kWh_kWp:gen.esp?Math.round(gen.esp):null,mensual_kWh:gen.have?gen.months.map(v=>Math.round(v)):null,completa:gen.have>0&&!gen.missing&&!gen.stale,fuente:'PVGIS 5.3',perdidas_pct:num(S.crit.perdidas)},
@@ -1168,7 +1215,7 @@ function renderAll(){
 (function init(){
   try{const d=localStorage.getItem('bluetti-fv-borrador');if(d){const js=JSON.parse(d);if(js&&js.tipo==='bluetti-fv-proyecto'){S=hydrate(js);$('#draftBanner').style.display='block';}}}catch(_){}
   cvInit(); ensurePlanoImg(); bindStatic(); renderLists(); go('proyecto'); detectPX();
-  window.FV={get S(){return S;},cv,layoutPoly,mpp,siteComposite};
+  window.FV={get S(){return S;},cv,layoutPoly,mpp,siteComposite,designStrings,EQ,parMax};
 })();
 </script>
 </body>
