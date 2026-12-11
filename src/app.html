@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diseño fotovoltaico BLUETTI</title>
+<style>
+/*FONTS*/
+:root{
+  --acc:#0e95cc; --acc-d:#0a6e9e; --acc-s:#eaf6fb;
+  --ink:#1d2a33; --ink2:#3b4650; --mut:#55616b; --mut2:#8a98a3;
+  --line:#c3ced6; --line2:#e1e8ed; --soft:#eef4f8; --soft2:#f1f5f8;
+  --bar:#222b32; --red:#a12622; --red-s:#fbeceb; --green:#1b7a3a; --green-s:#e8f4ec; --amber:#9a6a00; --amber-s:#fff4d6;
+  --bg:#e1e8ed;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:400 15px/1.45 'Barlow',system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+.sf{font-family:'Saira Semi Condensed','Arial Narrow',sans-serif}
+button{font:600 14px 'Barlow',system-ui,sans-serif;cursor:pointer}
+a{color:var(--acc-d)}
+
+/* ---------- barra superior ---------- */
+#bar{position:sticky;top:0;z-index:50;background:var(--bar);color:#fff;border-bottom:3px solid var(--acc);
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px}
+#bar .brand{font-family:'Saira Semi Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:18px;letter-spacing:.5px;margin-right:auto;white-space:nowrap}
+#bar .brand small{font:500 12px 'Barlow',sans-serif;color:#b9c6cf;margin-left:6px}
+#bar button{background:var(--acc);color:#06202e;border:0;border-radius:6px;padding:7px 12px}
+#bar button.sec{background:#3b4650;color:#fff}
+#bar button:hover{filter:brightness(1.08)}
+
+/* ---------- pasos ---------- */
+#steps{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 0;max-width:1180px;margin:0 auto;scrollbar-width:thin}
+#steps button{flex:0 0 auto;background:#fff;border:1px solid var(--line);color:var(--ink2);border-radius:8px 8px 0 0;padding:8px 12px;border-bottom:0}
+#steps button .n{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:50%;background:var(--soft);color:var(--mut);font-size:12px;text-align:center;margin-right:6px}
+#steps button.on{background:var(--acc);border-color:var(--acc);color:#06202e}
+#steps button.on .n{background:#06202e;color:#fff}
+
+/* ---------- resumen ---------- */
+#sum{max-width:1180px;margin:0 auto;background:#fff;border:1px solid var(--line);border-bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#sum .k{padding:8px 12px;border-right:1px solid var(--line2)}
+#sum .k:last-child{border-right:0}
+#sum .k .l{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
+#sum .k .v{font:700 20px 'Saira Semi Condensed','Arial Narrow',sans-serif}
+#sum .k .v.ok{color:var(--green)} #sum .k .v.av{color:var(--amber)} #sum .k .v.er{color:var(--red)}
+
+main{max-width:1180px;margin:0 auto 40px;background:#fff;border:1px solid var(--line);padding:18px 18px 28px;min-height:60vh}
+.step{display:none}
+.step.on{display:block}
+h2.t{font:800 26px/1.1 'Saira Semi Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.5px;margin:0 0 4px}
+p.lead{margin:0 0 16px;color:var(--mut);max-width:820px}
+h3{font:700 17px 'Saira Semi Condensed','Arial Narrow',sans-serif;margin:18px 0 8px;letter-spacing:.3px}
+
+.card{border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px;background:#fff}
+.card.soft{background:var(--soft2);border-color:var(--line2)}
+.card .head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.card .head .ttl{font:700 16px 'Saira Semi Condensed','Arial Narrow',sans-serif;flex:1}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px;align-items:end}
+.grid.w2{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+label.f{display:block;font-size:12.5px;color:var(--mut);font-weight:500}
+label.f>.i{display:block;margin-top:3px}
+label.f span.u{color:var(--mut2);font-weight:400}
+input.i,select.i,textarea.i{font:500 15px 'Barlow',sans-serif;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:#fff;width:100%;min-width:0}
+textarea.i{min-height:64px;resize:vertical}
+input.i:focus,select.i:focus,textarea.i:focus{outline:2px solid rgba(14,149,204,.35);border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{background:var(--acc);color:#06202e;border:0;border-radius:6px;padding:8px 12px}
+a.btn{text-decoration:none;display:inline-block;font-weight:600;font-size:14px}
+a.btn.sm{font-size:13px}
+.btn.sec{background:var(--soft);color:var(--ink2);border:1px solid var(--line)}
+.btn.del{background:#fff;color:var(--red);border:1px solid #e3b9b7}
+.btn.sm{padding:5px 9px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.hint{font-size:13px;color:var(--mut)}
+.out{font-size:14px;color:var(--ink2);margin-top:8px}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:20px;padding:2px 9px}
+.pill.ok{background:var(--green-s);color:var(--green)} .pill.av{background:var(--amber-s);color:var(--amber)} .pill.er{background:var(--red-s);color:var(--red)} .pill.nf{background:var(--soft);color:var(--mut)}
+.msg{border-radius:6px;padding:8px 10px;margin:6px 0;font-size:14px;border-left:4px solid}
+.msg.er{background:var(--red-s);border-color:var(--red)} .msg.av{background:var(--amber-s);border-color:var(--amber)} .msg.ok{background:var(--green-s);border-color:var(--green)} .msg.in{background:var(--acc-s);border-color:var(--acc)}
+table.tb{border-collapse:collapse;width:100%;font-size:14px}
+table.tb th{background:var(--acc);color:#06202e;text-align:left;padding:6px 8px;font-weight:700}
+table.tb td{border-bottom:1px solid var(--line2);padding:6px 8px;vertical-align:top}
+table.tb td.n,table.tb th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.tb td.n{white-space:nowrap}
+.tbw>table.tb{min-width:560px}
+.tbw{overflow-x:auto}
+.drop{border:2px dashed var(--line);border-radius:8px;padding:14px;text-align:center;color:var(--mut);background:var(--soft2)}
+.drop.over{border-color:var(--acc);background:var(--acc-s)}
+.chart{width:100%;height:auto;display:block}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.mut{color:var(--mut)}
+.nowrap{white-space:nowrap}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--bar);color:#fff;padding:9px 14px;border-radius:8px;font-size:14px;z-index:99;display:none;max-width:92vw}
+.banner{max-width:1180px;margin:8px auto 0;padding:8px 12px;border-radius:6px;background:var(--amber-s);color:#5a3f00;font-size:14px;display:none}
+.banner button{margin-left:8px}
+
+@media (max-width:720px){
+  #sum{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #sum .k{border-bottom:1px solid var(--line2)}
+  #sum .k:last-child{grid-column:span 2}
+  #bar button{padding:6px 10px;font-size:13px}
+  #cv{height:52vh}
+  .tools .sepv{display:none}
+  .two{grid-template-columns:1fr}
+  main{padding:14px 12px 24px}
+  h2.t{font-size:22px}
+  #bar .brand{width:100%}
+}
+
+/* ---------- informe ---------- */
+#repWrap{overflow:hidden}
+#report{transform-origin:top left}
+.page{width:794px;height:1123px;overflow:hidden;background:#fff;display:flex;flex-direction:column;position:relative;margin:0 auto 24px;box-shadow:0 2px 14px rgba(0,0,0,.2);font-size:13px;line-height:1.35}
+.page .ph{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;border-bottom:6px solid var(--acc)}
+.page .ph img{height:26px;width:auto;display:block}
+.page .ph .dist{display:flex;align-items:center;gap:14px;min-width:0}
+.page .ph .dist .ed{font-size:11.5px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--mut);text-align:right}
+.page .ph img.dlogo{height:22px;width:auto;max-width:170px;object-fit:contain;cursor:pointer}
+.page .ph img.dlogo.custom{height:34px}
+.page .siteimg{height:270px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--soft2);display:flex;align-items:center;justify-content:center}
+.page .siteimg img{width:100%;height:100%;object-fit:contain;display:block}
+.page .kpis.k2{grid-template-columns:1fr 1fr;align-content:start}
+.ed{outline:none;border-radius:3px;cursor:text}
+@media screen{
+  .ed:hover{background:rgba(14,149,204,.14)}
+  .ed:focus{background:rgba(14,149,204,.22);box-shadow:0 0 0 1px var(--acc)}
+  .ed:empty{display:inline-block;min-width:3ch;min-height:1em;vertical-align:bottom}
+  .ed:empty::before{content:attr(data-ph);color:#9aa8b2;font-style:italic;font-weight:400}
+  .page .foot .ed.ph{background:rgba(255,231,163,.22);color:#ffe7a3}
+  .page .ph img.dlogo:hover{outline:2px dashed var(--acc);outline-offset:3px}
+}
+#cvWrap{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#d5dee5}
+#cv{display:block;width:100%;height:540px;touch-action:none;cursor:crosshair}
+#cvZoom{position:absolute;left:10px;top:10px;display:flex;gap:4px}
+#cvZoom .btn{min-width:34px;background:rgba(255,255,255,.92)}
+#escForm{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#fff;border:1px solid var(--acc);border-radius:8px;padding:8px 10px;gap:8px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.2);font-size:14px;flex-wrap:wrap}
+.btn.on{background:var(--bar);color:#fff;border-color:var(--bar)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.tools .sepv{width:1px;align-self:stretch;background:var(--line)}
+.urlbox{font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;background:var(--soft2);border:1px solid var(--line2);border-radius:6px;padding:6px 8px;margin-top:6px;color:var(--ink2)}
+.page .band{background:var(--soft);padding:18px 40px}
+.page .band h1{margin:0;font:800 40px/1 'Saira Semi Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.5px}
+.page .band .sub{font:700 19px 'Saira Semi Condensed','Arial Narrow',sans-serif;color:var(--acc-d);margin-top:6px}
+.page .band .line{font-size:14px;color:var(--ink2);margin-top:4px}
+.page .bd{padding:14px 40px 0;display:flex;flex-direction:column;gap:12px}
+.page .st{font:700 15px 'Saira Semi Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:1px;color:var(--ink);border-bottom:2px solid var(--acc);padding-bottom:3px;margin:0}
+.page .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.page .kpi{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.page .kpi .l{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
+.page .kpi .v{font:800 22px 'Saira Semi Condensed','Arial Narrow',sans-serif}
+.page .kpi .v small{font-size:13px;font-weight:600;color:var(--mut)}
+.page table.tb{font-size:12px}
+.page table.tb th{padding:5px 7px}
+.page table.tb td{padding:4px 7px}
+.page .info{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+.page .info .site{border:1px solid var(--line);border-radius:8px;height:150px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--soft2);color:var(--mut2);font-size:12px;text-align:center}
+.page .info .site img{width:100%;height:100%;object-fit:cover}
+.page dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:3px 10px;margin:0}
+.page dt{color:var(--mut)} .page dd{margin:0;font-weight:600}
+.page .note{font-size:11.5px;color:var(--mut)}
+.page .disc{font-size:11.5px;color:var(--ink2);background:var(--soft2);border-radius:6px;padding:8px 10px}
+.page .sign{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin:26px 0 14px}
+.page .sign div{border-top:1px solid var(--ink2);padding-top:4px;font-size:11.5px;color:var(--mut)}
+.page .foot{margin-top:auto;height:52px;background:var(--bar);border-top:4px solid var(--acc);display:flex;align-items:center;justify-content:space-between;padding:0 40px;color:#fff}
+.page .foot .fl{font:700 15px 'Saira Semi Condensed','Arial Narrow',sans-serif;letter-spacing:.5px}
+.page .foot .fr{font-size:12px;text-align:right;line-height:1.3;color:#b9c6cf}
+.page .foot .fr .ed{color:#fff}
+.page ul.vl{margin:0;padding-left:18px;font-size:12px}
+.page ul.vl li{margin:1px 0}
+
+@page{size:A4;margin:0}
+@media print{
+  body{background:#fff}
+  #bar,#steps,#sum,.banner,#toast,.noprint,main>.step:not([data-step="informe"]){display:none!important}
+  main{border:0;padding:0;margin:0;max-width:none}
+  .step[data-step="informe"]{display:block!important}
+  .step[data-step="informe"]>*:not(#repWrap){display:none!important}
+  #repWrap{overflow:visible;height:auto!important}
+  #report{transform:none!important}
+  .page{box-shadow:none;margin:0;page-break-after:always;break-after:page}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<div id="bar">
+  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v0.2</small></div>
+  <button class="sec" id="bNew" title="Empezar un proyecto vacío">Nuevo</button>
+  <button class="sec" id="bOpen" title="Abrir un proyecto guardado (.json)">Abrir</button>
+  <button id="bSave" title="Guardar el proyecto en un archivo .json">Guardar</button>
+  <button class="sec" id="bCot" title="Descargar los datos para el cotizador">Datos para cotizador</button>
+  <button class="sec" id="bPrint" title="Ver el informe e imprimir o guardar en PDF">Informe</button>
+  <input type="file" id="fOpen" accept=".json,application/json" hidden>
+</div>
+<div class="banner" id="draftBanner">Se recuperó el último borrador de este navegador.<button class="btn sm sec" id="bDiscard">Empezar de cero</button></div>
+
+<nav id="steps"></nav>
+<div id="sum"></div>
+
+<main>
+
+<!-- ========== 1. PROYECTO ========== -->
+<section class="step" data-step="proyecto">
+  <h2 class="t">Proyecto</h2>
+  <p class="lead">Datos del cliente y ubicación del techo. Las coordenadas se copian de Google Maps: clic derecho sobre el techo y clic en los números que aparecen arriba del menú.</p>
+  <div class="card">
+    <div class="grid w2">
+      <label class="f">Nombre del proyecto<input class="i" data-k="proyecto.nombre" placeholder="Ej.: Techo depósito"></label>
+      <label class="f">Cliente<input class="i" data-k="proyecto.cliente" placeholder="Razón social o nombre"></label>
+      <label class="f">Dirección<input class="i" data-k="proyecto.direccion" placeholder="Calle, número, localidad, provincia"></label>
+      <label class="f">Coordenadas <span class="u">(latitud, longitud)</span><input class="i" data-k="proyecto.coords" placeholder="-34.5275, -58.4740" inputmode="decimal"></label>
+      <label class="f">Instalador<input class="i" data-k="proyecto.instalador" placeholder="Nombre y empresa"></label>
+      <label class="f">Matrícula o registro<input class="i" data-k="proyecto.matricula"></label>
+      <label class="f">Fecha<input class="i" type="date" data-k="proyecto.fecha"></label>
+    </div>
+    <div class="out" id="coordOut"></div>
+    <label class="f" style="margin-top:10px">Notas para el informe<textarea class="i" data-k="proyecto.notas" placeholder="Opcional"></textarea></label>
+  </div>
+  <p class="hint">La imagen satelital o el plano se cargan en el paso 3, donde también se miden las superficies.</p>
+</section>
+
+<!-- ========== 2. PANEL Y EQUIPO ========== -->
+<section class="step" data-step="equipo">
+  <h2 class="t">Panel y equipo</h2>
+  <p class="lead">Cargá la ficha técnica del panel que va a usar el instalador y elegí el equipo BLUETTI. Con estos datos se calculan los strings.</p>
+  <div class="card">
+    <div class="head"><div class="ttl">Panel</div>
+      <select class="i" id="panLib" style="max-width:240px" title="Paneles guardados en este navegador"></select>
+      <button class="btn sec sm" id="bPanSave">Guardar en la lista</button>
+    </div>
+    <div class="grid">
+      <label class="f">Marca<input class="i" data-k="panel.marca"></label>
+      <label class="f">Modelo<input class="i" data-k="panel.modelo"></label>
+      <label class="f">Potencia <span class="u">(W)</span><input class="i" data-k="panel.pmax" data-num inputmode="decimal"></label>
+      <label class="f">Voc <span class="u">(V)</span><input class="i" data-k="panel.voc" data-num inputmode="decimal"></label>
+      <label class="f">Vmp <span class="u">(V)</span><input class="i" data-k="panel.vmp" data-num inputmode="decimal"></label>
+      <label class="f">Isc <span class="u">(A)</span><input class="i" data-k="panel.isc" data-num inputmode="decimal"></label>
+      <label class="f">Imp <span class="u">(A)</span><input class="i" data-k="panel.imp" data-num inputmode="decimal"></label>
+      <label class="f">Coef. Voc <span class="u">(%/°C)</span><input class="i" data-k="panel.bvoc" data-num inputmode="decimal"></label>
+      <label class="f">Coef. Pmax <span class="u">(%/°C, para Vmp)</span><input class="i" data-k="panel.bvmp" data-num inputmode="decimal"></label>
+      <label class="f">Largo <span class="u">(mm)</span><input class="i" data-k="panel.largo" data-num inputmode="decimal"></label>
+      <label class="f">Ancho <span class="u">(mm)</span><input class="i" data-k="panel.ancho" data-num inputmode="decimal"></label>
+    </div>
+    <div class="out" id="panOut"></div>
+  </div>
+  <div class="card">
+    <div class="head"><div class="ttl">Equipo BLUETTI</div></div>
+    <div class="grid">
+      <label class="f">Modelo<select class="i" data-k="equipo.modelo"><option value="EP760">EP760</option><option value="EP2000">EP2000</option></select></label>
+      <label class="f">Equipos en paralelo<select class="i" data-k="equipo.cant" data-num id="eqCant"></select></label>
+      <label class="f" id="vlimWrap">Límite de tensión del string<select class="i" data-k="equipo.vlim" data-num><option value="500">500 V (recomendado)</option><option value="550">550 V (máximo)</option></select></label>
+    </div>
+    <div class="tbw" style="margin-top:12px" id="eqSpec"></div>
+  </div>
+  <div class="card soft">
+    <div class="head"><div class="ttl">Criterios de diseño</div></div>
+    <div class="grid">
+      <label class="f">Temperatura de celda en verano <span class="u">(°C)</span><input class="i" data-k="crit.tcelda" data-num inputmode="decimal"></label>
+      <label class="f">Margen sobre la mínima de PVGIS <span class="u">(°C)</span><input class="i" data-k="crit.margen" data-num inputmode="decimal"></label>
+      <label class="f">Pérdidas del sistema en PVGIS <span class="u">(%)</span><input class="i" data-k="crit.perdidas" data-num inputmode="decimal"></label>
+      <label class="f">Retiro perimetral <span class="u">(cm, mínimo 40)</span><input class="i" data-k="crit.retiro" data-num inputmode="decimal"></label>
+      <label class="f">Separación entre paneles <span class="u">(cm)</span><input class="i" data-k="crit.sep" data-num inputmode="decimal"></label>
+      <label class="f">Filas en techo plano<select class="i" data-k="crit.filas"><option value="mediodia">Libres a las 12 h (21 jun)</option><option value="10a14">Libres de 10 a 14 h (21 jun)</option></select></label>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 3. SUPERFICIES ========== -->
+<section class="step" data-step="superficies">
+  <h2 class="t">Superficies</h2>
+  <p class="lead">Cada faldón o sector con su propia inclinación y orientación es una superficie. La orientación es hacia dónde mira el panel, en grados de brújula: norte 0°, este 90°, sur 180°, oeste 270°.</p>
+  <div class="card" id="planoCard">
+    <div class="head"><div class="ttl">Medir sobre imagen satelital o plano</div></div>
+    <p class="hint" style="margin-top:0">Usá una captura de Google Earth o Google Maps con el norte arriba, o el plano del proyecto si todavía no hay imágenes. Marcá la escala con una distancia conocida y después dibujá cada superficie: la herramienta reparte los paneles con los retiros y la separación entre filas.</p>
+    <div class="tools">
+      <button class="btn sec" id="bPlano">Elegir imagen o plano</button>
+      <span class="row" id="pdfPages" style="display:none"><select class="i" id="pdfPage" style="width:auto"></select></span>
+      <span class="sepv"></span>
+      <button class="btn sec" data-cvmode="escala">1 · Escala</button>
+      <label class="row hint" style="gap:6px" title="0 = norte arriba, como en Google Maps y en Google Earth con la brújula en N">Norte <input class="i" id="norteIn" data-k="plano.norte" data-num inputmode="decimal" style="width:68px">°</label>
+      <button class="btn sec sm" data-cvmode="norte">Marcar norte</button>
+      <span class="sepv"></span>
+      <select class="i" id="cvSup" style="width:auto;max-width:220px" title="Superficie que vas a dibujar"></select>
+      <button class="btn sec" data-cvmode="dibujar">2 · Dibujar</button>
+      <button class="btn sec" data-cvmode="borde">3 · Alero o borde</button>
+      <button class="btn del sm" id="bPolyDel">Borrar dibujo</button>
+      <input type="file" id="fPlano" accept="image/*,application/pdf,.pdf" hidden>
+    </div>
+    <div id="cvWrap"><canvas id="cv"></canvas>
+      <div id="cvZoom"><button class="btn sec sm" data-zoom="in" title="Acercar">+</button><button class="btn sec sm" data-zoom="out" title="Alejar">−</button><button class="btn sec sm" data-zoom="fit">Ajustar</button></div>
+      <div id="escForm" style="display:none">Distancia real <input class="i" id="escM" inputmode="decimal" style="width:90px"> m <button class="btn sm" id="bEscOk">Aplicar</button><button class="btn sec sm" id="bEscX">Cancelar</button></div>
+    </div>
+    <div class="out" id="cvMsg"></div>
+  </div>
+  <div id="supList"></div>
+  <button class="btn" id="bSupAdd">Agregar superficie</button>
+</section>
+
+<!-- ========== 4. SOMBRAS ========== -->
+<section class="step" data-step="sombras">
+  <h2 class="t">Sombras</h2>
+  <p class="lead">Cargá los obstáculos que pueden tapar el sol: edificios vecinos, árboles, tanques. La dirección es hacia dónde está el obstáculo visto desde los paneles, en grados de brújula. La altura es cuánto sobresale por encima de los paneles.</p>
+  <div id="obsList"></div>
+  <div class="row" style="margin-bottom:14px">
+    <button class="btn" id="bObsAdd">Agregar obstáculo</button>
+    <label class="row hint" style="gap:6px"><input type="checkbox" data-k="crit.usarHorizonte"> Enviar los obstáculos a PVGIS (reemplazan el horizonte del terreno que calcula PVGIS)</label>
+  </div>
+  <div class="card">
+    <div class="head"><div class="ttl">Trayectoria del sol</div>
+      <label class="row hint" style="gap:8px">Mes <input type="range" min="1" max="12" step="1" id="mesSel" style="width:160px"> <b id="mesLbl"></b></label>
+    </div>
+    <div id="sunOut"></div>
+  </div>
+  <div class="card">
+    <div class="head"><div class="ttl">Horas de sol directo por mes</div></div>
+    <div id="shadeOut"></div>
+  </div>
+</section>
+
+<!-- ========== 5. GENERACIÓN ========== -->
+<section class="step" data-step="generacion">
+  <h2 class="t">Generación</h2>
+  <p class="lead" id="genLead"></p>
+  <div class="card soft" id="pvWeb">
+    <div class="head"><div class="ttl">PVGIS en la web</div><span id="pvMode"></span></div>
+    <div class="row"><a class="btn sec" href="https://re.jrc.ec.europa.eu/pvg_tools/es/" target="_blank" rel="noopener">Abrir PVGIS</a><button class="btn" id="bPvAll" style="display:none">Calcular todo con PVGIS</button></div>
+    <p class="hint" style="margin:8px 0 0">Para revisar los datos o bajarlos a mano: en «Sistema FV conectado a red», cargá la ubicación, 1 kWp y las pérdidas de los criterios. En PVGIS el azimut 0 es el sur, 180 el norte, −90 el este y 90 el oeste. Bajá el resultado en JSON y arrastralo acá.</p>
+  </div>
+  <div class="drop" id="dropAll">Arrastrá acá uno o varios archivos de PVGIS, también directo desde la barra de descargas del navegador, o <button class="btn sm" id="bPvFiles">elegí los archivos</button><input type="file" id="fPv" accept=".json,application/json" multiple hidden></div>
+  <div class="card" style="margin-top:14px">
+    <div class="head"><div class="ttl">Temperatura mínima del lugar</div><span id="tPill"></span></div>
+    <div class="row"><a class="btn sec" id="lTmy" target="_blank" rel="noopener" data-dl="tmy">Descargar año típico de PVGIS</a><button class="btn" id="bTmyAuto" style="display:none">Traer temperatura de PVGIS</button>
+      <label class="f" style="max-width:220px">O cargala a mano <span class="u">(°C, ya con margen)</span><input class="i" data-k="temp.manual" data-num inputmode="decimal" placeholder="Vacío = usar PVGIS"></label></div>
+    <div class="out" id="tOut"></div>
+  </div>
+  <div id="genList"></div>
+  <div class="card">
+    <div class="head"><div class="ttl">Generación mensual total</div></div>
+    <div id="genOut"></div>
+  </div>
+</section>
+
+<!-- ========== 6. STRINGS ========== -->
+<section class="step" data-step="strings">
+  <h2 class="t">Strings por MPPT</h2>
+  <p class="lead">La herramienta propone cuántos paneles van por string y en qué MPPT, y verifica tensión, corriente y potencia contra la ficha del equipo. En cada superficie podés fijar a mano los paneles por string.</p>
+  <div id="strOut"></div>
+</section>
+
+<!-- ========== 7. INFORME ========== -->
+<section class="step" data-step="informe">
+  <h2 class="t">Informe</h2>
+  <p class="lead">Vista previa del informe para el cliente. Hacé clic en «Distribuidor oficial» y en los textos del pie de página para cambiarlos, y en el logo de arriba a la derecha para poner el tuyo. Para el PDF: «Imprimir», elegí «Guardar como PDF», tamaño A4, márgenes «Ninguno» y activá «Gráficos de fondo».</p>
+  <div class="row noprint" style="margin-bottom:14px"><button class="btn" id="bDoPrint">Imprimir o guardar PDF</button><button class="btn sec" id="bCot2">Descargar datos para cotizador</button><button class="btn sec sm" id="bLogo">Cambiar logo</button><button class="btn sec sm" id="bLogoX">Logo original</button><input type="file" id="fLogo" accept="image/*" hidden><span class="hint" id="repState"></span></div>
+  <div id="repWrap"><div id="report"></div></div>
+</section>
+
+</main>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const LOGO='data:image/png;base64,/*LOGO*/';
+const LOGO_NAVAL='data:image/png;base64,/*NAVAL*/';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const VERSION='0.2';
+
+/* ================== equipos ================== */
+const EQ={
+  EP760:{nombre:'BLUETTI EP760',mppt:3,spm:1,vmax:550,vocMin:240,mpptMin:150,mpptMax:500,full:null,vStart:null,imax:12.5,iscMax:15,pMppt:3000,pIn:9000,pRec:13500,parMax:2,
+    filas:[['Entradas MPPT','3, un string cada una'],['Rango MPPT','150 a 500 V (nominal 360 V)'],['Tensión máxima de entrada','550 V; Voc recomendado del string 240 a 500 V'],['Corriente máxima','12,5 A por MPPT; cortocircuito 15 A'],['Potencia','3.000 W por MPPT, 9.000 W en total; arreglo recomendado hasta 13,5 kWp'],['Paralelo','Hasta 2 equipos']]},
+  EP2000:{nombre:'BLUETTI EP2000',mppt:2,spm:2,vmax:1000,vocMin:250,mpptMin:160,mpptMax:850,full:[500,800],vStart:180,imax:15,iscMax:20,pMppt:null,pIn:30000,pRec:40000,parMax:3,
+    filas:[['Entradas MPPT','2, hasta dos strings cada una'],['Rango MPPT','160 a 850 V (nominal 500 V); plena potencia de 500 a 800 V'],['Tensión máxima de entrada','1.000 V; arranque 180 V'],['Corriente máxima','15 A por string; cortocircuito 20 A por string'],['Potencia','30 kW de entrada; arreglo recomendado hasta 40 kWp'],['Paralelo','Hasta 3 equipos']]}
+};
+const MESES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DOY15=[15,46,74,105,135,166,196,227,258,288,319,349];
+const DIAS_MES=[31,28,31,30,31,30,31,31,30,31,30,31];
+const PVGIS='https://re.jrc.ec.europa.eu/api/v5_3/';
+const MARCA_DEF={dist:'Distribuidor oficial',logo:null,empresa:'Naval Motor S.A. · navalmotor.com/bluetti',asesor:'[Asesor comercial] · [Teléfono] · [Email]'};
+function marcaGuardada(){try{const m=JSON.parse(localStorage.getItem('bluetti-fv-marca')||'null');return m&&typeof m==='object'?Object.assign({},MARCA_DEF,m):Object.assign({},MARCA_DEF);}catch(_){return Object.assign({},MARCA_DEF);}}
+let PX=null;
+
+/* ================== estado ================== */
+function hoy(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function uid(){return Math.random().toString(36).slice(2,8);}
+function DEF(){return {
+  tipo:'bluetti-fv-proyecto', version:VERSION,
+  proyecto:{nombre:'',cliente:'',direccion:'',coords:'',instalador:'',matricula:'',fecha:hoy(),notas:''},
+  marca:marcaGuardada(),
+  plano:{src:null,w:0,h:0,nombre:'',tipo:'',esc:null,norte:0},
+  panel:{marca:'',modelo:'',pmax:550,voc:49.6,vmp:41.6,isc:14,imp:13.2,bvoc:-0.27,bvmp:-0.35,largo:2278,ancho:1134,ejemplo:true},
+  equipo:{modelo:'EP760',cant:1,vlim:500},
+  crit:{tcelda:70,margen:5,perdidas:14,retiro:50,sep:2,filas:'mediodia',usarHorizonte:true},
+  sup:[{id:uid(),nombre:'Techo principal',montaje:'inclinado',incl:20,orient:0,paneles:0,L:'',W:'',disp:'auto',nStr:'',poly:null,edge:null}],
+  obs:[],
+  temp:{tmin:null,archivo:'',fecha:'',elev:null,manual:''}
+};}
+function hydrate(js){
+  const d=DEF(), s=Object.assign(d,js);
+  s.proyecto=Object.assign(DEF().proyecto,js.proyecto||{});
+  s.crit=Object.assign(DEF().crit,js.crit||{}); s.temp=Object.assign(DEF().temp,js.temp||{});
+  s.marca=Object.assign({},MARCA_DEF,js.marca||marcaGuardada()); s.plano=Object.assign(DEF().plano,js.plano||{});
+  if(js.img&&!s.plano.src){s.plano.src=js.img;s.plano.w=0;s.plano.h=0;s.plano.nombre='Imagen del sitio';s.plano.tipo='imagen';}
+  delete s.img;
+  if(s.proyecto.asesor){if(!js.marca)s.marca.asesor=s.proyecto.asesor; delete s.proyecto.asesor;}
+  (s.sup||[]).forEach(x=>{if(!('poly' in x))x.poly=null; if(!('edge' in x))x.edge=null;});
+  s.version=VERSION; return s;
+}
+let S=DEF();
+let mes=6;
+
+function getK(path){return path.split('.').reduce((o,k)=>o==null?undefined:o[k],S);}
+function setK(path,val){const ks=path.split('.');let o=S;for(let i=0;i<ks.length-1;i++){o=o[ks[i]];}o[ks[ks.length-1]]=val;}
+function num(v){if(v===''||v==null)return null;if(typeof v==='number')return isFinite(v)?v:null;const t=String(v).trim().replace(/\s/g,'').replace(',','.');if(t==='')return null;const n=Number(t);return isFinite(n)?n:null;}
+function fmt(v,d=0){if(v==null||!isFinite(v))return '—';return Number(v).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function fmtIn(v){if(v==null)return '';return String(v).replace('.',',');}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200);}
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+
+/* ================== coordenadas ================== */
+function parseCoords(s){
+  if(!s)return null;
+  const t=String(s).trim();
+  // DMS: 34°31'39.0"S 58°28'26.4"W
+  const dms=/(\d+(?:[.,]\d+)?)\s*°\s*(\d+(?:[.,]\d+)?)?\s*['′]?\s*(\d+(?:[.,]\d+)?)?\s*["″]?\s*([NSns])[\s,;]+(\d+(?:[.,]\d+)?)\s*°\s*(\d+(?:[.,]\d+)?)?\s*['′]?\s*(\d+(?:[.,]\d+)?)?\s*["″]?\s*([EWOewo])/.exec(t);
+  if(dms){
+    const f=(a,b,c)=>num(a)+(num(b)||0)/60+(num(c)||0)/3600;
+    let lat=f(dms[1],dms[2],dms[3]), lon=f(dms[5],dms[6],dms[7]);
+    if(/[Ss]/.test(dms[4]))lat=-lat; if(/[WwOo]/.test(dms[8]))lon=-lon;
+    return valid(lat,lon);
+  }
+  const m=t.match(/-?\d+(?:[.,]\d+)?/g);
+  if(!m||m.length<2)return null;
+  // "-34,5275, -58,474" con comas decimales: si hay 4 números enteros/decimales, reagrupar
+  let a,b;
+  if(m.length===2){a=num(m[0]);b=num(m[1]);}
+  else if(m.length===4){a=num(m[0]+'.'+m[1].replace('-',''));b=num(m[2]+'.'+m[3].replace('-',''));}
+  else return null;
+  return valid(a,b);
+  function valid(la,lo){return (la!=null&&lo!=null&&Math.abs(la)<=90&&Math.abs(lo)<=180)?{lat:la,lon:lo}:null;}
+}
+function loc(){return parseCoords(S.proyecto.coords);}
+
+/* ================== sol ================== */
+function decl(doy){return 23.44*Math.sin(rad(360*(284+doy)/365));}
+function sunPos(lat,doy,h){ // h = hora solar
+  const d=rad(decl(doy)), p=rad(lat), H=rad(15*(h-12));
+  const E=-Math.cos(d)*Math.sin(H), N=Math.cos(p)*Math.sin(d)-Math.sin(p)*Math.cos(d)*Math.cos(H), U=Math.sin(p)*Math.sin(d)+Math.cos(p)*Math.cos(d)*Math.cos(H);
+  let az=deg(Math.atan2(E,N)); if(az<0)az+=360;
+  return {alt:deg(Math.asin(Math.max(-1,Math.min(1,U)))),az};
+}
+function rel(az){let r=((az+180)%360+360)%360-180;return r;} // este positivo
+function hhmm(h){let m=Math.round(h*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0');}
+
+/* ================== horizonte por obstáculos ================== */
+function horizon360(){
+  const a=new Array(360).fill(0);
+  for(const o of S.obs){
+    const b=num(o.dir), h=num(o.altura), d=num(o.dist), w=num(o.ancho);
+    if(b==null||h==null||d==null||d<=0||h<=0)continue;
+    const half=w&&w>0?deg(Math.atan((w/2)/d)):2;
+    const lo=Math.floor(b-half), hi=Math.ceil(b+half);
+    for(let x=lo;x<=hi;x++){
+      const dx=x-b; if(Math.abs(dx)>half)continue;
+      const el=deg(Math.atan(h*Math.cos(rad(dx))/d));
+      const i=((x%360)+360)%360; if(el>a[i])a[i]=el;
+    }
+  }
+  return a;
+}
+function hzAt(arr,az){const i=((Math.round(az)%360)+360)%360;return arr[i];}
+function horizon36(arr){const out=[];for(let k=0;k<36;k++){let m=0;for(let dx=-5;dx<=5;dx++){const v=arr[(((k*10+dx)%360)+360)%360];if(v>m)m=v;}out.push(Math.round(m*10)/10);}return out;}
+function usaHz(){return !!S.crit.usarHorizonte && S.obs.some(o=>num(o.altura)>0&&num(o.dist)>0&&num(o.dir)!=null);}
+function hzString(){return usaHz()?horizon36(horizon360()).join(','):'terreno';}
+
+function shadeByMonth(lat){
+  const arr=horizon360(), res=[];
+  for(let m=0;m<12;m++){
+    let up=0,blk=0;
+    for(let k=0;k<288;k++){const s=sunPos(lat,DOY15[m],k/12);if(s.alt>0.5){up++; if(s.alt<hzAt(arr,s.az))blk++;}}
+    res.push({mes:m,sol:up/12,tapado:blk/12});
+  }
+  return res;
+}
+
+/* ================== orientación ================== */
+const CARD=[['Norte',0],['Noreste',45],['Este',90],['Sureste',135],['Sur',180],['Suroeste',225],['Oeste',270],['Noroeste',315]];
+function cardName(o){if(o==null)return '—';const v=((o%360)+360)%360;let best=CARD[0],bd=999;for(const c of CARD){let dd=Math.abs(((v-c[1]+540)%360)-180);if(dd<bd){bd=dd;best=c;}}return bd<0.5?best[0]:best[0]+' ('+fmt(v)+'°)';}
+function aspectOf(o){let a=((num(o)||0)-180)%360; if(a<=-180)a+=360; if(a>180)a-=360; if(a===-180)a=180; return Math.round(a*10)/10;}
+function orientFromAspect(a){return (((a+180)%360)+360)%360;}
+
+/* ================== paneles y superficies ================== */
+function panelOK(){const p=S.panel;return ['pmax','voc','vmp','isc','imp','bvoc','bvmp','largo','ancho'].every(k=>num(p[k])!=null)&&num(p.pmax)>0&&num(p.voc)>0&&num(p.vmp)>0;}
+function panT(){return S.sup.reduce((a,s)=>a+Math.max(0,Math.floor(num(s.paneles)||0)),0);}
+function better(a,b){for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]>b[i];}return false;}
+function supKwp(s,used){const n=used!=null?used:(num(s.paneles)||0);return n*(num(S.panel.pmax)||0)/1000;}
+function tiltSug(){const l=loc();if(!l)return null;return Math.max(10,Math.round((Math.abs(l.lat)-5)/5)*5);}
+
+function fitPanels(s){
+  const L=num(s.L), W=num(s.W), l=loc();
+  if(L==null||W==null||L<=0||W<=0)return null;
+  let ret=Math.max(40,num(S.crit.retiro)||50)/100, sep=Math.max(0,num(S.crit.sep)||0)/100;
+  const pl=(num(S.panel.largo)||0)/1000, pw=(num(S.panel.ancho)||0)/1000;
+  if(!pl||!pw)return {err:'Faltan las medidas del panel.'};
+  const Lu=L-2*ret, Wu=W-2*ret;
+  if(Lu<=0||Wu<=0)return {err:'Con el retiro perimetral no queda superficie útil.'};
+  const opts=s.disp==='auto'?['vertical','horizontal']:[s.disp];
+  let best=null;
+  for(const disp of opts){
+    const d=disp==='vertical'?pl:pw, w=disp==='vertical'?pw:pl; // d: a lo largo de la pendiente / norte-sur
+    const perRow=Math.floor((Lu+sep)/(w+sep));
+    let rows,pitch=null,gap=null;
+    if(s.montaje==='plano'){
+      const rg=rowGap(s,d,l); if(rg.err)return {err:rg.err};
+      const dp=d*Math.cos(rad(num(s.incl)||0));
+      gap=rg.gap; pitch=dp+gap;
+      rows=Wu>=dp?Math.floor((Wu-dp)/pitch)+1:0;
+    } else {
+      rows=Math.floor((Wu+sep)/(d+sep));
+    }
+    const n=Math.max(0,perRow)*Math.max(0,rows);
+    const cand={disp,perRow,rows,n,pitch,gap,rowLen:perRow*(w+sep)-sep};
+    if(!best||cand.n>best.n)best=cand;
+  }
+  return best;
+}
+
+/* ================== temperatura ================== */
+function tminDis(){const m=num(S.temp.manual); if(m!=null)return {t:m,src:'manual'}; if(S.temp.tmin!=null)return {t:S.temp.tmin-(num(S.crit.margen)||0),src:'pvgis'}; return {t:-5,src:'provisoria'};}
+
+/* ================== strings ================== */
+function windows(){
+  const p=S.panel, e=EQ[S.equipo.modelo], T=tminDis().t, Tc=num(S.crit.tcelda)||70;
+  const voc=num(p.voc), vmp=num(p.vmp), bv=num(p.bvoc)/100, bm=num(p.bvmp)/100;
+  const vocC=voc*(1+bv*(T-25)), vmpH=vmp*(1+bm*(Tc-25)), vmpC=vmp*(1+bm*(T-25));
+  const vlim=S.equipo.modelo==='EP760'?Math.min(e.vmax,num(S.equipo.vlim)||500):e.vmax;
+  const nMax=Math.min(Math.floor(vlim/vocC),Math.floor(e.mpptMax/vmpC));
+  const nMin=Math.max(Math.ceil(e.mpptMin/vmpH),Math.ceil(e.vocMin/voc));
+  let nFmin=null,nFmax=null; if(e.full){nFmin=Math.ceil(e.full[0]/vmpH);nFmax=Math.floor(e.full[1]/vmpC);}
+  return {vocC,vmpH,vmpC,vlim,nMin,nMax,nFmin,nFmax,T,Tc};
+}
+function designStrings(){
+  const msgs=[], e=EQ[S.equipo.modelo], cant=Math.max(1,Math.min(e.parMax,num(S.equipo.cant)||1));
+  const res={msgs,sups:[],mppts:[],e,cant,ok:false,dcW:0,used:0,leftover:0};
+  if(!panelOK()){msgs.push(['er','Faltan datos de la ficha del panel (paso 2).']);return res;}
+  const w=windows(); res.w=w;
+  const td=tminDis();
+  if(td.src==='provisoria')msgs.push(['av','Temperatura mínima provisoria de −5 °C: cargá el archivo de PVGIS o la temperatura a mano (paso 5).']);
+  if(w.nMin>w.nMax){msgs.push(['er',`Con este panel no hay cantidad de paneles por string que cumpla: el mínimo es ${w.nMin} y el máximo ${w.nMax}.`]);return res;}
+  const p=S.panel, imp=num(p.imp), isc=num(p.isc), pmax=num(p.pmax);
+  const slotsTotal=e.mppt*cant;
+  let mpptIdx=0;
+  for(const s of S.sup){
+    const P=Math.max(0,Math.floor(num(s.paneles)||0));
+    const r={id:s.id,nombre:s.nombre||'Superficie',P,n:0,s:0,used:0,left:P,mppts:[],msgs:[]};
+    res.sups.push(r);
+    if(P===0){r.msgs.push(['av','Sin paneles cargados.']);continue;}
+    const over=Math.floor(num(s.nStr)||0);
+    let pick=null;
+    if(over>0){pick={n:over,s:Math.floor(P/over)}; if(pick.s<1){r.msgs.push(['er',`Con ${P} paneles no se arma un string de ${over}.`]);continue;}}
+    else{
+      const maxS=e.mppt*e.parMax*e.spm;
+      for(let k=1;k<=maxS;k++){
+        const n=Math.min(w.nMax,Math.floor(P/k)); if(n<w.nMin)break;
+        const used=n*k, inFull=w.nFmin==null||(n>=w.nFmin&&n<=w.nFmax);
+        const need=e.spm===2?Math.ceil(k/2):k, fits=mpptIdx+need<=slotsTotal;
+        const sc=[fits?1:0,used,inFull?1:0,-k];
+        if(!pick||better(sc,pick.sc)) pick={n,s:k,sc};
+      }
+      if(!pick){r.msgs.push(['er',`${P} paneles no alcanzan para un string: el mínimo es ${w.nMin} por string.`]);continue;}
+    }
+    r.n=pick.n; r.s=pick.s; r.used=r.n*r.s; r.left=P-r.used;
+    if(r.left>0)r.msgs.push(['av',`${r.left} panel${r.left>1?'es':''} quedan sin conectar. Ajustá la cantidad a ${r.used} o a otro múltiplo.`]);
+    // tensiones
+    const vocS=r.n*w.vocC, vmpHs=r.n*w.vmpH, vmpCs=r.n*w.vmpC, vocStc=r.n*num(p.voc);
+    r.vocS=vocS; r.vmpHs=vmpHs; r.vmpCs=vmpCs;
+    if(vocS>w.vlim+1e-9)r.msgs.push(['er',`Voc en frío ${fmt(vocS,1)} V supera el límite de ${fmt(w.vlim)} V.`]);
+    if(vmpHs<e.mpptMin)r.msgs.push(['er',`Vmp en calor ${fmt(vmpHs,1)} V queda bajo el mínimo MPPT de ${e.mpptMin} V.`]);
+    if(vmpCs>e.mpptMax)r.msgs.push(['av',`Vmp en frío ${fmt(vmpCs,1)} V pasa el máximo MPPT de ${e.mpptMax} V.`]);
+    if(e.full&&(vmpHs<e.full[0]||vmpCs>e.full[1]))r.msgs.push(['av',`Fuera del rango de plena potencia (${e.full[0]} a ${e.full[1]} V): el equipo no entrega toda su potencia con este string.`]);
+    if(vocStc<e.vocMin)r.msgs.push(['av',`Voc del string ${fmt(vocStc,1)} V, bajo el recomendado de ${e.vocMin} V.`]);
+    // MPPT
+    const nM=e.spm===2?Math.ceil(r.s/2):r.s;
+    for(let k=0;k<nM;k++){
+      const strs=e.spm===2?Math.min(2,r.s-2*k):1;
+      const unit=Math.floor(mpptIdx/e.mppt)+1, inp=mpptIdx%e.mppt+1;
+      const m={idx:mpptIdx,unit,inp,sup:r.nombre,supId:r.id,strs,n:r.n,w:strs*r.n*pmax};
+      r.mppts.push(m); res.mppts.push(m); mpptIdx++;
+    }
+    res.used+=r.used; res.leftover+=r.left;
+  }
+  res.dcW=res.used*pmax;
+  // corriente
+  if(imp>e.imax)msgs.push(['av',`Imp del panel ${fmt(imp,1)} A supera los ${fmt(e.imax,1)} A ${e.spm===2?'por string':'por MPPT'}: en las horas de más sol se recorta cerca de un ${fmt((imp-e.imax)/imp*100)} %.`]);
+  if(isc>e.iscMax)msgs.push(['er',`Isc del panel ${fmt(isc,1)} A supera el máximo de ${fmt(e.iscMax)} A ${e.spm===2?'por string':'por MPPT'}.`]);
+  // MPPT disponibles
+  if(mpptIdx>slotsTotal)msgs.push(['er',`Hacen falta ${mpptIdx} entradas MPPT y ${cant>1?'los equipos tienen':'el equipo tiene'} ${slotsTotal}. ${cant<e.parMax?'Sumá un equipo en paralelo o ':''}juntá superficies con la misma orientación.`]);
+  // potencia por MPPT
+  if(e.pMppt){const over=res.mppts.filter(m=>m.w>e.pMppt); if(over.length){const mx=Math.max(...over.map(m=>m.w)); msgs.push(['av',`${over.length===res.mppts.length?'Todas las entradas':over.length+' entrada'+(over.length>1?'s':'')} pasan los ${fmt(e.pMppt)} W por MPPT (hasta ${fmt(mx)} W): se recorta en las horas pico. El máximo recomendado es ${fmt(e.pRec/e.mppt)} W por entrada.`]);}}
+  // potencia total
+  const pRec=e.pRec*cant, pIn=e.pIn*cant;
+  if(res.dcW>pRec)msgs.push(['er',`${fmt(res.dcW/1000,2)} kWp supera el arreglo máximo recomendado de ${fmt(pRec/1000,1)} kWp.`]);
+  else if(res.dcW>pIn)msgs.push(['av',`${fmt(res.dcW/1000,2)} kWp supera la entrada de ${fmt(pIn/1000,1)} kW: se recorta en las horas pico (relación ${fmt(res.dcW/pIn,2)}).`]);
+  const all=msgs.concat(...res.sups.map(r=>r.msgs));
+  res.level=all.some(m=>m[0]==='er')?'er':(all.some(m=>m[0]==='av')?'av':'ok');
+  res.ok=res.level!=='er'&&res.used>0;
+  return res;
+}
+
+/* ================== PVGIS ================== */
+function supSig(s){return [fmt(num(s.incl),1),aspectOf(s.orient),fmt(num(S.crit.perdidas),1),hzString()].join('|');}
+function pvParams(s,opt){
+  const l=loc(); if(!l)return null;
+  const q={lat:l.lat.toFixed(5),lon:l.lon.toFixed(5),peakpower:'1',loss:String(num(S.crit.perdidas)??14)};
+  if(opt)q.optimalangles='1'; else {q.angle=String(num(s.incl)||0);q.aspect=String(aspectOf(s.orient));}
+  q.usehorizon='1'; if(usaHz())q.userhorizon=hzString();
+  return q;
+}
+function urlPV(s,opt){const q=pvParams(s,opt); if(!q)return null; return PVGIS+'PVcalc?'+new URLSearchParams(Object.assign(q,{outputformat:'json',browser:'1'})).toString();}
+function urlTMY(){const l=loc(); if(!l)return null; return PVGIS+'tmy?'+new URLSearchParams({lat:l.lat.toFixed(5),lon:l.lon.toFixed(5),outputformat:'json',browser:'1'}).toString();}
+async function detectPX(){
+  if(!/^https?:/.test(location.protocol))return;
+  try{const r=await fetch('pvgis.php?ping=1',{cache:'no-store'}); if(!r.ok)return; const j=await r.json(); if(j&&j.ok){PX='pvgis.php'; renderLists(); renderAll();}}catch(_){}
+}
+async function pxFetch(tool,params){
+  const r=await fetch(PX+'?'+new URLSearchParams(Object.assign({tool},params)).toString(),{cache:'no-store'});
+  let j=null; try{j=await r.json();}catch(_){}
+  if(!r.ok||!j){throw new Error(j&&(j.error||j.message)?(j.error||j.message):'PVGIS no respondió ('+r.status+').');}
+  return j;
+}
+let pxBusy=false;
+async function pxSurface(id,opt){
+  const s=S.sup.find(x=>x.id===id); if(!s)return false; const q=pvParams(s,opt); if(!q){toast('Cargá las coordenadas del proyecto.');return false;}
+  try{const js=await pxFetch('PVcalc',q); ingest(js,'PVGIS '+fmtDate(),id); return true;}catch(e){toast(`«${s.nombre||'Superficie'}»: ${e.message}`);return false;}
+}
+async function pxTmy(){
+  const l=loc(); if(!l){toast('Cargá las coordenadas del proyecto.');return false;}
+  try{const js=await pxFetch('tmy',{lat:l.lat.toFixed(5),lon:l.lon.toFixed(5)}); ingest(js,'PVGIS '+fmtDate(),null); return true;}catch(e){toast('Temperatura: '+e.message);return false;}
+}
+function fmtDate(){return hoy().split('-').reverse().join('/');}
+function findDeep(o,pred,depth=0){if(!o||typeof o!=='object'||depth>8)return null; if(pred(o))return o; for(const k in o){const r=findDeep(o[k],pred,depth+1); if(r)return r;} return null;}
+function parsePV(js){
+  const monthly=findDeep(js,x=>Array.isArray(x)&&x.length===12&&x.every(r=>r&&typeof r==='object'&&'E_m' in r));
+  if(monthly){
+    const ms=monthly.slice().sort((a,b)=>(a.month||0)-(b.month||0));
+    const ms2=ms.map(r=>Number(r.E_m));
+    const ins=findDeep(js,x=>x&&!Array.isArray(x)&&x.mounting_system&&x.location)||js.inputs||{}, fx=(ins.mounting_system&&ins.mounting_system.fixed)||{};
+    const slope=fx.slope?Number(fx.slope.value):null, azi=fx.azimuth?Number(fx.azimuth.value):null;
+    const opt=!!((fx.slope&&fx.slope.optimal)||(fx.azimuth&&fx.azimuth.optimal));
+    const kwp=ins.pv_module&&ins.pv_module.peak_power!=null?Number(ins.pv_module.peak_power):1;
+    const loss=ins.pv_module&&ins.pv_module.system_loss!=null?Number(ins.pv_module.system_loss):null;
+    const lc=ins.location||{};
+    const db=ins.meteo_data&&ins.meteo_data.radiation_db||'';
+    return {tipo:'pv',esp:ms2.map(v=>v/(kwp||1)),slope,azi,opt,loss,lat:lc.latitude,lon:lc.longitude,db};
+  }
+  const tmy=findDeep(js,x=>Array.isArray(x)&&x.length>0&&x[0]&&typeof x[0]==='object'&&'T2m' in x[0]);
+  if(tmy){let mn=Infinity;for(const r of tmy){const v=Number(r.T2m);if(isFinite(v)&&v<mn)mn=v;} const lo=findDeep(js,x=>x&&!Array.isArray(x)&&x.location&&typeof x.location==='object'&&'latitude' in x.location); const lc=(lo&&lo.location)||{}; if(!isFinite(mn))return null; return {tipo:'tmy',tmin:mn,lat:lc.latitude,lon:lc.longitude,elev:lc.elevation};}
+  if(js&&typeof js==='object'&&js.message&&!js.outputs)return {tipo:'error',msg:String(js.message)};
+  return null;
+}
+function readFiles(files,supId){
+  [...files].forEach(f=>{
+    const rd=new FileReader();
+    rd.onload=()=>{
+      let js; try{js=JSON.parse(rd.result);}catch(_){toast(`"${f.name}" no es un archivo JSON de PVGIS.`);return;}
+      ingest(js,f.name,supId);
+    };
+    rd.readAsText(f);
+  });
+}
+function ingest(js,fname,supId){
+  const f={name:fname};
+  {
+    {
+      const r=parsePV(js); if(!r){toast(`No reconozco los datos de "${f.name}".`);return;}
+      if(r.tipo==='error'){toast('PVGIS: '+r.msg);return;}
+      const l=loc();
+      if(l&&r.lat!=null&&(Math.abs(r.lat-l.lat)>0.05||Math.abs(r.lon-l.lon)>0.05))toast(`Ojo: "${f.name}" es de otra ubicación (${fmt(r.lat,3)}, ${fmt(r.lon,3)}).`);
+      if(r.tipo==='tmy'){S.temp.tmin=r.tmin;S.temp.archivo=f.name;S.temp.fecha=hoy();S.temp.elev=r.elev;toast(`Temperatura mínima del año típico: ${fmt(r.tmin,1)} °C.`);commit(true);return;}
+      const anual=r.esp.reduce((a,b)=>a+b,0);
+      const angD=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
+      const matches=s=>r.slope!=null&&r.azi!=null&&Math.abs((num(s.incl)||0)-r.slope)<0.6&&angD(aspectOf(s.orient),r.azi)<0.6;
+      let targets=[];
+      if(supId)targets=S.sup.filter(s=>s.id===supId);
+      else if(!r.opt)targets=S.sup.filter(matches);
+      if(r.opt&&!supId){toast(`Ángulo óptimo según PVGIS: ${fmt(r.slope)}° de inclinación, orientación ${cardName(orientFromAspect(r.azi))}. Cargalo desde el botón de la superficie para aplicarlo.`);return;}
+      if(!targets.length){toast(`"${f.name}": ${fmt(r.slope)}° y orientación ${cardName(orientFromAspect(r.azi))} no coinciden con ninguna superficie.`);return;}
+      for(const s of targets){
+        if(r.opt){s.incl=Math.round(r.slope);s.orient=Math.round(orientFromAspect(r.azi));}
+        else if(r.slope!=null&&!matches(s)) toast(`"${f.name}" tiene ${fmt(r.slope)}° y orientación ${cardName(orientFromAspect(r.azi))}: no coincide con "${s.nombre}". Lo cargo igual.`);
+        if(r.loss!=null&&Math.abs(r.loss-(num(S.crit.perdidas)||0))>0.05)toast(`El archivo usa ${fmt(r.loss,1)} % de pérdidas y los criterios dicen ${fmt(num(S.crit.perdidas),1)} %.`);
+        s.pv={esp:r.esp,anual,archivo:f.name,fecha:hoy(),sig:supSig(s),db:r.db,slope:r.slope,azi:r.azi};
+      }
+      toast(`Cargado: ${fmt(anual)} kWh por kWp al año${targets.length>1?` en ${targets.length} superficies`:''}.`);
+      commit(true);
+    }
+  }
+}
+function parseManual(txt){const v=(String(txt).match(/-?\d+(?:[.,]\d+)?/g)||[]).map(num); return v.length===12?v:null;}
+
+/* ================== generación ================== */
+function genCalc(st){
+  const months=new Array(12).fill(0); let have=0,missing=0,stale=0; const per=[];
+  for(const s of S.sup){
+    const used=Math.max(0,Math.floor(num(s.paneles)||0));
+    const kwp=supKwp(s,used);
+    const pv=s.pv; let m=null, est='falta';
+    if(pv&&pv.esp&&pv.esp.length===12){m=pv.esp.map(v=>v*kwp); est=pv.sig===supSig(s)?'ok':'vieja'; if(est==='vieja')stale++; have++;}
+    else if(kwp>0)missing++;
+    if(m)m.forEach((v,i)=>months[i]+=v);
+    per.push({s,kwp,used,m,anual:m?m.reduce((a,b)=>a+b,0):null,est});
+  }
+  const anual=months.reduce((a,b)=>a+b,0), kwpT=per.reduce((a,b)=>a+b.kwp,0);
+  return {months,anual,kwpT,per,have,missing,stale,esp:kwpT>0?anual/kwpT:null};
+}
+
+/* ================== gráficos ================== */
+function svgSun(lat,mesSel,compact){
+  const W=760,H=compact?262:340,L=52,R=W-24,y0=compact?34:40,base=H-46;
+  const X=r=>L+(r+150)/300*(R-L), Y=a=>base-Math.max(0,a)/90*(base-y0);
+  const arr=horizon360();
+  let g='';
+  for(const v of [0,20,40,60,80])g+=`<line x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v?'#e1e8ed':'#8a98a3'}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="#55616b">${v}°</text>`;
+  for(const [n,r] of [['Oeste',-90],['Noroeste',-45],['Norte',0],['Noreste',45],['Este',90]])g+=`<line x1="${X(r)}" x2="${X(r)}" y1="${y0}" y2="${base}" stroke="#e1e8ed"/><text x="${X(r)}" y="${base+17}" text-anchor="middle" font-size="12" fill="${r?'#55616b':'#1d2a33'}" font-weight="${r?400:700}">${n}</text>`;
+  g+=`<text x="${(L+R)/2}" y="${base+36}" text-anchor="middle" font-size="12" fill="#55616b">Mirando hacia el norte desde los paneles · altura del sol en grados</text>`;
+  // horizonte
+  let hp=`M${X(-150)} ${Y(0)}`; let anyH=false;
+  for(let r=-150;r<=150;r++){const v=hzAt(arr,(r+360)%360); if(v>0)anyH=true; hp+=` L${X(r).toFixed(1)} ${Y(v).toFixed(1)}`;}
+  hp+=` L${X(150)} ${Y(0)} Z`;
+  if(anyH)g+=`<path d="${hp}" fill="#8a98a3" fill-opacity=".45" stroke="#55616b" stroke-width="1"/>`;
+  const path=(doy,stroke,sw,op)=>{let d='',pen=false;const pts=[];for(let k=24;k<=264;k++){const t=k/12,s=sunPos(lat,doy,t);if(s.alt>-0.5){const r=rel(s.az);if(r<-150||r>150){pen=false;continue;}d+=(pen?' L':' M')+X(r).toFixed(1)+' '+Y(s.alt).toFixed(1);pen=true;pts.push({t,s});}else pen=false;}return {svg:`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-opacity="${op}"/>`,pts};};
+  const sumD=lat<0?355:172, winD=lat<0?172:355;
+  const p1=path(sumD,'#8a98a3',1.5,.6), p2=path(80,'#8a98a3',1.5,.9), p3=path(winD,'#8a98a3',1.5,.9);
+  g+=p1.svg+p2.svg+p3.svg;
+  const lab=(pts,txt)=>{const m=pts.reduce((a,b)=>b.s.alt>a.s.alt?b:a,pts[0]); return m?`<text x="${X(rel(m.s.az))}" y="${Y(m.s.alt)-8}" text-anchor="middle" font-size="11.5" fill="#55616b">${txt}</text>`:'';};
+  if(p1.pts.length)g+=lab(p1.pts,'21 dic');
+  if(p2.pts.length)g+=lab(p2.pts,'21 mar y sep');
+  if(p3.pts.length&&Math.abs(decl(DOY15[mesSel-1]+6)-decl(winD))>2)g+=lab(p3.pts,'21 jun');
+  // mes elegido
+  const doy=DOY15[mesSel-1]+6;
+  const ps=path(doy,'#0e95cc',3,1); g+=ps.svg;
+  // tramos tapados
+  let sh='',pen=false,first=null,last=null;
+  for(const q of ps.pts){const blk=q.s.alt>0&&q.s.alt<hzAt(arr,q.s.az);const r=rel(q.s.az);if(blk){sh+=(pen?' L':' M')+X(r).toFixed(1)+' '+Y(q.s.alt).toFixed(1);pen=true;if(first==null)first=q.t;last=q.t;}else pen=false;}
+  if(sh)g+=`<path d="${sh}" fill="none" stroke="#a12622" stroke-width="4" stroke-linecap="round"/>`;
+  for(const q of ps.pts){const hr=Math.abs(q.t-Math.round(q.t))<1e-6?Math.round(q.t):null; if(hr!=null&&hr%2===0&&q.s.alt>2)g+=`<circle cx="${X(rel(q.s.az))}" cy="${Y(q.s.alt)}" r="3" fill="#0e95cc"/><text x="${X(rel(q.s.az))}" y="${Y(q.s.alt)+15}" text-anchor="middle" font-size="10.5" fill="#0a6e9e">${hr} h</text>`;}
+  const ttl=`21 de ${MESES_L[mesSel-1]}`+(first!=null?`: sombra de ${hhmm(first)} a ${hhmm(last)}`:anyH?': sin sombra de los obstáculos':'');
+  const title=`<text x="${L}" y="${y0-14}" font-size="13" font-weight="700" fill="#1d2a33">${esc(ttl)}</text><text x="${R}" y="${y0-14}" text-anchor="end" font-size="11.5" fill="#55616b">hora solar</text>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ttl)}" font-family="Barlow,sans-serif">${title}${g}</svg>`;
+}
+function svgBars(vals,opts){
+  const W=760,H=opts.h||260,L=52,R=W-16,y0=26,base=H-30;
+  const mx=Math.max(1,...vals.map(v=>opts.stack?v[0]+v[1]:v));
+  const step=niceStep(mx/4), top=Math.ceil(mx/step)*step;
+  const Y=v=>base-v/top*(base-y0), bw=(R-L)/12;
+  let g='';
+  for(let v=0;v<=top+1e-9;v+=step)g+=`<line x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v?'#e1e8ed':'#8a98a3'}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="11.5" fill="#55616b">${fmt(v,step<1?1:0)}</text>`;
+  vals.forEach((v,i)=>{const x=L+i*bw+bw*.18,w=bw*.64;
+    if(opts.stack){const a=v[0],b=v[1];g+=`<rect x="${x}" y="${Y(a)}" width="${w}" height="${base-Y(a)}" fill="#0e95cc"><title>${MESES[i]}: ${fmt(a,1)} h de sol directo</title></rect>`;if(b>0.01)g+=`<rect x="${x}" y="${Y(a+b)}" width="${w}" height="${Y(a)-Y(a+b)}" fill="#a12622" fill-opacity=".75"><title>${MESES[i]}: ${fmt(b,1)} h tapadas por obstáculos</title></rect>`;}
+    else{g+=`<rect x="${x}" y="${Y(v)}" width="${w}" height="${base-Y(v)}" fill="#0e95cc"><title>${MESES[i]}: ${fmt(v)} ${opts.u||''}</title></rect>`; if(opts.labels)g+=`<text x="${x+w/2}" y="${Y(v)-5}" text-anchor="middle" font-size="10.5" fill="#3b4650">${fmt(v)}</text>`;}
+    g+=`<text x="${x+w/2}" y="${base+16}" text-anchor="middle" font-size="11.5" fill="#55616b">${MESES[i]}</text>`;});
+  const t=opts.title?`<text x="${L}" y="14" font-size="13" font-weight="700" fill="#1d2a33">${esc(opts.title)}</text>`:'';
+  const k=opts.key?`<text x="${R}" y="14" text-anchor="end" font-size="11.5" fill="#55616b">${opts.key}</text>`:'';
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.title||'')}" font-family="Barlow,sans-serif">${t}${k}${g}</svg>`;
+}
+function niceStep(x){if(x<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(x)));const f=x/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;}
+
+/*PLANO*/
+
+/* ================== render ================== */
+const STEPS=[['proyecto','Proyecto'],['equipo','Panel y equipo'],['superficies','Superficies'],['sombras','Sombras'],['generacion','Generación'],['strings','Strings'],['informe','Informe']];
+let cur='proyecto';
+function renderSteps(){$('#steps').innerHTML=STEPS.map(([k,t],i)=>`<button data-go="${k}" class="${k===cur?'on':''}"><span class="n">${i+1}</span>${t}</button>`).join('');}
+function go(k){cur=k;$$('.step').forEach(s=>s.classList.toggle('on',s.dataset.step===k));renderSteps();renderLists();renderAll();window.scrollTo({top:0});}
+
+function bindStatic(){
+  $$('[data-k]').forEach(el=>{
+    if(el.closest('#supList')||el.closest('#obsList')||el.closest('#genList'))return;
+    const v=getK(el.dataset.k);
+    if(el.type==='checkbox')el.checked=!!v;
+    else if(el.tagName==='SELECT')el.value=v==null?'':String(v);
+    else el.value=el.hasAttribute('data-num')?fmtIn(v):(v==null?'':v);
+  });
+}
+function onInput(e){
+  const el=e.target;
+  if(el.dataset&&el.dataset.ed){const k=el.dataset.ed, t=el.textContent; S.marca[k]=t; $$(`[data-ed="${k}"]`).forEach(o=>{if(o!==el)o.textContent=t; o.classList.toggle('ph',isPh(t));}); saveDraft(); saveMarca(); return;}
+  if(el.id==='escM')return;
+  if(!el.dataset||!el.dataset.k)return;
+  let v;
+  if(el.type==='checkbox')v=el.checked;
+  else if(el.hasAttribute('data-num'))v=el.tagName==='SELECT'?Number(el.value):(el.value.trim()===''?'':(num(el.value)??el.value));
+  else v=el.value;
+  setK(el.dataset.k,v);
+  if(el.dataset.k.startsWith('panel.'))S.panel.ejemplo=false;
+  commit(el.dataset.k==='equipo.modelo'||el.dataset.k.endsWith('.montaje')||el.dataset.k.endsWith('.disp'));
+}
+let saveT=null, quotaWarned=false;
+function saveDraft(){clearTimeout(saveT); saveT=setTimeout(()=>{try{localStorage.setItem('bluetti-fv-borrador',JSON.stringify(S));}catch(_){if(!quotaWarned){quotaWarned=true;toast('El proyecto es muy pesado para guardarlo como borrador en el navegador: guardalo en un archivo con «Guardar».');}}},500);}
+function saveMarca(){try{localStorage.setItem('bluetti-fv-marca',JSON.stringify(S.marca));}catch(_){}}
+function isPh(t){return /\[[^\]]*\]/.test(t||'');}
+function commit(structural){
+  saveDraft();
+  if(structural){renderLists();}
+  renderAll();
+}
+
+function renderSum(st,gen){
+  const lvl={ok:['ok','Sin observaciones'],av:['av','Con avisos'],er:['er','Con errores']}[st.level||'er'];
+  $('#sum').innerHTML=`
+  <div class="k"><div class="l">Paneles</div><div class="v">${fmt(panT())}</div></div>
+  <div class="k"><div class="l">Potencia</div><div class="v">${fmt(gen.kwpT,2)} kWp</div></div>
+  <div class="k"><div class="l">Generación anual</div><div class="v">${gen.have?fmt(gen.anual)+' kWh':'—'}</div></div>
+  <div class="k"><div class="l">Equipo</div><div class="v">${st.cant>1?st.cant+' × ':''}${S.equipo.modelo}</div></div>
+  <div class="k"><div class="l">Verificación</div><div class="v ${lvl[0]}">${lvl[1]}</div></div>`;
+}
+
+function renderProyecto(){
+  const l=loc(), c=S.proyecto.coords;
+  $('#coordOut').innerHTML=!c?'<span class="hint">Sin coordenadas todavía: son necesarias para PVGIS y la trayectoria del sol.</span>':
+    l?`Ubicación: ${fmt(l.lat,5)}, ${fmt(l.lon,5)} · <a href="https://www.google.com/maps/@?api=1&map_action=map&center=${l.lat},${l.lon}&zoom=20&basemap=satellite" target="_blank" rel="noopener">ver en Google Maps</a>`:'<span class="pill er">No entiendo esas coordenadas</span> <span class="hint">Pegá el formato de Google Maps: -34.5275, -58.4740</span>';
+}
+function renderEquipo(st){
+  const e=EQ[S.equipo.modelo];
+  $('#eqCant').innerHTML=Array.from({length:e.parMax},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+  if((num(S.equipo.cant)||1)>e.parMax)S.equipo.cant=e.parMax;
+  $('#eqCant').value=String(num(S.equipo.cant)||1);
+  $('#vlimWrap').style.display=S.equipo.modelo==='EP760'?'':'none';
+  $('#eqSpec').innerHTML=`<table class="tb"><tr><th>Dato</th><th>${e.nombre}</th></tr>${e.filas.map(f=>`<tr><td>${f[0]}</td><td>${f[1]}</td></tr>`).join('')}</table>`;
+  let h='';
+  if(S.panel.ejemplo)h+=`<div class="msg av">Son valores de ejemplo de un panel de 550 W. Reemplazalos por la ficha del panel real.</div>`;
+  if(panelOK()&&st.w){const w=st.w;h+=`<div class="msg in">Con ${tminDis().src==='provisoria'?'la temperatura provisoria de ':''}${fmt(w.T,1)} °C de mínima y ${fmt(w.Tc)} °C de celda: Voc en frío ${fmt(w.vocC,2)} V, Vmp en calor ${fmt(w.vmpH,2)} V y Vmp en frío ${fmt(w.vmpC,2)} V por panel. Van de <b>${w.nMin} a ${w.nMax} paneles por string</b>${w.nFmin!=null?`, y de ${w.nFmin} a ${w.nFmax} para plena potencia`:''}.</div>`;}
+  $('#panOut').innerHTML=h;
+  // lista de paneles
+  const lib=panLib(); $('#panLib').innerHTML='<option value="">Paneles guardados…</option>'+lib.map((p,i)=>`<option value="${i}">${esc(p.marca+' '+p.modelo+' '+fmt(num(p.pmax))+' W')}</option>`).join('');
+}
+function panLib(){try{return JSON.parse(localStorage.getItem('bluetti-fv-paneles')||'[]');}catch(_){return [];}}
+
+function renderLists(){
+  // superficies
+  $('#supList').innerHTML=S.sup.map((s,i)=>`
+  <div class="card" data-sup="${s.id}">
+    <div class="head"><div class="ttl">Superficie ${i+1}</div>${S.sup.length>1?`<button class="btn del sm" data-supdel="${s.id}">Quitar</button>`:''}</div>
+    <div class="grid">
+      <label class="f">Nombre<input class="i" data-k="sup.${i}.nombre" value="${esc(s.nombre)}"></label>
+      <label class="f">Montaje<select class="i" data-k="sup.${i}.montaje"><option value="inclinado"${s.montaje==='inclinado'?' selected':''}>Techo inclinado</option><option value="plano"${s.montaje==='plano'?' selected':''}>Plano, con estructura</option></select></label>
+      <label class="f">Inclinación <span class="u">(°)</span><input class="i" data-k="sup.${i}.incl" data-num inputmode="decimal" value="${fmtIn(s.incl)}"></label>
+      <label class="f">Orientación <span class="u">(° de brújula)</span><input class="i" data-k="sup.${i}.orient" data-num inputmode="decimal" value="${fmtIn(s.orient)}"></label>
+      <label class="f">Paneles<input class="i" data-k="sup.${i}.paneles" data-num inputmode="numeric" value="${fmtIn(s.paneles)}"></label>
+      <label class="f">Paneles por string<input class="i" data-k="sup.${i}.nStr" data-num inputmode="numeric" placeholder="Automático" value="${fmtIn(s.nStr)}"></label>
+    </div>
+    <div class="out" data-supout="${s.id}"></div>
+    <div class="card soft" style="margin:10px 0 0">
+      <div class="head"><div class="ttl" style="font-size:15px">¿Cuántos paneles entran?</div><button class="btn sec sm" data-cvsel="${s.id}">${s.poly?'Ver en la imagen':'Dibujar en la imagen'}</button></div>
+      <div class="grid" data-manual="${s.id}">
+        <label class="f">${s.montaje==='plano'?'Largo este-oeste':'Largo a lo largo del alero'} <span class="u">(m)</span><input class="i" data-k="sup.${i}.L" data-num inputmode="decimal" value="${fmtIn(s.L)}"></label>
+        <label class="f">${s.montaje==='plano'?'Ancho norte-sur':'Ancho a lo largo de la pendiente'} <span class="u">(m)</span><input class="i" data-k="sup.${i}.W" data-num inputmode="decimal" value="${fmtIn(s.W)}"></label>
+        <label class="f">Disposición<select class="i" data-k="sup.${i}.disp"><option value="auto"${s.disp==='auto'?' selected':''}>La que más entra</option><option value="vertical"${s.disp==='vertical'?' selected':''}>Vertical</option><option value="horizontal"${s.disp==='horizontal'?' selected':''}>Horizontal</option></select></label>
+      </div>
+      <div class="out" data-fitout="${s.id}"></div>
+    </div>
+  </div>`).join('');
+  const cs=$('#cvSup'); if(cs){ if(!S.sup.find(x=>x.id===cv.sel))cv.sel=S.sup[0]?S.sup[0].id:null; cs.innerHTML=S.sup.map(x=>`<option value="${x.id}"${x.id===cv.sel?' selected':''}>${esc(x.nombre||'Superficie')}</option>`).join(''); }
+  // obstáculos
+  $('#obsList').innerHTML=S.obs.length?S.obs.map((o,i)=>`
+  <div class="card" data-obs="${o.id}">
+    <div class="head"><div class="ttl">Obstáculo ${i+1}</div><button class="btn del sm" data-obsdel="${o.id}">Quitar</button></div>
+    <div class="grid">
+      <label class="f">Nombre<input class="i" data-k="obs.${i}.nombre" value="${esc(o.nombre)}" placeholder="Ej.: edificio vecino"></label>
+      <label class="f">Dirección <span class="u">(° de brújula)</span><input class="i" data-k="obs.${i}.dir" data-num inputmode="decimal" value="${fmtIn(o.dir)}"></label>
+      <label class="f">Altura sobre los paneles <span class="u">(m)</span><input class="i" data-k="obs.${i}.altura" data-num inputmode="decimal" value="${fmtIn(o.altura)}"></label>
+      <label class="f">Distancia <span class="u">(m)</span><input class="i" data-k="obs.${i}.dist" data-num inputmode="decimal" value="${fmtIn(o.dist)}"></label>
+      <label class="f">Ancho <span class="u">(m)</span><input class="i" data-k="obs.${i}.ancho" data-num inputmode="decimal" value="${fmtIn(o.ancho)}"></label>
+    </div>
+    <div class="out" data-obsout="${o.id}"></div>
+  </div>`).join(''):'<p class="hint">Sin obstáculos cargados.</p>';
+  // generación por superficie
+  $('#genList').innerHTML=S.sup.map(s=>`
+  <div class="card" data-gen="${s.id}">
+    <div class="head"><div class="ttl">${esc(s.nombre||'Superficie')}</div><span data-genpill="${s.id}"></span></div>
+    <div class="row">
+      ${PX?`<button class="btn" data-pvauto="${s.id}">Calcular con PVGIS</button>${s.montaje==='plano'?`<button class="btn sec" data-pvautoopt="${s.id}">Calcular con ángulo óptimo</button>`:''}`:''}
+      <a class="btn${PX?' sec':''}" data-pvlink="${s.id}" data-dl="pv" target="_blank" rel="noopener">Descargar archivo de PVGIS</a>
+      ${s.montaje==='plano'&&!PX?`<a class="btn sec" data-pvopt="${s.id}" data-dl="pv" target="_blank" rel="noopener">Archivo con ángulo óptimo</a>`:''}
+      <button class="btn sec" data-pvfile="${s.id}">Cargar archivo</button>
+      <button class="btn sec sm" data-pvman="${s.id}">Cargar a mano</button>
+      <button class="btn sec sm" data-pvurl="${s.id}">Ver enlace</button>
+    </div>
+    <div data-urlbox="${s.id}" style="display:none"></div>
+    <div class="out" data-genout="${s.id}"></div>
+    <div data-genmanual="${s.id}" style="display:none;margin-top:8px"><label class="f">12 valores mensuales en kWh por kWp, de enero a diciembre<textarea class="i" data-mantext="${s.id}" placeholder="Ej.: 180 160 150 120 95 80 85 105 125 155 170 185"></textarea></label><button class="btn sm" data-mansave="${s.id}" style="margin-top:6px">Usar estos valores</button></div>
+  </div>`).join('');
+}
+
+function renderSup(st){
+  const sug=tiltSug();
+  for(const s of S.sup){
+    const o=$(`[data-supout="${s.id}"]`); if(!o)continue;
+    const r=st.sups.find(x=>x.id===s.id);
+    let h=`${cardName(num(s.orient))} · ${fmt(supKwp(s),2)} kWp`;
+    if(s.montaje==='plano'&&sug!=null)h+=` · Inclinación sugerida para el máximo anual: <b>${sug}°</b> ${Number(num(s.incl))!==sug?`<button class="btn sm sec" data-tiltsug="${s.id}">Usar ${sug}°</button>`:''}`;
+    if(s.montaje==='inclinado')h+=' · <span class="hint">Usá la pendiente real del techo.</span>';
+    if(r&&r.s)h+=`<br>Strings: ${r.s} × ${r.n} paneles`;
+    o.innerHTML=h;
+    const fo=$(`[data-fitout="${s.id}"]`), man=$(`[data-manual="${s.id}"]`);
+    if(man)man.style.display=s.poly&&s.poly.length>=3?'none':'';
+    if(s.poly&&s.poly.length>=3){
+      const lay=layoutPoly(s);
+      if(lay.err){fo.innerHTML=`<span class="pill er">${esc(lay.err)}</span>`;continue;}
+      const inc=s.montaje!=='plano';
+      let t=`Sobre ${S.plano.tipo==='plano'?'el plano':'la imagen'}: entran <b>${lay.n} paneles</b> en ${lay.disp}, ${lay.rows} fila${lay.rows!==1?'s':''}, con ${fmt(Math.max(40,num(S.crit.retiro)||50))} cm de retiro. Superficie dibujada: ${fmt(lay.areaPlan,1)} m²${inc?` (${fmt(lay.areaReal,1)} m² sobre la pendiente)`:''}.`;
+      if(lay.pitch!=null)t+=` Una fila cada ${fmt(lay.pitch,2)} m (${fmt(lay.gap,2)} m libres para que no se hagan sombra).`;
+      if(lay.rowLen>12)t+=` <span class="pill av">Fila de ${fmt(lay.rowLen,1)} m: prever junta de dilatación cada 12 m</span>`;
+      if(inc&&!lay.fromEdge)t+=` <span class="pill av">Marcá el alero para orientar los paneles</span>`;
+      if(lay.fromEdge&&angDiff(lay.bearing,num(s.orient)||0)>2)t+=` <button class="btn sm sec" data-useor="${s.id}" data-or="${Math.round(lay.bearing)}">Usar la orientación del dibujo: ${cardName(Math.round(lay.bearing))}</button>`;
+      if(lay.n!==(num(s.paneles)||0))t+=` <button class="btn sm" data-usefit="${s.id}" data-n="${lay.n}">Usar ${lay.n} paneles</button>`;
+      fo.innerHTML=t; continue;
+    }
+    const f=fitPanels(s);
+    if(!f)fo.innerHTML='<span class="hint">Dibujala en la imagen de arriba o cargá largo y ancho para calcular.</span>';
+    else if(f.err)fo.innerHTML=`<span class="pill er">${esc(f.err)}</span>`;
+    else{
+      let t=`Entran <b>${f.n} paneles</b> en ${f.disp}: ${f.rows} fila${f.rows!==1?'s':''} de ${f.perRow}, con ${fmt(Math.max(40,num(S.crit.retiro)||50))} cm de retiro y ${fmt(num(S.crit.sep)||0)} cm entre paneles.`;
+      if(f.pitch!=null)t+=` Una fila cada ${fmt(f.pitch,2)} m (${fmt(f.gap,2)} m libres para que no se hagan sombra).`;
+      if(f.rowLen>12)t+=` <span class="pill av">Fila de ${fmt(f.rowLen,1)} m: prever junta de dilatación cada 12 m</span>`;
+      if((num(S.crit.retiro)||50)<40)t+=` <span class="pill av">Retiro llevado al mínimo de 40 cm</span>`;
+      if(f.n!==(num(s.paneles)||0))t+=` <button class="btn sm" data-usefit="${s.id}" data-n="${f.n}">Usar ${f.n} paneles</button>`;
+      fo.innerHTML=t;
+    }
+  }
+}
+function renderSupCanvas(){ if(cur==='superficies'){cvResize(); cvUI();} }
+function renderObs(){
+  for(const o of S.obs){const e=$(`[data-obsout="${o.id}"]`);if(!e)continue;const h=num(o.altura),d=num(o.dist),w=num(o.ancho),b=num(o.dir);
+    e.innerHTML=(h>0&&d>0&&b!=null)?`Hacia el ${cardName(b).toLowerCase()} · tapa hasta ${fmt(deg(Math.atan(h/d)),1)}° de altura${w>0?` en un ancho de ${fmt(2*deg(Math.atan(w/2/d)))}°`:''}.`:'<span class="hint">Cargá dirección, altura y distancia.</span>';}
+}
+function renderSombras(){
+  const l=loc(); $('#mesSel').value=mes; $('#mesLbl').textContent=MESES_L[mes-1];
+  if(!l){$('#sunOut').innerHTML='<p class="hint">Cargá las coordenadas del proyecto (paso 1).</p>';$('#shadeOut').innerHTML='';return;}
+  $('#sunOut').innerHTML=svgSun(l.lat,mes)+`<p class="hint">Gris: obstáculos. En rojo, el tramo del día elegido en que el sol queda tapado. Las curvas grises son el 21 de diciembre, los equinoccios y el 21 de junio.</p>`;
+  const sh=shadeByMonth(l.lat);
+  const lost=sh.reduce((a,b)=>a+b.tapado*DIAS_MES[b.mes],0), tot=sh.reduce((a,b)=>a+b.sol*DIAS_MES[b.mes],0);
+  $('#shadeOut').innerHTML=svgBars(sh.map(x=>[x.sol-x.tapado,x.tapado]),{stack:true,title:'Horas de sol por día, a mitad de cada mes',key:'Azul: sol directo · Rojo: tapado por obstáculos',h:250})+
+    `<p class="hint">${lost>0.5?`Los obstáculos tapan ${fmt(lost)} de ${fmt(tot)} horas de sol al año (${fmt(lost/tot*100,1)} %). La pérdida de energía real la calcula PVGIS cuando los obstáculos se envían con el archivo.`:'Los obstáculos cargados no tapan el sol en ningún mes.'}</p>`+
+    (usaHz()?`<details class="hint"><summary>Horizonte que se envía a PVGIS (36 valores, desde el norte en sentido horario)</summary><code style="word-break:break-all">${hzString()}</code></details>`:'');
+}
+function renderGen(st,gen){
+  $('#genLead').innerHTML=PX?'Este sitio tiene el servicio de PVGIS instalado: el botón «Calcular con PVGIS» trae los datos de cada superficie sin descargar nada. Se piden para 1 kWp, así la generación se ajusta sola si cambia la cantidad de paneles.':'Cada botón «Descargar archivo de PVGIS» baja el cálculo ya hecho para esa superficie, con la ubicación, la inclinación, la orientación y las sombras cargadas. El archivo queda en Descargas: arrastralo acá desde la barra de descargas del navegador o elegilo con «Cargar archivo». Se pide para 1 kWp, así la generación se ajusta sola si cambia la cantidad de paneles.';
+  $('#pvMode').innerHTML=PX?'<span class="pill ok">Servicio automático activo</span>':'<span class="pill nf">Con descarga de archivos</span>';
+  $('#bPvAll').style.display=PX?'':'none'; $('#bTmyAuto').style.display=PX?'':'none';
+  const l=loc(), tl=$('#lTmy'), u=urlTMY();
+  if(u){tl.href=u;tl.removeAttribute('aria-disabled');tl.style.pointerEvents='';tl.style.opacity='';}else{tl.removeAttribute('href');tl.style.pointerEvents='none';tl.style.opacity='.5';}
+  const td=tminDis();
+  $('#tPill').innerHTML=td.src==='provisoria'?'<span class="pill av">Provisoria</span>':'<span class="pill ok">Cargada</span>';
+  $('#tOut').innerHTML=S.temp.tmin!=null?`Mínima del año típico de PVGIS: ${fmt(S.temp.tmin,1)} °C (${esc(S.temp.archivo)}). Con ${fmt(num(S.crit.margen)||0)} °C de margen, la mínima de diseño es <b>${fmt(S.temp.tmin-(num(S.crit.margen)||0),1)} °C</b>${td.src==='manual'?', pero se está usando la manual':''}.`:
+    td.src==='manual'?`Se usa la mínima cargada a mano: <b>${fmt(td.t,1)} °C</b>.`:'Hasta cargarla se usa −5 °C, que no alcanza para la Patagonia ni para zonas de altura.';
+  for(const p of gen.per){
+    const s=p.s, a=$(`[data-pvlink="${s.id}"]`); if(!a)continue;
+    const u2=urlPV(s,false); if(u2){a.href=u2;a.style.pointerEvents='';a.style.opacity='';}else{a.removeAttribute('href');a.style.pointerEvents='none';a.style.opacity='.5';}
+    const ao=$(`[data-pvopt="${s.id}"]`); if(ao){const u3=urlPV(s,true); if(u3)ao.href=u3;}
+    const ub=$(`[data-urlbox="${s.id}"]`); if(ub&&ub.style.display!=='none')ub.innerHTML=u2?`<div class="urlbox">${esc(u2)}</div><div class="row" style="margin-top:6px"><button class="btn sec sm" data-copy="${s.id}">Copiar enlace</button></div>`:'<span class="hint">Cargá las coordenadas para armar el enlace.</span>';
+    const pill=$(`[data-genpill="${s.id}"]`), out=$(`[data-genout="${s.id}"]`);
+    pill.innerHTML=p.est==='ok'?'<span class="pill ok">Con datos</span>':p.est==='vieja'?'<span class="pill av">Desactualizada</span>':'<span class="pill nf">Sin datos</span>';
+    let h=`${fmt(num(s.incl))}° de inclinación · ${cardName(num(s.orient))} · ${fmt(p.kwp,2)} kWp${usaHz()?' · con obstáculos':''}`;
+    if(!l)h+='<br><span class="hint">Cargá las coordenadas para armar el enlace.</span>';
+    if(s.pv&&s.pv.esp){h+=`<br>${fmt(s.pv.esp.reduce((x,y)=>x+y,0))} kWh por kWp al año → <b>${fmt(p.anual)} kWh al año</b> · ${esc(s.pv.archivo)}${s.pv.db?' · '+esc(s.pv.db):''}`;
+      if(p.est==='vieja')h+=`<div class="msg av">Cambió la inclinación, la orientación, las pérdidas o los obstáculos desde que se descargó. Volvé a abrir PVGIS y cargá el archivo nuevo.</div>`;}
+    out.innerHTML=h;
+  }
+  $('#genOut').innerHTML=gen.have?svgBars(gen.months,{title:`${fmt(gen.anual)} kWh al año · ${fmt(gen.esp)} kWh por kWp`,u:'kWh',labels:true,h:260})+(gen.missing?`<div class="msg av">Faltan datos de PVGIS en ${gen.missing} superficie${gen.missing>1?'s':''}: el total está incompleto.</div>`:''):'<p class="hint">Todavía no se cargó ningún archivo de PVGIS.</p>';
+}
+function renderStrings(st){
+  let h='';
+  if(st.w){const w=st.w;h+=`<div class="msg in">Por panel: Voc a ${fmt(w.T,1)} °C ${fmt(w.vocC,2)} V · Vmp a ${fmt(w.Tc)} °C ${fmt(w.vmpH,2)} V. Límite del string: ${fmt(w.vlim)} V. Rango: <b>${w.nMin} a ${w.nMax} paneles por string</b>${w.nFmin!=null?` (plena potencia de ${w.nFmin} a ${w.nFmax})`:''}.</div>`;}
+  const all=st.msgs.map(m=>[m[0],m[1]]).concat(...st.sups.map(r=>r.msgs.map(m=>[m[0],`${r.nombre}: ${m[1]}`])));
+  if(!all.length&&st.used)h+=`<div class="msg ok">El diseño cumple con todos los límites del equipo.</div>`;
+  for(const m of all)h+=`<div class="msg ${m[0]}">${esc(m[1])}</div>`;
+  if(st.mppts.length){
+    h+=`<h3>Asignación de entradas</h3><div class="tbw"><table class="tb"><tr><th>Entrada</th><th>Superficie</th><th class="n">Strings × paneles</th><th class="n">Voc a ${st.w?fmt(st.w.T,1):''} °C</th><th class="n">Vmp a ${st.w?fmt(st.w.Tc):''} °C</th><th class="n">Potencia</th></tr>`+
+      st.mppts.map(m=>{const r=st.sups.find(x=>x.id===m.supId);return `<tr><td class="nowrap">${st.cant>1||m.unit>1?'Equipo '+m.unit+' · ':''}MPPT ${m.inp}</td><td>${esc(m.sup)}</td><td class="n">${m.strs} × ${m.n}</td><td class="n">${fmt(r.vocS,1)} V</td><td class="n">${fmt(r.vmpHs,1)} V</td><td class="n">${fmt(m.w)} W</td></tr>`;}).join('')+
+      `<tr><td colspan="5"><b>Total conectado</b></td><td class="n"><b>${fmt(st.dcW/1000,2)} kWp</b></td></tr></table></div>`;
+  }
+  $('#strOut').innerHTML=h;
+}
+
+/* ================== informe ================== */
+function renderReport(st,gen,op){
+  op=Object.assign({vl:5,shade:true,siteH:270,chartH:190},op||{});
+  const P=S.proyecto,l=loc(),e=EQ[S.equipo.modelo], td=tminDis();
+  const titulo=P.nombre||'Proyecto fotovoltaico';
+  const M=S.marca, ED='contenteditable="true" spellcheck="false"';
+  const foot=n=>`<div class="foot"><div class="fl"><span class="ed" ${ED} data-ed="empresa" data-ph="Empresa">${esc(M.empresa)}</span></div><div class="fr"><span class="ed${isPh(M.asesor)?' ph':''}" ${ED} data-ed="asesor" data-ph="Asesor, teléfono, email">${esc(M.asesor)}</span><br><span class="pg">Pág. ${n} de 2</span></div></div>`;
+  const head=`<div class="ph"><img src="${LOGO}" alt="BLUETTI"><div class="dist"><span class="ed" ${ED} data-ed="dist" data-ph="Texto">${esc(M.dist)}</span><img class="dlogo${M.logo?' custom':''}" src="${M.logo||LOGO_NAVAL}" alt="Logo del distribuidor" title="Clic: cambiar el logo · Clic derecho: volver al original"></div></div>`;
+  const site=siteComposite(), conDib=S.sup.some(x=>x.poly&&x.poly.length>=3);
+  const panelTxt=[S.panel.marca,S.panel.modelo].filter(Boolean).join(' ');
+  const supRows=gen.per.map(p=>`<tr><td>${esc(p.s.nombre||'Superficie')}</td><td>${p.s.montaje==='plano'?'Con estructura':'Sobre el techo'}</td><td class="n">${fmt(num(p.s.incl))}°</td><td>${cardName(num(p.s.orient))}</td><td class="n">${fmt(p.used)}</td><td class="n">${fmt(p.kwp,2)}</td><td class="n">${p.anual!=null?fmt(p.anual):'—'}</td></tr>`).join('');
+  const p1=`<section class="page">${head}
+    <div class="band"><h1>Diseño fotovoltaico</h1><div class="sub">${esc(titulo)}</div>
+      <div class="line">${st.cant>1?st.cant+' × ':''}${e.nombre} · ${fmt(panT())} paneles ${panelTxt?esc(panelTxt)+' ':''}de ${fmt(num(S.panel.pmax))} W · ${fmt(gen.kwpT,2)} kWp</div></div>
+    <div class="bd">
+      <div class="info"><div><dl>
+        <dt>Cliente</dt><dd>${esc(P.cliente||'—')}</dd>
+        <dt>Dirección</dt><dd>${esc(P.direccion||'—')}</dd>
+        <dt>Coordenadas</dt><dd>${l?`${fmt(l.lat,5)}, ${fmt(l.lon,5)}`:'—'}</dd>
+        <dt>Fecha</dt><dd>${P.fecha?esc(P.fecha.split('-').reverse().join('/')):'—'}</dd>
+        <dt>Instalador</dt><dd>${esc(P.instalador||'—')}${P.matricula?' · '+esc(P.matricula):''}</dd>
+      </dl>${P.notas?`<p class="note" style="margin:8px 0 0">${esc(P.notas)}</p>`:''}</div>
+      <div class="kpis k2">
+        <div class="kpi"><div class="l">Potencia</div><div class="v">${fmt(gen.kwpT,2)} <small>kWp</small></div></div>
+        <div class="kpi"><div class="l">Paneles</div><div class="v">${fmt(panT())}</div></div>
+        <div class="kpi"><div class="l">Generación anual</div><div class="v">${gen.have?fmt(gen.anual):'—'} <small>kWh</small></div></div>
+        <div class="kpi"><div class="l">Rendimiento</div><div class="v">${gen.have&&gen.esp?fmt(gen.esp):'—'} <small>kWh/kWp</small></div></div>
+      </div></div>
+      ${site?`<h4 class="st">${conDib?'Distribución de paneles':'Imagen del sitio'}</h4><div class="siteimg" style="height:${op.siteH}px"><img src="${site}" alt=""></div>`:''}
+      <h4 class="st">Superficies</h4>
+      <table class="tb"><tr><th>Superficie</th><th>Montaje</th><th class="n">Inclinación</th><th>Orientación</th><th class="n">Paneles</th><th class="n">kWp</th><th class="n">kWh por año</th></tr>${supRows}</table>
+      <h4 class="st">Generación mensual estimada</h4>
+      ${gen.have?svgBars(gen.months,{u:'kWh',labels:true,h:site?op.chartH:230,key:'kWh por mes'}):'<p class="note">Falta cargar los datos de PVGIS.</p>'}
+      <p class="note" style="margin:0">Fuente: PVGIS 5.3, Centro Común de Investigación de la Comisión Europea${gen.per.find(p=>p.s.pv&&p.s.pv.db)?', base '+esc(gen.per.find(p=>p.s.pv&&p.s.pv.db).s.pv.db):''}. Incluye ${fmt(num(S.crit.perdidas),1)} % de pérdidas del sistema${usaHz()?' y las sombras de los obstáculos cargados':''}.</p>
+    </div>${foot(1)}</section>`;
+  const allMsgs=st.msgs.concat(...st.sups.map(r=>r.msgs.map(m=>[m[0],`${r.nombre}: ${m[1]}`])));
+  const grp=[]; for(const m of st.mppts){const g=grp[grp.length-1]; if(g&&g.supId===m.supId&&g.unit===m.unit&&g.strs===m.strs&&g.n===m.n)g.inps.push(m.inp); else grp.push(Object.assign({},m,{inps:[m.inp]}));}
+  const lst=a=>a.length===1?String(a[0]):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
+  const strRows=grp.map(m=>{const r=st.sups.find(x=>x.id===m.supId),k=m.inps.length>1;return `<tr><td>${st.cant>1||m.unit>1?'Equipo '+m.unit+' · ':''}MPPT ${lst(m.inps)}</td><td>${esc(m.sup)}</td><td class="n">${m.strs} × ${m.n}${k?' en cada una':''}</td><td class="n">${fmt(r.vocS,1)} V</td><td class="n">${fmt(r.vmpHs,1)} V</td><td class="n">${fmt(m.w)} W${k?' c/u':''}</td></tr>`;}).join('');
+  const sh=l?shadeByMonth(l.lat):null;
+  const obsTxt=S.obs.filter(o=>num(o.altura)>0&&num(o.dist)>0).map(o=>`${esc(o.nombre||'Obstáculo')}: hacia el ${cardName(num(o.dir)).toLowerCase()}, ${fmt(num(o.altura),1)} m sobre los paneles a ${fmt(num(o.dist),1)} m`).join(' · ');
+  const p2=`<section class="page">${head}
+    <div class="bd" style="padding-top:16px">
+      <h4 class="st">Sol y sombras</h4>
+      ${l?svgSun(l.lat,6,true):'<p class="note">Faltan las coordenadas.</p>'}
+      ${sh&&op.shade?svgBars(sh.map(x=>[x.sol-x.tapado,x.tapado]),{stack:true,h:165,title:'Horas de sol por día, a mitad de cada mes',key:'Azul: sol directo · Rojo: tapado'}):''}
+      <p class="note" style="margin:0">${obsTxt?'Obstáculos: '+obsTxt+'.':'Sin obstáculos cargados.'}</p>
+      <h4 class="st">Conexión eléctrica</h4>
+      <table class="tb"><tr><th>Entrada</th><th>Superficie</th><th class="n">Strings × paneles</th><th class="n">Voc a ${fmt(td.t,1)} °C</th><th class="n">Vmp a ${fmt(num(S.crit.tcelda))} °C</th><th class="n">Potencia</th></tr>${strRows||'<tr><td colspan="6">Sin strings armados.</td></tr>'}</table>
+      <p class="note" style="margin:0">Temperatura mínima de diseño ${fmt(td.t,1)} °C (${td.src==='pvgis'?`año típico de PVGIS menos ${fmt(num(S.crit.margen))} °C`:td.src==='manual'?'cargada a mano':'provisoria'}). Límite de tensión del string ${st.w?fmt(st.w.vlim):'—'} V.</p>
+      <h4 class="st">Verificación</h4>
+      <ul class="vl">${allMsgs.length?allMsgs.slice(0,op.vl).map(m=>`<li>${m[0]==='er'?'<b style="color:#a12622">Error:</b> ':m[0]==='av'?'<b style="color:#9a6a00">Aviso:</b> ':''}${esc(m[1])}</li>`).join('')+(allMsgs.length>op.vl?`<li>Y ${allMsgs.length-op.vl} observaci${allMsgs.length-op.vl>1?'ones':'ón'} más en la herramienta.</li>`:''):'<li>El diseño cumple con los límites de tensión, corriente y potencia del equipo.</li>'}</ul>
+      <div class="disc">Diseño preliminar hecho con ${S.plano.tipo==='plano'?'el plano del proyecto':'imágenes satelitales'} y datos de PVGIS. Antes de instalar hay que relevar el sitio: medidas, ángulos, estructura del techo, obstrucciones y sombras. La generación es una estimación de un año típico y puede variar según el clima de cada año. El instalador es responsable del diseño final y de que la instalación cumpla la reglamentación vigente.</div>
+      <div class="sign"><div>Firma y aclaración del instalador</div><div>Matrícula o registro</div></div>
+    </div>${foot(2)}</section>`;
+  $('#report').innerHTML=p1+p2;
+  $('#repState').textContent=st.level==='er'?'El diseño tiene errores: revisalos antes de entregar.':!gen.have?'Faltan los datos de generación.':'';
+  fitReport();
+  if(!op.fit){
+    const over=pg=>{const bd=pg&&pg.querySelector('.bd'),ft=pg&&pg.querySelector('.foot'); if(!bd||!ft||!bd.offsetParent)return false; return bd.getBoundingClientRect().bottom>ft.getBoundingClientRect().top-2;};
+    const pgs=$$('#report .page'); const o1=over(pgs[0]), o2=over(pgs[1]);
+    if(o1||o2){
+      const n=Object.assign({},op,{fit:true});
+      for(let i=0;i<8;i++){
+        if(o1){if(n.siteH>200)n.siteH-=35; else if(n.chartH>150)n.chartH-=20;}
+        if(o2){if(n.vl>3)n.vl--; else if(n.shade)n.shade=false; else if(n.vl>1)n.vl--;}
+        renderReport(st,gen,n); const q=$$('#report .page'); if(!over(q[0])&&!over(q[1]))break;
+      }
+    }
+  }
+}
+function fitReport(){const w=$('#repWrap').clientWidth; if(!w)return; const sc=Math.min(1,w/794); const r=$('#report'); r.style.transform=sc<1?`scale(${sc})`:''; r.style.width='794px'; r.style.margin=sc<1?'0':'0 auto'; $('#repWrap').style.height=sc<1?(r.scrollHeight*sc)+'px':'';}
+
+/* ================== exportar ================== */
+function download(name,obj){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
+function slug(){return (S.proyecto.cliente||S.proyecto.nombre||'proyecto').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40)||'proyecto';}
+function cotData(){
+  const st=designStrings(), gen=genCalc(st), l=loc(), td=tminDis();
+  return {tipo:'bluetti-fv-cotizador',version:VERSION,fecha:hoy(),
+    proyecto:{nombre:S.proyecto.nombre,cliente:S.proyecto.cliente,direccion:S.proyecto.direccion,lat:l?l.lat:null,lon:l?l.lon:null},
+    equipo:{modelo:S.equipo.modelo,cantidad:st.cant},
+    panel:{marca:S.panel.marca,modelo:S.panel.modelo,potencia_W:num(S.panel.pmax),cantidad:panT(),conectados:st.used},
+    potencia_kWp:Math.round(gen.kwpT*1000)/1000,
+    generacion:{anual_kWh:gen.have?Math.round(gen.anual):null,especifica_kWh_kWp:gen.esp?Math.round(gen.esp):null,mensual_kWh:gen.have?gen.months.map(v=>Math.round(v)):null,completa:gen.have>0&&!gen.missing&&!gen.stale,fuente:'PVGIS 5.3',perdidas_pct:num(S.crit.perdidas)},
+    superficies:gen.per.map(p=>({nombre:p.s.nombre,medicion:p.s.poly&&p.s.poly.length>=3?(S.plano.tipo==='plano'?'plano':'imagen'):'manual',area_m2:(()=>{const lay=p.s.poly&&p.s.poly.length>=3?layoutPoly(p.s):null;return lay&&!lay.err?Math.round(lay.areaReal*10)/10:null;})(),montaje:p.s.montaje,inclinacion:num(p.s.incl),orientacion:num(p.s.orient),paneles:p.used,kWp:Math.round(p.kwp*1000)/1000,anual_kWh:p.anual!=null?Math.round(p.anual):null,mensual_kWh:p.m?p.m.map(v=>Math.round(v)):null})),
+    strings:st.mppts.map(m=>({equipo:m.unit,mppt:m.inp,superficie:m.sup,strings:m.strs,paneles_por_string:m.n,potencia_W:m.w})),
+    verificacion:{estado:st.level,tmin_diseno_C:td.t,tmin_fuente:td.src,tcelda_C:num(S.crit.tcelda)}};
+}
+
+/* ================== eventos ================== */
+document.addEventListener('input',onInput);
+document.addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.target.type==='checkbox')onInput(e);});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-go]'); if(!t)return;
+  if(t.dataset.go){go(t.dataset.go);return;}
+  if(t.dataset.supdel){S.sup=S.sup.filter(s=>s.id!==t.dataset.supdel);commit(true);return;}
+  if(t.dataset.obsdel){S.obs=S.obs.filter(o=>o.id!==t.dataset.obsdel);commit(true);return;}
+  if(t.dataset.usefit){const s=S.sup.find(x=>x.id===t.dataset.usefit);s.paneles=Number(t.dataset.n);commit(true);return;}
+  if(t.dataset.useor){const s=S.sup.find(x=>x.id===t.dataset.useor);s.orient=Number(t.dataset.or);commit(true);return;}
+  if(t.dataset.cvsel){cv.sel=t.dataset.cvsel; $('#cvSup').value=cv.sel; const s=selSup(); $('#planoCard').scrollIntoView({behavior:'smooth',block:'start'}); if(imgReady()&&!(s.poly&&s.poly.length>=3))cvSetMode('dibujar'); else cvUI(); return;}
+  if(t.dataset.cvmode){cvSetMode(t.dataset.cvmode);return;}
+  if(t.dataset.zoom){if(!imgReady())return; if(t.dataset.zoom==='fit'){cvFit();cvDraw();} else cvZoomAt(cv.W/2,cv.H/2,t.dataset.zoom==='in'?1.35:1/1.35); return;}
+  if(t.id==='bCvCancel'){cv.mode='';cv.tmp=[];cv.pts=[];$('#escForm').style.display='none';cvUI();return;}
+  if(t.id==='bCvUndo'){cv.tmp.pop();cvUI();return;}
+  if(t.id==='bCvClose'){cvClose();return;}
+  if(t.dataset.pvauto||t.dataset.pvautoopt){const id=t.dataset.pvauto||t.dataset.pvautoopt; t.disabled=true; const old=t.textContent; t.textContent='Calculando…'; pxSurface(id,!!t.dataset.pvautoopt).finally(()=>{t.disabled=false;t.textContent=old;}); return;}
+  if(t.dataset.pvurl){const b=$(`[data-urlbox="${t.dataset.pvurl}"]`); b.style.display=b.style.display==='none'?'block':'none'; renderAll(); return;}
+  if(t.dataset.copy){const s=S.sup.find(x=>x.id===t.dataset.copy), u=s&&urlPV(s,false); if(u&&navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast('Enlace copiado.'),()=>toast('No se pudo copiar: seleccioná el texto.')); return;}
+  if(t.dataset.tiltsug){const s=S.sup.find(x=>x.id===t.dataset.tiltsug);s.incl=tiltSug();commit(true);return;}
+  if(t.dataset.pvfile){pvTarget=t.dataset.pvfile;$('#fPv').click();return;}
+  if(t.dataset.pvman){const d=$(`[data-genmanual="${t.dataset.pvman}"]`);d.style.display=d.style.display==='none'?'block':'none';return;}
+  if(t.dataset.mansave){const id=t.dataset.mansave,v=parseManual($(`[data-mantext="${id}"]`).value);if(!v){toast('Hacen falta exactamente 12 valores.');return;}const s=S.sup.find(x=>x.id===id);s.pv={esp:v,anual:v.reduce((a,b)=>a+b,0),archivo:'carga manual',fecha:hoy(),sig:supSig(s),db:''};commit(true);toast('Valores cargados.');return;}
+});
+let pvTarget=null;
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-dl]'); if(a&&a.getAttribute('href'))setTimeout(()=>toast('Se está descargando el archivo de PVGIS. Arrastralo acá desde la barra de descargas o elegilo con «Cargar archivo».'),300);});
+document.addEventListener('keydown',e=>{
+  const t=e.target;
+  if(t.classList&&t.classList.contains('ed')&&e.key==='Enter'){e.preventDefault();t.blur();return;}
+  if(t.id==='escM'&&e.key==='Enter'){e.preventDefault();$('#bEscOk').click();return;}
+  if(cur!=='superficies'||/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable)return;
+  if(e.key==='Escape'&&cv.mode){cv.mode='';cv.tmp=[];cv.pts=[];$('#escForm').style.display='none';cvUI();}
+  else if(e.key==='Backspace'&&cv.mode==='dibujar'&&cv.tmp.length){e.preventDefault();cv.tmp.pop();cvUI();}
+  else if(e.key==='Enter'&&cv.mode==='dibujar'&&cv.tmp.length>=3){cvClose();}
+});
+document.addEventListener('paste',e=>{const t=e.target; if(t.classList&&t.classList.contains('ed')){e.preventDefault(); const x=(e.clipboardData||window.clipboardData).getData('text').replace(/\s+/g,' '); document.execCommand('insertText',false,x);}});
+$('#report').addEventListener('click',e=>{if(e.target.classList.contains('dlogo'))$('#fLogo').click();});
+$('#report').addEventListener('contextmenu',e=>{if(e.target.classList.contains('dlogo')&&S.marca.logo){e.preventDefault();S.marca.logo=null;saveMarca();commit(false);}});
+$('#bLogo').onclick=()=>$('#fLogo').click();
+$('#bLogoX').onclick=()=>{S.marca.logo=null;saveMarca();commit(false);};
+$('#fLogo').onchange=e=>{const f=e.target.files[0]; if(!f)return; const rd=new FileReader(); rd.onload=()=>{const im=new Image(); im.onload=()=>{const k=Math.min(1,500/Math.max(im.width,im.height)),c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); let u=c.toDataURL('image/webp',0.88); if(!u.startsWith('data:image/webp'))u=c.toDataURL('image/png'); S.marca.logo=u; saveMarca(); commit(false); toast('Logo cambiado.');}; im.src=rd.result;}; rd.readAsDataURL(f); e.target.value='';};
+$('#bPlano').onclick=()=>$('#fPlano').click();
+$('#fPlano').onchange=e=>{const f=e.target.files[0]; if(!f)return; if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name))loadPdfFile(f); else loadImageFile(f); e.target.value='';};
+$('#pdfPage').onchange=e=>{if(pdfDoc)renderPdfPage(Number(e.target.value));};
+$('#cvSup').onchange=e=>{cv.sel=e.target.value; if(cv.mode==='dibujar'||cv.mode==='borde'){cv.mode='';cv.tmp=[];} cvUI();};
+$('#bPolyDel').onclick=()=>{const s=selSup(); if(!s||!s.poly)return; s.poly=null; s.edge=null; cv.mode=''; commit(true); cvUI();};
+$('#bEscOk').onclick=()=>{const m=num($('#escM').value); if(!(m>0)){toast('Escribí la distancia en metros.');return;} S.plano.esc={a:cv.pts[0],b:cv.pts[1],m}; cv.pts=[]; cv.mode=''; $('#escForm').style.display='none'; commit(false); cvUI(); toast(`Escala: ${fmt(m,2)} m entre los dos puntos.`);};
+$('#bEscX').onclick=()=>{cv.pts=[];cv.mode='';$('#escForm').style.display='none';cvUI();};
+$('#bPvAll').onclick=async()=>{const b=$('#bPvAll'); if(pxBusy)return; pxBusy=true; b.disabled=true; b.textContent='Calculando…'; let ok=0; for(const s of S.sup){if((num(s.paneles)||0)>0&&await pxSurface(s.id,false))ok++;} await pxTmy(); pxBusy=false; b.disabled=false; b.textContent='Calcular todo con PVGIS'; toast(`Listo: ${ok} superficie${ok!==1?'s':''} y la temperatura mínima.`);};
+$('#bTmyAuto').onclick=async()=>{const b=$('#bTmyAuto'); b.disabled=true; await pxTmy(); b.disabled=false;};
+$('#bSupAdd').onclick=()=>{const n={id:uid(),nombre:'Superficie '+(S.sup.length+1),montaje:'inclinado',incl:20,orient:0,paneles:0,L:'',W:'',disp:'auto',nStr:'',poly:null,edge:null}; S.sup.push(n); cv.sel=n.id; commit(true); cvUI();};
+$('#bObsAdd').onclick=()=>{S.obs.push({id:uid(),nombre:'',dir:0,altura:'',dist:'',ancho:''});commit(true);};
+$('#mesSel').oninput=e=>{mes=Number(e.target.value);renderSombras();};
+$('#bPvFiles').onclick=()=>{pvTarget=null;$('#fPv').click();};
+$('#fPv').onchange=e=>{readFiles(e.target.files,pvTarget);pvTarget=null;e.target.value='';};
+const dz=$('#dropAll');
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over');}));
+dz.addEventListener('drop',e=>readFiles(e.dataTransfer.files,null));
+document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('[data-gen]');if(c)e.preventDefault();});
+document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('[data-gen]');if(c){e.preventDefault();readFiles(e.dataTransfer.files,c.dataset.gen);}});
+$('#bPanSave').onclick=()=>{if(!panelOK()||!S.panel.marca||!S.panel.modelo){toast('Completá marca, modelo y la ficha antes de guardar.');return;}const lib=panLib().filter(p=>!(p.marca===S.panel.marca&&p.modelo===S.panel.modelo));const p=Object.assign({},S.panel);delete p.ejemplo;lib.push(p);try{localStorage.setItem('bluetti-fv-paneles',JSON.stringify(lib));toast('Panel guardado en la lista de este navegador.');}catch(_){toast('No se pudo guardar en este navegador.');}renderAll();};
+$('#panLib').onchange=e=>{const i=e.target.value;if(i==='')return;const p=panLib()[Number(i)];if(p){S.panel=Object.assign({},p,{ejemplo:false});bindStatic();commit(false);toast('Panel cargado.');}};
+$('#bSave').onclick=()=>{download('diseno-fv-'+slug()+'.json',S);toast('Proyecto guardado.');};
+$('#bCot').onclick=$('#bCot2').onclick=()=>{download('datos-cotizador-fv-'+slug()+'.json',cotData());toast('Datos para el cotizador descargados.');};
+$('#bOpen').onclick=()=>$('#fOpen').click();
+$('#fOpen').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const js=JSON.parse(rd.result);if(js.tipo!=='bluetti-fv-proyecto')throw 0;S=hydrate(js);cv.fitted=false;cv.sel=null;ensurePlanoImg();bindStatic();commit(true);cvUI();toast('Proyecto abierto.');}catch(_){toast('Ese archivo no es un proyecto de esta herramienta.');}};rd.readAsText(f);e.target.value='';};
+function fresh(){S=DEF();cv.sel=null;cv.mode='';cv.fitted=false;ensurePlanoImg();bindStatic();commit(true);cvUI();$('#draftBanner').style.display='none';}
+$('#bNew').onclick=()=>{if(!confirmNew())return;fresh();};
+$('#bDiscard').onclick=()=>fresh();
+function confirmNew(){return window.confirm('¿Empezar un proyecto nuevo? Lo que no hayas guardado en un archivo se pierde.');}
+$('#bPrint').onclick=()=>go('informe');
+$('#bDoPrint').onclick=()=>{go('informe');setTimeout(()=>window.print(),150);};
+window.addEventListener('resize',()=>{if(cur==='informe')fitReport();});
+window.addEventListener('beforeprint',()=>{if(cur!=='informe')go('informe'); const st=designStrings();renderReport(st,genCalc(st));});
+
+function renderAll(){
+  const st=designStrings(), gen=genCalc(st);
+  renderSum(st,gen);
+  if(cur==='proyecto')renderProyecto();
+  if(cur==='equipo')renderEquipo(st);
+  if(cur==='superficies'){renderSup(st);renderSupCanvas();}
+  if(cur==='sombras'){renderObs();renderSombras();}
+  if(cur==='generacion')renderGen(st,gen);
+  if(cur==='strings')renderStrings(st);
+  if(cur==='informe')renderReport(st,gen);
+}
+
+/* ================== inicio ================== */
+(function init(){
+  try{const d=localStorage.getItem('bluetti-fv-borrador');if(d){const js=JSON.parse(d);if(js&&js.tipo==='bluetti-fv-proyecto'){S=hydrate(js);$('#draftBanner').style.display='block';}}}catch(_){}
+  cvInit(); ensurePlanoImg(); bindStatic(); renderLists(); go('proyecto'); detectPX();
+  window.FV={get S(){return S;},cv,layoutPoly,mpp,siteComposite};
+})();
+</script>
+</body>
+</html>

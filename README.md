@@ -1,0 +1,62 @@
+# Diseño fotovoltaico BLUETTI
+
+Herramienta de Naval Motor para hacer un diseño fotovoltaico preliminar con equipos BLUETTI (EP760 y EP2000). Es un solo archivo HTML que funciona en el navegador, sin servidor.
+
+## Qué hace
+
+1. **Proyecto:** cliente, dirección y coordenadas copiadas de Google Maps.
+2. **Panel y equipo:** ficha del panel, equipo BLUETTI y criterios de diseño.
+3. **Superficies:** cuántos paneles entran en cada techo o terreno. Se puede medir sobre una captura de Google Earth o Google Maps, o sobre el plano del proyecto en imagen o PDF: se marca la escala y el norte, se dibuja la superficie y se marca el alero. Sin imagen, también se pueden cargar las medidas a mano.
+4. **Sombras:** obstáculos, trayectoria del sol y horas de sol tapadas por mes.
+5. **Generación:** datos de PVGIS 5.3 para 1 kWp, por superficie, y temperatura mínima del año típico.
+6. **Strings:** paneles por string y asignación de MPPT, con verificación de tensión, corriente y potencia.
+7. **Informe:** dos hojas A4 para imprimir o guardar en PDF, con el texto de distribuidor, el logo y los pies de página editables.
+
+El proyecto se guarda en un archivo `.json` y se puede volver a abrir. El botón «Datos para cotizador» baja otro `.json` con lo que necesita el cotizador.
+
+## Archivos
+
+| Carpeta | Contenido |
+|---|---|
+| `dist/diseno-fv-bluetti.html` | La herramienta lista para usar o subir al sitio. |
+| `server/pvgis.php` | Puente opcional con PVGIS para que el cálculo sea automático. |
+| `src/` | Código fuente: `app.html` y `plano.js` (medición sobre imagen o plano). |
+| `assets/` | Tipografías Barlow y Saira Semi Condensed, logo BLUETTI y logo Naval Motor. |
+| `build.py` | Arma `dist/` a partir de `src/` y `assets/`. |
+| `test/` | Pruebas con Playwright y datos de ejemplo. |
+
+## Publicar en navalmotor.com
+
+Subir `dist/diseno-fv-bluetti.html` a una carpeta del sitio.
+
+Para que PVGIS se calcule solo, subir también `server/pvgis.php` **a la misma carpeta**. La herramienta lo detecta y muestra «Calcular con PVGIS». Si no está, sigue funcionando con la descarga de archivos de PVGIS.
+
+Requisitos del puente: PHP 7.4 o superior con salida a internet por HTTPS (cURL o `allow_url_fopen`). Solo acepta las dos consultas que usa la herramienta, guarda las respuestas 30 días y limita a 300 consultas nuevas por día y por IP.
+
+Hace falta el puente porque PVGIS no acepta consultas hechas desde una página web; sí las acepta desde un servidor.
+
+## Modificar
+
+Editar `src/app.html` o `src/plano.js` y volver a armar:
+
+```
+python3 build.py
+```
+
+## Probar
+
+```
+pip install playwright && playwright install chromium
+npm pack pdfjs-dist@4.10.38 && tar xzf pdfjs-dist-4.10.38.tgz   # lector de PDF para la prueba sin internet
+PDFJS_DIR=package/build python3 test/t_v02.py   # flujo completo: imagen, plano PDF, informe
+python3 test/t_proxy.py                          # puente PHP con un PVGIS simulado (necesita php)
+python3 test/t_mobile.py                         # vista en celular
+```
+
+`test/fixtures/pvgis_pvcalc_real.json` y `pvgis_tmy_real_trimmed.json` son respuestas reales de PVGIS 5.3 (Centro Común de Investigación de la Comisión Europea), usadas para verificar el lector. La imagen satelital y el plano de prueba son sintéticos.
+
+## Fuentes de datos
+
+- Radiación y generación: PVGIS 5.3, Centro Común de Investigación de la Comisión Europea.
+- Especificaciones de los equipos: fichas técnicas BLUETTI EP760 y EP2000.
+- Lector de PDF: pdf.js 4.10.38, cargado desde jsDelivr solo cuando se abre un plano en PDF.
