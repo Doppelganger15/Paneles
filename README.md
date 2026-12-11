@@ -25,6 +25,17 @@ El proyecto se guarda en un archivo `.json` y se puede volver a abrir. El botón
 | `build.py` | Arma `dist/` a partir de `src/` y `assets/`. |
 | `test/` | Pruebas con Playwright y datos de ejemplo. |
 
+## Manual del instalador
+
+`docs/manual/Manual del Diseño FV Bluetti 1.0.pdf` explica cada paso para los instaladores, con la misma estética que el manual del cotizador. Para regenerarlo después de cambiar la herramienta:
+
+```
+python3 docs/manual/capturas.py       # capturas de la herramienta con un proyecto de ejemplo
+python3 docs/manual/build_manual.py   # arma manual.html y el PDF; avisa si alguna página no entra en A4
+```
+
+La imagen aérea del ejemplo es sintética (`docs/manual/ejemplo_imagen.py`) y los valores de generación de las capturas son de ejemplo.
+
 ## Publicar en navalmotor.com
 
 Subir `dist/diseno-fv-bluetti.html` a una carpeta del sitio.

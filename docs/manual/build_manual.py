@@ -1,0 +1,469 @@
+"""Arma el manual del instalador de la herramienta de diseño fotovoltaico (HTML A4 y PDF)."""
+import json, re, asyncio, sys
+from pathlib import Path
+from PIL import Image
+
+M = Path(__file__).resolve().parent
+R = M.parent.parent
+IMG = M / 'img'
+VERSION_MANUAL = '1.0'
+VERSION_HERRAMIENTA = re.search(r"const VERSION='([^']+)'", (R / 'src/app.html').read_text(encoding='utf-8')).group(1)
+FONTS = (R / 'assets/fonts.css').read_text(encoding='utf-8')
+LOGO = (R / 'assets/bluetti_logo.b64').read_text().strip()
+MK = json.load(open(IMG / 'marcadores.json'))
+
+# JPEG para que el PDF pese poco
+(IMG / 'jpg').mkdir(exist_ok=True)
+def jpg(name):
+    src = IMG / f'{name}.png'; dst = IMG / 'jpg' / f'{name}.jpg'
+    if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
+        Image.open(src).convert('RGB').save(dst, quality=86, optimize=False)
+    return f'img/jpg/{name}.jpg'
+
+# ---------------------------------------------------------------- componentes
+def shot(name, cls='', crop=None, only=None, style=''):
+    """Captura con los marcadores rojos. crop=(y0%,y1%) recorta en alto."""
+    m = MK.get(name, {'m': []})['m']
+    if only: m = [x for x in m if x['n'] in only]
+    if crop:
+        y0, y1 = crop; h = y1 - y0
+        inner = f'<div class="crop" style="padding-top:{h * MK[name]["h"] / MK[name]["w"]:.3f}%"><img src="{jpg(name)}" style="top:{-y0 / h * 100:.3f}%;height:{100 / h * 100:.3f}%"></div>'
+        marks = ''.join(f'<span class="mk" style="left:{x["x"]}%;top:{(x["y"] - y0) / h * 100:.2f}%">{x["n"]}</span>' for x in m if y0 <= x['y'] <= y1)
+    else:
+        inner = f'<img src="{jpg(name)}">'
+        marks = ''.join(f'<span class="mk" style="left:{x["x"]}%;top:{x["y"]}%">{x["n"]}</span>' for x in m)
+    return f'<div class="shot {cls}" style="{style}">{inner}{marks}</div>'
+
+def items(lst, cols=1):
+    h = ''.join(f'<div class="it"><span class="nb">{n}</span><div>{t}</div></div>' for n, t in lst)
+    return f'<div class="its c{cols}">{h}</div>'
+
+def co(html, kind=''):
+    return f'<div class="co {kind}">{html}</div>'
+
+def calc(title, lst, ordered=True):
+    tag = 'ol' if ordered else 'ul'
+    return f'<div class="calc"><h4>{title}</h4><{tag}>' + ''.join(f'<li>{x}</li>' for x in lst) + f'</{tag}></div>'
+
+def table(head, rows, widths=None, cls=''):
+    cg = ''.join(f'<col style="width:{w}">' for w in widths) if widths else ''
+    th = ''.join(f'<th>{h}</th>' for h in head)
+    tr = ''.join('<tr>' + ''.join(f'<td>{c}</td>' for c in r) + '</tr>' for r in rows)
+    return f'<table class="tb {cls}"><colgroup>{cg}</colgroup><tr>{th}</tr>{tr}</table>'
+
+def page(n, title, lead, body, first=False):
+    head = f'''<div class="ph"><img class="lg" src="data:image/png;base64,{LOGO}" alt="BLUETTI"><div class="pgn"><small>PÁG.</small><b>{n}</b></div></div>'''
+    tit = '' if first else f'<h2>{title}</h2>' + (f'<p class="lead">{lead}</p>' if lead else '')
+    foot = '<div class="ft"><span>Manual del instalador · Diseño FV BLUETTI</span><span>Naval Motor · Distribuidor oficial BLUETTI</span></div>'
+    return f'<section class="page">{head}<div class="bd">{tit}{body}</div>{foot}</section>'
+
+def code(t): return f'<code>{t}</code>'
+
+PAGES = []
+TOC = [
+    (2, 'La barra superior y el resumen'), (3, 'Paso 1 · Proyecto'),
+    (4, 'Paso 2 · Panel y criterios'), (5, 'Paso 2 · Equipos BLUETTI'),
+    (6, 'Paso 3 · Medir sobre la imagen'), (7, 'Paso 3 · Qué calcula cada superficie'),
+    (8, 'Paso 4 · Sombras'), (9, 'Paso 5 · Generación con PVGIS'),
+    (10, 'Paso 6 · Strings por MPPT'), (11, 'Paso 7 · Informe y datos para el cotizador'),
+    (12, 'Lista de control'), (13, 'Errores comunes y consejos'),
+]
+
+# ---------------------------------------------------------------- página 1
+pasos = [
+    ('Abrí el archivo', f'{code("diseno-fv-bluetti.html")} en Chrome, Edge o Safari, o el enlace de navalmotor.com. Si ya lo usaste en esa computadora, recupera solo el último borrador.'),
+    ('Proyecto.', 'Cliente, dirección y las coordenadas del techo copiadas de Google Maps.'),
+    ('Panel y equipo.', 'La ficha del panel que va a poner el instalador, el equipo BLUETTI y cuántos en paralelo.'),
+    ('Superficies.', 'Una captura de Google Earth o Google Maps, o el plano: escala, dibujo de cada techo y cuántos paneles entran.'),
+    ('Sombras.', 'Los edificios, árboles o tanques que pueden tapar el sol.'),
+    ('Generación.', 'Los datos de PVGIS de cada superficie y la temperatura mínima del lugar.'),
+    ('Strings e informe.', 'Revisá el armado por MPPT, completá el pie del informe, guardá el proyecto y generá el PDF.'),
+]
+steps_html = ''.join(f'<div class="step"><span class="sn">{i}</span><div><b>{a}</b> {b}</div></div>' for i, (a, b) in enumerate(pasos, 1))
+toc_html = ''.join(f'<div class="tc"><b>{n}</b><span>{t}</span></div>' for n, t in TOC)
+PAGES.append(page(1, '', '', f'''
+<div class="kicker">Para el equipo de instaladores</div>
+<h1>Manual del diseño FV</h1>
+<p class="lead1">Cómo pasar de una imagen satelital o un plano a un diseño fotovoltaico BLUETTI: cuántos paneles entran, cuánto generan y cómo se conectan al equipo.</p>
+<h3>Qué es y cómo se usa en 7 pasos</h3>
+<p>La herramienta es un archivo HTML que se abre en el navegador. Las pestañas de arriba son los pasos y el resultado es un informe de dos hojas para el cliente y un archivo con los datos para el cotizador. No hay que instalar nada; hace falta internet solo para PVGIS y para abrir planos en PDF.</p>
+<div class="steps">{steps_html}</div>
+{co('<b>Regla de oro:</b> es un diseño preliminar, hecho desde la oficina. Todo se recalcula solo cuando cambiás un dato, y el resumen de arriba dice si el diseño tiene <b>avisos</b> (revisalos) o <b>errores</b> (no se entrega así). Antes de instalar siempre hay que relevar el sitio: medidas, inclinación real, estructura del techo y sombras.')}
+<h3>En este manual</h3>
+<div class="toc">{toc_html}</div>
+''', first=True))
+
+# ---------------------------------------------------------------- página 2
+PAGES.append(page(2, 'La barra superior y el resumen', 'La barra oscura y las pestañas no se imprimen: sirven para manejar el archivo y moverse entre pasos.', f'''
+{shot('p0_barra', 'full')}
+{items([
+    (1, '<b>Nuevo.</b> Empieza un proyecto vacío. Pide confirmación: lo que no guardaste en un archivo se pierde. Conserva tu logo y los textos del informe.'),
+    (2, f'<b>Abrir.</b> Carga un {code(".json")} guardado para seguir trabajando o para armar una variante.'),
+    (3, f'<b>Guardar.</b> Descarga {code("diseno-fv-cliente.json")} con todo: datos, imagen, dibujos y datos de PVGIS. Guardá uno por proyecto.'),
+    (4, f'<b>Datos para cotizador.</b> Descarga {code("datos-cotizador-fv-cliente.json")} con equipo, paneles, kWp, generación mes a mes y strings.'),
+    (5, '<b>Informe.</b> Lleva al paso 7, donde se ve el informe y se imprime.'),
+    (6, '<b>Pestañas.</b> Se puede ir y volver en cualquier orden. Lo recomendable es seguirlas del 1 al 7 la primera vez.'),
+    (7, '<b>Resumen.</b> Paneles, potencia, generación anual y equipo del diseño que estás armando.'),
+    (8, '<b>Verificación.</b> <i>Sin observaciones</i>, <i>Con avisos</i> o <i>Con errores</i>. El detalle está en el paso 6.'),
+], cols=2)}
+<h3>Borrador y archivos</h3>
+<p>El navegador guarda un borrador mientras trabajás. Al volver a abrir la herramienta en esa misma computadora aparece <i>Se recuperó el último borrador</i>, con el botón <i>Empezar de cero</i>. El borrador vive solo en ese navegador: para pasarle el proyecto a otra persona o abrirlo en otra computadora, usá <b>Guardar</b> y mandá el {code(".json")}.</p>
+{co('<b>Dónde se abre:</b> en la computadora es más cómodo para dibujar sobre la imagen. En el celular funciona igual: las pestañas se deslizan de costado y el zoom de la imagen se hace con dos dedos.')}
+{co('<b>Cálculo automático de PVGIS:</b> si en navalmotor.com está instalado el puente de PVGIS, el paso 5 muestra <i>Servicio automático activo</i> y los datos se traen con un botón. Si no, se descargan como archivo; las dos formas dan el mismo resultado.', 'gray')}
+'''))
+
+# ---------------------------------------------------------------- página 3
+PAGES.append(page(3, 'Paso 1 · Proyecto', 'Los datos del cliente y la ubicación exacta del techo. Las coordenadas son el dato más importante de esta página.', f'''
+{shot('p1_proyecto', 'full')}
+{items([
+    (1, '<b>Proyecto, cliente y dirección.</b> Aparecen en el informe y en el nombre del archivo guardado.'),
+    (2, f'<b>Coordenadas.</b> Latitud y longitud del techo, como las da Google Maps: {code("-34.5275, -58.4740")}. También acepta el formato de Google Earth ({code("34°31&#39;39.0&quot;S 58°28&#39;26.4&quot;W")}).'),
+    (3, '<b>Ver en Google Maps.</b> Abre el punto en vista satélite para confirmar que cae sobre el techo correcto.'),
+    (4, '<b>Instalador, matrícula y fecha.</b> Van al informe, junto a la firma.'),
+    (5, '<b>Notas.</b> Opcional. Lo que escribas aparece en la primera hoja del informe.'),
+], cols=2)}
+<h3>Cómo copiar las coordenadas de Google Maps</h3>
+{items([
+    (1, 'Buscá la dirección y pasá a la vista <i>Satélite</i>.'),
+    (2, 'Hacé clic derecho justo sobre el techo donde van los paneles.'),
+    (3, 'Hacé clic en los números que aparecen arriba del menú: quedan copiados.'),
+    (4, 'Pegalos en <i>Coordenadas</i>. Abajo aparece la ubicación y el enlace para verificarla.'),
+], cols=2)}
+{co('<b>Por qué importan:</b> con las coordenadas se calculan la trayectoria del sol, la separación entre filas en techos planos y los datos de PVGIS. Un punto corrido unos metros no cambia mucho; uno en otro barrio, sí.')}
+<h3>Antes de empezar, tené a mano</h3>
+<ul class="dots">
+<li>La ficha técnica del panel que va a usar el instalador (marca, modelo, tensiones, corrientes, coeficientes y medidas).</li>
+<li>Una captura del techo en Google Earth o Google Maps con el norte arriba, o el plano del proyecto en PDF o imagen.</li>
+<li>La inclinación real de cada faldón, si se conoce. Si no, una estimación que después se confirma en obra.</li>
+<li>La altura y la distancia de los obstáculos que puedan dar sombra.</li>
+</ul>
+'''))
+
+# ---------------------------------------------------------------- página 4
+PAGES.append(page(4, 'Paso 2 · Panel y criterios', 'La ficha del panel define cuántos paneles van por string y cuántos entran en cada techo. Los criterios ya vienen cargados con valores razonables.', f'''
+{shot('p2_panel', 'full')}
+{items([
+    (1, '<b>Paneles guardados.</b> <i>Guardar en la lista</i> guarda el panel en este navegador para elegirlo en el próximo proyecto. Hace falta marca, modelo y la ficha completa.'),
+    (2, '<b>Potencia, Voc, Vmp, Isc e Imp.</b> De la ficha del panel, en condiciones estándar (STC).'),
+    (3, '<b>Coeficientes de temperatura.</b> En %/°C, con su signo: −0,27 se escribe así. Para Vmp se usa el coeficiente de Pmax si la ficha no trae el de Vmp.'),
+    (4, '<b>Largo y ancho.</b> En milímetros. Con estas medidas se reparten los paneles en el techo.'),
+    (5, '<b>Rango de paneles por string.</b> Lo calcula con la temperatura mínima y la de celda. Mientras diga <i>valores de ejemplo</i>, todavía no cargaste el panel real.'),
+], cols=2)}
+{shot('p2_criterios', 'full', style='margin-top:10px')}
+{items([
+    (10, '<b>Temperatura de celda en verano.</b> 70 °C por defecto. Con ella se calcula la tensión más baja del string.'),
+    (11, '<b>Pérdidas del sistema.</b> 14 % por defecto: cables, suciedad, desajuste entre paneles. Se manda a PVGIS.'),
+    (12, '<b>Retiro perimetral y separación.</b> 50 cm de borde libre (nunca menos de 40) y 2 cm entre paneles.'),
+    (13, '<b>Filas en techo plano.</b> Separadas para que no se hagan sombra el 21 de junio al mediodía, o de 10 a 14 h.'),
+], cols=2)}
+{co('El <b>margen sobre la mínima de PVGIS</b> (5 °C) se resta a la temperatura más baja del año típico. Así el string no pasa la tensión máxima del equipo en una mañana más fría que la del registro.')}
+'''))
+
+# ---------------------------------------------------------------- página 5
+eq_rows = [
+    ['<b>EP760</b>', '3, un string cada una', '150 a 500 V', '550 V (500 recomendado)', '12,5 A (cc 15 A)', '9 kW; arreglo hasta 13,5 kWp', 'Hasta 2'],
+    ['<b>EP2000</b>', '2, dos strings cada una', '160 a 850 V; plena 500 a 800 V', '1.000 V', '15 A por string (cc 20 A)', '30 kW; arreglo hasta 40 kWp', 'Hasta 3'],
+    ['<b>HV6K</b>', '1, hasta 2 strings', '90 a 450 V', '500 V', '18 A', '6,5 kW', 'No'],
+    ['<b>HV10K</b>', '2, hasta 2 strings cada una', '90 a 450 V', '500 V', '22 A (cc 27 A)', '7 kW por MPPT, 14 kW', 'No'],
+    ['<b>ES60</b>', '2, con caja combinadora', '200 a 800 V', '850 V', '64 A', '76,8 kW', 'Hasta 6'],
+    ['<b>ES125</b>', '2, con caja combinadora', '394 a 686,8 V', '900 V', '160 A (cc 500 A)', '126 kW nominal, 140 kW máx.', '8 con red, 2 aislado'],
+    ['<b>ES125X</b>', '2, con 2 entradas cada uno', '250 a 530 V; plena desde 375 V', '650 V', '80 A por entrada (cc 96 A)', '110 kW; 55 kW por MPPT', 'Hasta 4'],
+    ['<b>ES215</b>', 'No tiene entrada FV', '—', '—', '—', '—', '6 con red'],
+]
+PAGES.append(page(5, 'Paso 2 · Equipos BLUETTI', 'Cada equipo trae sus límites de la ficha técnica. La herramienta los usa para armar y verificar los strings.', f'''
+{shot('p2_equipo', 'full', crop=(0, 100))}
+{items([
+    (6, '<b>Modelo.</b> Residencial (EP760, EP2000, HV6K, HV10K) o comercial e industrial (ES60, ES125, ES125X, ES215).'),
+    (7, '<b>Equipos en paralelo.</b> Multiplica las entradas MPPT y la potencia. Solo ofrece las cantidades que admite el modelo. En el ES125 aparece además <i>Conexión</i>: con red admite 8, aislado 2.'),
+    (8, '<b>Tabla del equipo.</b> Entradas, rangos de tensión, corrientes, potencia y paralelo.'),
+    (9, '<b>Fuente.</b> De qué ficha o manual sale cada dato.'),
+], cols=2)}
+<h3>Límites cargados</h3>
+{table(['Equipo', 'Entradas MPPT', 'Rango MPPT', 'Tensión máx.', 'Corriente por entrada', 'Potencia FV', 'Paralelo'], eq_rows, ['11%', '15%', '16%', '13%', '15%', '18%', '12%'], 'small')}
+<ul class="dots small">
+<li><b>HV6K y HV10K</b> son la versión aislada de red: no inyectan a la red ni se conectan en paralelo.</li>
+<li><b>Línea C&amp;I:</b> varios strings se juntan en una caja combinadora con fusible por string antes de cada entrada; la herramienta calcula cuántos y lo avisa.</li>
+<li><b>ES215:</b> no tiene entrada FV. Los paneles van con un inversor de red aparte (acople en CA): se calcula la generación, pero no los strings.</li>
+<li><b>A confirmar con BLUETTI:</b> el rango de tensión del ES125X (la ficha y el manual no coinciden; se usa el más exigente) y el máximo de cortocircuito del HV6K y del ES60, que sus documentos no informan.</li>
+</ul>
+'''))
+
+# ---------------------------------------------------------------- página 6
+PAGES.append(page(6, 'Paso 3 · Medir sobre la imagen', 'Sobre una captura satelital o un plano se marca la escala, se dibuja cada superficie y la herramienta reparte los paneles.', f'''
+{shot('p3_lienzo', 'full')}
+{items([
+    (1, f'<b>Elegir imagen o plano.</b> JPG, PNG o PDF; si el PDF tiene varias hojas, aparece un selector. Una imagen nueva borra la escala y los dibujos anteriores.'),
+    (2, '<b>1 · Escala.</b> Clic en los dos extremos de una distancia conocida y escribí cuántos metros mide. Sirve la barra de escala de Google Maps, la regla de Google Earth o una cota del plano.'),
+    (3, '<b>Norte.</b> 0° si la imagen tiene el norte arriba. En un plano girado, <i>Marcar norte</i>: clic en la cola y en la punta de la flecha del plano.'),
+    (4, '<b>Superficie.</b> Elegí cuál vas a dibujar. Cada superficie de la lista tiene su color.'),
+    (5, '<b>2 · Dibujar.</b> Clic en cada esquina. Para cerrar: clic en el primer punto, doble clic o Enter. Retroceso borra el último punto.'),
+    (6, '<b>3 · Alero o borde.</b> En techo inclinado, clic en el alero (el borde más bajo): los paneles miran hacia ese lado y la orientación se carga sola. En techo plano es opcional: alinea las filas con un borde del edificio.'),
+    (7, '<b>Alero y flecha.</b> El borde marcado queda en naranja con una flecha hacia donde miran los paneles.'),
+    (8, '<b>Paneles.</b> Se dibujan con los retiros y la separación entre filas, con la cantidad que entra.'),
+    (9, '<b>Zoom.</b> Botones, rueda del mouse o dos dedos. Arrastrando la imagen se mueve; arrastrando un vértice se corrige el dibujo.'),
+    (10, '<b>Estado.</b> Escala, norte y cuántas superficies están dibujadas.'),
+], cols=2)}
+{co('<b>La captura:</b> en Google Maps, vista satélite y el norte arriba; en Google Earth, tocá la tecla N para enderezar la vista. Acercate al techo antes de capturar (en Windows, Windows + Mayús + S; en Mac, Cmd + Mayús + 4) y dejá a la vista una distancia conocida para la escala.')}
+'''))
+
+# ---------------------------------------------------------------- página 7
+PAGES.append(page(7, 'Paso 3 · Qué calcula cada superficie', 'Cada faldón o sector con su propia inclinación y orientación es una superficie. Debajo de la imagen está su tarjeta.', f'''
+{shot('p3_superficie', 'full')}
+{items([
+    (11, '<b>Montaje.</b> <i>Techo inclinado</i>: paneles apoyados sobre el techo. <i>Plano, con estructura</i>: terrazas y suelo, en filas.'),
+    (12, '<b>Inclinación.</b> La pendiente real del techo. En techo plano o suelo, la de la estructura; la herramienta sugiere una y ofrece <i>Usar</i>.'),
+    (13, '<b>Orientación.</b> Hacia dónde miran los paneles, en grados de brújula: norte 0°, este 90°, sur 180°, oeste 270°. Con el alero marcado se carga sola.'),
+    (14, '<b>Paneles.</b> Los que se van a instalar. <i>Usar N paneles</i> carga los que entran en el dibujo.'),
+    (15, '<b>Paneles por string.</b> Vacío es automático. Escribí un número solo si el instalador quiere un armado fijo.'),
+    (16, '<b>Resultado.</b> Paneles que entran, disposición, filas y superficie dibujada.'),
+    (17, '<b>Ver en la imagen.</b> Lleva al dibujo de esa superficie, o empieza a dibujarla si todavía no tiene.'),
+], cols=2)}
+{calc('Cómo calcula', [
+    'Deja libre el <b>retiro perimetral</b> en todo el borde y la <b>separación</b> entre paneles.',
+    'En <b>techo inclinado</b>, la vista desde arriba acorta la pendiente; la herramienta la corrige con la inclinación. Un faldón de 12 m a 20° se ve de 11,3 m en la imagen.',
+    'En <b>techo plano o suelo</b>, deja entre filas el espacio para que una fila no le haga sombra a la de atrás el 21 de junio, a la hora elegida en los criterios.',
+    'Prueba los paneles en vertical y en horizontal, y varias posiciones de la grilla, y se queda con la que más entra.',
+    'Avisa si una fila pasa de 12 m: hay que prever una junta de dilatación en la estructura.',
+    'La inclinación sugerida para techo plano es la latitud menos 5°, redondeada a 5° y nunca menos de 10°.',
+])}
+{co('<b>Sin imagen ni plano:</b> si no dibujás la superficie, la tarjeta pide el largo y el ancho del sector en metros y calcula igual, como si fuera un rectángulo.')}
+'''))
+
+# ---------------------------------------------------------------- página 8
+PAGES.append(page(8, 'Paso 4 · Sombras', 'Los obstáculos cercanos se cargan con su dirección, altura y distancia. La herramienta muestra cuándo tapan el sol y se los manda a PVGIS.', f'''
+{shot('p4_obstaculo', 'full')}
+{items([
+    (1, '<b>Dirección.</b> Hacia dónde está el obstáculo visto desde los paneles, en grados de brújula.'),
+    (2, '<b>Altura sobre los paneles.</b> Lo que sobresale por encima del techo, no la altura desde el suelo.'),
+    (3, '<b>Distancia.</b> Horizontal, desde los paneles hasta el obstáculo.'),
+    (4, '<b>Ancho.</b> El frente del obstáculo que mira a los paneles.'),
+    (5, '<b>Ángulo que tapa.</b> Hasta qué altura del sol queda cubierto y en qué ancho.'),
+], cols=2)}
+<div class="two">
+<div>{shot('p4_sol', '', crop=(0, 86))}</div>
+<div>{shot('p4_horas', '', crop=(0, 100))}</div>
+</div>
+{items([
+    (6, '<b>Mes.</b> Mové la barra para ver la trayectoria del sol de cada mes. El tramo rojo es cuando el obstáculo lo tapa.'),
+    (7, '<b>Trayectoria del sol.</b> Mirando hacia el norte desde los paneles: el este queda a la derecha. Las curvas grises son el 21 de diciembre, los equinoccios y el 21 de junio.'),
+    (8, '<b>Horas de sol por mes.</b> En azul el sol directo, en rojo las horas tapadas.'),
+    (9, '<b>Total del año.</b> Cuántas horas de sol tapan los obstáculos.'),
+], cols=2)}
+{co('<b>Cómo medir:</b> la regla de Google Earth da la distancia; la altura sale de Street View, de los pisos del edificio (unos 3 m por piso) o de la medición en obra. Con <i>Enviar los obstáculos a PVGIS</i> marcado, reemplazan al horizonte del terreno que calcula PVGIS y la pérdida de energía entra en la generación.')}
+'''))
+
+# ---------------------------------------------------------------- página 9
+PAGES.append(page(9, 'Paso 5 · Generación con PVGIS', 'PVGIS es la base de datos de radiación del Centro Común de Investigación de la Comisión Europea. Da la generación de cada mes para un año típico.', f'''
+{shot('p5_web', 'full', crop=(0, 100))}
+{shot('p5_temp', 'full', style='margin-top:8px')}
+{shot('p5_sup', 'full', style='margin-top:8px')}
+{items([
+    (1, '<b>Abrir PVGIS.</b> La página de PVGIS en la web, para revisar un dato o bajarlo a mano.'),
+    (2, '<b>Modo.</b> <i>Con descarga de archivos</i> o <i>Servicio automático activo</i>.'),
+    (4, '<b>Año típico.</b> Baja la temperatura horaria del lugar; de ahí sale la mínima para los strings.'),
+    (5, '<b>A mano.</b> Si ya la conocés, escribila con el margen incluido.'),
+    (6, '<b>Mínima de diseño.</b> La del año típico menos el margen de los criterios.'),
+    (7, '<b>Descargar archivo de PVGIS.</b> Baja el cálculo de esa superficie con su ubicación, inclinación, orientación y sombras.'),
+    (8, '<b>Cargar archivo.</b> Elegí el archivo bajado. También se puede arrastrar sobre la tarjeta o sobre la zona de arriba.'),
+    (9, '<b>Cargar a mano.</b> 12 valores en kWh por kWp, de enero a diciembre.'),
+    (10, '<b>Ver enlace.</b> Muestra la dirección de PVGIS para copiarla.'),
+    (11, '<b>Estado.</b> <i>Sin datos</i>, <i>Con datos</i> o <i>Desactualizada</i>.'),
+], cols=2)}
+{calc('Cómo se usa', [
+    'Con descarga: hacé clic en <i>Descargar archivo de PVGIS</i> en cada superficie. El archivo queda en Descargas.',
+    'Arrastralo desde la barra de descargas del navegador a la tarjeta de su superficie, o usá <i>Cargar archivo</i>.',
+    'Hacé lo mismo con <i>Descargar año típico de PVGIS</i> para la temperatura.',
+    'Con el servicio automático, <i>Calcular todo con PVGIS</i> trae las superficies y la temperatura de una vez.',
+])}
+{co('<b>Desactualizada:</b> si después de cargar el archivo cambiás la inclinación, la orientación, las pérdidas o los obstáculos, el dato ya no corresponde. Volvé a descargarlo. Los datos se piden para 1 kWp, así que cambiar la cantidad de paneles no los desactualiza.')}
+'''))
+
+# ---------------------------------------------------------------- página 10
+sx = json.load(open(IMG / 'strings_ejemplo.json'))
+err_rows = [
+    ['Voc en frío supera el límite', 'El string es muy largo para la mañana más fría', 'Error'],
+    ['Vmp en calor queda bajo el mínimo MPPT', 'El string es muy corto para el verano', 'Error'],
+    ['Fuera del rango de plena potencia', 'El equipo funciona, pero no entrega toda su potencia', 'Aviso'],
+    ['Se recorta en las horas pico', 'Más corriente o potencia de la que admite la entrada; se pierde un poco en las horas de más sol', 'Aviso'],
+    ['Isc supera el máximo', 'El cortocircuito del panel o de los strings en paralelo supera lo que admite la entrada', 'Error'],
+    ['Hace falta una caja combinadora', 'Varios strings en paralelo por entrada (línea C&amp;I)', 'Información'],
+    ['Hacen falta N entradas MPPT', 'Hay más superficies o strings que entradas disponibles', 'Error'],
+    ['Supera la potencia FV máxima', 'Hay más paneles de los que admite el equipo', 'Error'],
+    ['N paneles quedan sin conectar', 'Con esa cantidad no se arman strings parejos', 'Aviso'],
+]
+PAGES.append(page(10, 'Paso 6 · Strings por MPPT', 'La herramienta propone cuántos paneles van por string y en qué entrada, y verifica tensión, corriente y potencia contra la ficha del equipo.', f'''
+{shot('p6_strings', 'full')}
+{items([
+    (1, '<b>Rango por string.</b> Tensión de un panel en frío y en calor, y entre cuántos paneles puede ir cada string.'),
+    (2, '<b>Avisos y errores.</b> Cada uno dice qué pasa y en qué superficie.'),
+    (3, '<b>Asignación de entradas.</b> Qué superficie va a cada MPPT, con la tensión en frío, la tensión en calor y la potencia.'),
+], cols=3)}
+{calc('Cómo calcula', [
+    'Tensión en frío de un panel = Voc × (1 + coeficiente × (temperatura mínima − 25)). Con −0,27 %/°C y −5 °C, un panel de 49,6 V llega a 53,6 V.',
+    'El string no puede pasar la tensión máxima del equipo en frío ni bajar del mínimo MPPT en calor. De ahí sale el rango de paneles por string.',
+    'Cada superficie va a sus propias entradas: dos orientaciones distintas no comparten un MPPT.',
+    'Entre los armados posibles elige el que más potencia aprovecha, sin pasar los límites; si cuesta menos del 3 %, prefiere el que queda dentro del rango de plena potencia.',
+    'En la línea C&amp;I pone en paralelo los strings que admite la corriente de cada entrada.',
+])}
+{table(['Si ves esto', 'Qué significa', 'Nivel'], err_rows, ['36%', '50%', '14%'], 'small')}
+{co('Un <b>aviso</b> se puede entregar si está entendido y explicado. Un <b>error</b> no: hay que cambiar paneles por string, la cantidad de paneles o el equipo.')}
+'''))
+
+# ---------------------------------------------------------------- página 11
+PAGES.append(page(11, 'Paso 7 · Informe y datos para el cotizador', 'El informe tiene dos hojas A4 con la estética BLUETTI. La vista previa es lo que se imprime.', f'''
+<div class="two rep">
+<div>{shot('p7_pag1', 'pagecap')}</div>
+<div>{shot('p7_pag2', 'pagecap')}</div>
+</div>
+{items([
+    (1, '<b>Distribuidor oficial.</b> Clic en el texto para cambiarlo, por ejemplo por <i>Instalador autorizado</i>.'),
+    (2, '<b>Logo.</b> Clic para poner el tuyo; clic derecho o <i>Logo original</i> para volver al de Naval Motor.'),
+    (3, '<b>Distribución de paneles.</b> La imagen con los dibujos, el norte y la escala.'),
+    (4, '<b>Pie de página.</b> Empresa y web. Lo que cambies en una hoja se copia a la otra.'),
+    (5, '<b>Asesor.</b> Nombre, teléfono y email. Lo que está entre corchetes falta completar.'),
+], cols=2)}
+<p>La hoja 1 resume el proyecto, la potencia, la generación anual, cada superficie y la generación mes a mes. La hoja 2 trae sol y sombras, la conexión eléctrica, la verificación, la nota de diseño preliminar y el lugar para la firma y la matrícula del instalador. El texto del distribuidor, el logo y el pie quedan guardados en el navegador para los proyectos siguientes.</p>
+{calc('Para imprimir o guardar en PDF', [
+    '<i>Imprimir o guardar PDF</i>, y en el diálogo elegí <i>Guardar como PDF</i>.',
+    'Tamaño A4, márgenes <i>Ninguno</i> y <i>Gráficos de fondo</i> activado. Sin los gráficos de fondo se pierden los colores.',
+    f'<i>Descargar datos para cotizador</i> baja el {code(".json")} con equipo, paneles, kWp, generación mensual, superficies y strings.',
+])}
+{co('<b>Cómo lo ve el cliente:</b> dos hojas con su techo, los paneles dibujados, cuánto va a generar cada mes y la verificación técnica. Si quedó algún error, la herramienta lo avisa arriba de la vista previa: no lo entregues así.', 'amber')}
+'''))
+
+# ---------------------------------------------------------------- página 12
+chk = [
+    'Coordenadas verificadas con <i>ver en Google Maps</i>.', 'Ficha real del panel cargada (sin el aviso de valores de ejemplo).',
+    'Equipo, cantidad en paralelo y conexión elegidos.', 'Escala marcada y comprobada con una segunda medida conocida.',
+    'Norte correcto: imagen enderezada o flecha del plano marcada.', 'Cada superficie dibujada, con el alero marcado en techos inclinados.',
+    'Inclinación real de cada techo (o anotado que se confirma en obra).', 'Cantidad de paneles cargada con <i>Usar N paneles</i> o ajustada a mano.',
+    'Obstáculos con la altura sobre los paneles, no desde el suelo.', 'PVGIS cargado en todas las superficies y ninguna <i>Desactualizada</i>.',
+    'Temperatura mínima del lugar cargada, no la provisoria de −5 °C.', 'Strings sin errores; avisos revisados y explicables al cliente.',
+    'Encabezado y pie del informe completos, nada entre corchetes.', f'Proyecto guardado en {code(".json")} y datos para el cotizador descargados.',
+    'Informe generado en PDF, A4 y con gráficos de fondo.', 'Cliente avisado de que el diseño se confirma con el relevamiento en obra.',
+]
+chk_html = ''.join(f'<div class="ck"><span class="bx"></span><div>{c}</div></div>' for c in chk)
+PAGES.append(page(12, 'Lista de control', 'Lo que hay que revisar antes de mandarle el informe al cliente o pasar los datos al cotizador.', f'''
+<h3>Antes de entregar</h3>
+<div class="cks">{chk_html}</div>
+<h3>Del diseño a la obra</h3>
+{table(['Dato del diseño', 'Qué se confirma en el relevamiento'], [
+    ['Medidas de cada superficie', 'Que la escala de la imagen haya sido correcta y que no haya claraboyas, chimeneas, tanques o bordes que achiquen el área útil.'],
+    ['Inclinación y orientación', 'La pendiente real con inclinómetro y la orientación con brújula o el plano de mensura.'],
+    ['Estructura', 'Que el techo soporte el peso de paneles y estructura, y el tipo de fijación según la chapa, la losa o la teja.'],
+    ['Sombras', 'Árboles que crecieron, edificios nuevos o en construcción y antenas que no se ven en la imagen.'],
+    ['Strings y equipo', 'El panel que se compra al final: si cambia de modelo, hay que cargar su ficha y revisar el armado.'],
+], ['30%', '70%'])}
+{co('<b>Los números son estimaciones.</b> PVGIS da un año típico: un año puede generar algo más o algo menos según el clima. Cuanto mejores sean los datos (coordenadas exactas, inclinación medida, obstáculos reales), más confiable es el diseño.')}
+{co('<b>Responsabilidad:</b> el instalador es responsable del diseño final y de que la instalación cumpla la reglamentación vigente. La herramienta no reemplaza el cálculo de cables, protecciones ni la puesta a tierra.', 'amber')}
+'''))
+
+# ---------------------------------------------------------------- página 13
+faq = [
+    ['«No entiendo esas coordenadas»', 'El formato no se reconoce', f'Pegalas como las da Google Maps: {code("-34.5275, -58.4740")}'],
+    ['«Marcá la escala de la imagen para poder medir»', 'Falta la escala', '<i>1 · Escala</i> y una distancia conocida'],
+    ['«El dibujo se cruza a sí mismo»', 'Dos lados del dibujo se cruzan', 'Arrastrá los vértices o <i>Borrar dibujo</i> y dibujá de nuevo'],
+    ['«Marcá el alero para orientar los paneles»', 'Techo inclinado sin alero marcado', '<i>3 · Alero o borde</i> y clic en el borde más bajo'],
+    ['La superficie dice <i>Desactualizada</i>', 'Cambiaste inclinación, orientación, pérdidas u obstáculos después de cargar PVGIS', 'Descargá de nuevo y cargá el archivo nuevo'],
+    ['«… no coinciden con ninguna superficie»', 'El archivo es de otra inclinación u orientación', 'Arrastralo sobre la tarjeta de su superficie o descargalo de nuevo'],
+    ['«Ojo: … es de otra ubicación»', 'El archivo se bajó con otras coordenadas', 'Descargalo de nuevo desde el botón de la superficie'],
+    ['«Temperatura mínima provisoria de −5 °C»', 'Falta la temperatura del lugar', 'Descargá el año típico o cargala a mano; en la Patagonia o en altura puede ser mucho menor'],
+    ['«N paneles quedan sin conectar»', 'La cantidad no arma strings parejos', 'Usá la cantidad que sugiere el aviso'],
+    ['«Hacen falta N entradas MPPT»', 'Más superficies o strings que entradas', 'Sumá un equipo en paralelo o juntá superficies con la misma orientación'],
+    ['«El proyecto es muy pesado para guardarlo como borrador»', 'La imagen ocupa más de lo que guarda el navegador', f'Usá <i>Guardar</i>: el {code(".json")} no tiene ese límite'],
+    ['«No se pudo cargar el lector de PDF»', 'Sin conexión a internet', 'Conectate o exportá el plano como imagen'],
+    ['El archivo de PVGIS no aparece', 'Quedó en Descargas o en la barra del navegador', 'Arrastralo desde la barra de descargas o buscalo en Descargas'],
+    ['«El ES215 no tiene entrada fotovoltaica»', 'El equipo es de acople en CA', 'Los paneles van con un inversor de red aparte'],
+]
+PAGES.append(page(13, 'Errores comunes y consejos', 'Qué significa cada aviso de la herramienta y cómo resolverlo.', f'''
+{table(['Si ves esto', 'Qué significa', 'Qué hacer'], faq, ['34%', '33%', '33%'], 'small faq')}
+<div class="two">
+{co('<b>Una superficie por orientación:</b> si un techo tiene dos aguas útiles, cargalas como dos superficies. Cada una va a sus propias entradas MPPT.')}
+{co('<b>Probá variantes:</b> guardá el proyecto, cambiá el equipo o la cantidad en paralelo y compará. Con <i>Abrir</i> volvés a la versión anterior.')}
+</div>
+'''))
+
+CSS = '''
+''' + FONTS + '''
+:root{--acc:#0e95cc;--ink:#1d2a33;--mut:#55616b;--line:#c3ced6;--soft:#eaf6fb;--red:#e5322d;--amber:#9a6a00;--amber-s:#fff4d6}
+*{box-sizing:border-box}
+html,body{margin:0;background:#d9e1e7}
+body{font:400 12.6px/1.5 'Barlow',sans-serif;color:var(--ink)}
+.page{width:794px;height:1123px;background:#fff;position:relative;overflow:hidden;margin:0 auto 20px;page-break-after:always;break-after:page}
+.ph{height:74px;border-bottom:4px solid var(--acc);display:flex;align-items:center;padding:0 38px}
+.ph .lg{height:24px;width:auto}
+.pgn{position:absolute;right:38px;top:0;width:66px;height:74px;background:var(--acc);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink)}
+.pgn small{font:700 9.5px 'Barlow',sans-serif;letter-spacing:2px}
+.pgn b{font:800 30px/1 'Saira Semi Condensed',sans-serif}
+.bd{padding:22px 38px 0}
+.ft{position:absolute;left:38px;right:38px;bottom:0;height:40px;border-top:2px solid var(--acc);display:flex;align-items:center;justify-content:space-between;font:600 10.5px 'Barlow',sans-serif}
+.kicker{font:700 10.5px 'Barlow',sans-serif;letter-spacing:3px;text-transform:uppercase;color:var(--acc);margin-top:6px}
+h1{font:800 46px/1.05 'Saira Semi Condensed',sans-serif;text-transform:uppercase;margin:10px 0 10px;letter-spacing:.3px}
+.lead1{font-size:15.5px;color:var(--mut);margin:0 0 14px}
+h2{font:800 25px/1.1 'Saira Semi Condensed',sans-serif;text-transform:uppercase;margin:2px 0 6px;letter-spacing:.3px}
+.lead{font-style:italic;color:var(--mut);font-size:13.5px;margin:0 0 12px}
+h3{font:700 16px 'Barlow',sans-serif;color:var(--acc);margin:14px 0 6px}
+p{margin:0 0 8px}
+code{font:700 11.5px 'DejaVu Sans Mono',ui-monospace,monospace;background:#eef3f7;border-radius:3px;padding:1px 5px}
+.steps{display:flex;flex-direction:column;gap:6px;margin:8px 0 12px}
+.step{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:7px;padding:7px 12px}
+.sn{flex:0 0 22px;height:22px;border-radius:50%;background:var(--acc);color:var(--ink);font:700 12px 'Barlow';display:flex;align-items:center;justify-content:center;margin-top:1px}
+.co{background:var(--soft);border-left:4px solid var(--acc);border-radius:0 6px 6px 0;padding:9px 14px;margin:10px 0}
+.co.gray{background:#f1f5f8;border-left-color:#8a98a3}
+.co.amber{background:var(--amber-s);border-left-color:var(--amber)}
+.toc{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+.tc{display:flex;gap:14px;border-bottom:1px solid var(--line);padding:6px 0}
+.tc b{color:var(--acc);width:18px}
+.shot{position:relative;margin:4px 0 10px 10px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.shot img{display:block;width:100%;border-radius:6px}
+.shot.full{margin-right:0}
+.crop{position:relative;overflow:hidden;width:100%;border-radius:6px}
+.crop img{position:absolute;left:0;width:100%}
+.mk{position:absolute;transform:translate(-50%,-50%);width:19px;height:19px;border-radius:50%;background:var(--red);color:#fff;font:700 11px/19px 'Barlow',sans-serif;text-align:center;box-shadow:0 0 0 2px #fff;z-index:2}
+.its{display:grid;gap:5px 18px;margin:4px 0 8px}
+.its.c2{grid-template-columns:1fr 1fr}
+.its.c3{grid-template-columns:1fr 1fr 1fr}
+.it{display:flex;gap:8px;align-items:flex-start}
+.nb{flex:0 0 19px;height:19px;border-radius:50%;background:var(--red);color:#fff;font:700 11px/19px 'Barlow',sans-serif;text-align:center;margin-top:1px}
+.calc{border:1px solid var(--line);border-radius:8px;padding:8px 16px 6px;margin:10px 0}
+.calc h4{margin:0 0 4px;font:700 14px 'Barlow',sans-serif;color:var(--acc)}
+.calc ol,.calc ul{margin:0;padding-left:18px}
+.calc li{margin:0 0 3px}
+.tb{width:100%;border-collapse:collapse;margin:6px 0 8px;table-layout:fixed}
+.tb th{background:var(--acc);color:#fff;font:700 9.5px 'Barlow',sans-serif;letter-spacing:1px;text-transform:uppercase;text-align:left;padding:6px 7px}
+.tb td{border-bottom:1px solid var(--line);padding:5px 7px;vertical-align:top}
+.tb.small{font-size:11.2px;line-height:1.35}
+.tb.faq td{padding:4.5px 7px}
+.dots{margin:4px 0 8px;padding-left:18px}
+.dots li{margin:0 0 4px}
+.dots.small{font-size:11.6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.two .co{margin:6px 0}
+.rep .shot{margin:0 0 8px 10px}
+.cks{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;margin:4px 0 10px}
+.ck{display:flex;gap:9px;align-items:flex-start}
+.bx{flex:0 0 13px;height:13px;border:1.5px solid var(--ink);border-radius:2px;margin-top:3px}
+@page{size:A4;margin:0}
+@media print{html,body{background:#fff}.page{margin:0;box-shadow:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+'''
+
+html = f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Manual del diseño FV BLUETTI {VERSION_MANUAL}</title><style>{CSS}</style></head><body>{''.join(PAGES)}</body></html>'''
+out_html = M / 'manual.html'
+out_html.write_text(html, encoding='utf-8')
+pdf_name = f'Manual del Diseño FV Bluetti {VERSION_MANUAL}.pdf'
+
+async def to_pdf():
+    from playwright.async_api import async_playwright
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); pg = await b.new_page(viewport={'width': 900, 'height': 1200})
+        await pg.goto(out_html.as_uri()); await pg.wait_for_timeout(600)
+        over = await pg.evaluate("""[...document.querySelectorAll('.page')].map((p,i)=>{const bd=p.querySelector('.bd'),ft=p.querySelector('.ft');let mx=0;bd.querySelectorAll('*').forEach(e=>{const r=e.getBoundingClientRect();if(r.height)mx=Math.max(mx,r.bottom)});return [i+1,Math.round(ft.getBoundingClientRect().top-mx)]})""")
+        print('espacio libre por página (px):', over)
+        await pg.emulate_media(media='print')
+        await pg.pdf(path=str(M / pdf_name), format='A4', print_background=True, margin={'top': '0', 'bottom': '0', 'left': '0', 'right': '0'})
+        await b.close()
+    return over
+over = asyncio.run(to_pdf())
+print(M / pdf_name, 'herramienta', VERSION_HERRAMIENTA)
+bad = [o for o in over if o[1] < 6]
+if bad: print('PÁGINAS QUE NO ENTRAN:', bad); sys.exit(1)

@@ -1,0 +1,50 @@
+{
+ "mppts": [
+  [
+   1,
+   1,
+   "Techo norte",
+   2,
+   18,
+   19800
+  ],
+  [
+   1,
+   2,
+   "Techo norte",
+   2,
+   18,
+   19800
+  ],
+  [
+   2,
+   1,
+   "Terraza",
+   2,
+   12,
+   13200
+  ]
+ ],
+ "msgs": [
+  [
+   "av",
+   "Fuera del rango de plena potencia (500 a 800 V): el equipo no entrega toda su potencia con este string."
+  ],
+  [
+   "av",
+   "Fuera del rango de plena potencia (500 a 800 V): el equipo no entrega toda su potencia con este string."
+  ]
+ ],
+ "w": {
+  "vocC": 53.21584,
+  "vmpH": 35.048,
+  "vmpC": 45.531200000000005,
+  "vlim": 1000,
+  "nMin": 6,
+  "nMax": 18,
+  "nFmin": 15,
+  "nFmax": 17,
+  "T": -2,
+  "Tc": 70
+ }
+}

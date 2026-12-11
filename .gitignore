@@ -1,3 +1,6 @@
 test/out/
 __pycache__/
 *.pyc
+docs/manual/img/jpg/
+docs/manual/pv-*.png
+docs/manual/sheet.png
