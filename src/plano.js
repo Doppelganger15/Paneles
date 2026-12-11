@@ -134,17 +134,15 @@ function layoutCompute(s,m,pl,pw,l){
   return Object.assign(best,{bearing:Math.round(fi.bearing*10)/10,fromEdge:fi.fromEdge,areaPlan:aPlan,areaReal:aPlan*k});
 }
 
-/* ---- qué lugares se usan cuando el equipo admite menos paneles de los que entran ----
-   Se toman filas completas desde el centro del campo (lejos de los bordes, donde el viento carga más)
-   y se ordenan en zigzag para que cada string quede junto. */
-function choosePos(lay,P){
-  const N=lay.px.length; P=Math.max(0,Math.min(N,P|0));
-  if(lay._pk&&lay._pk.P===P)return lay._pk.idx;
-  const rows=new Map(); (lay.row||lay.px.map(()=>0)).forEach((r,i)=>{if(!rows.has(r))rows.set(r,[]);rows.get(r).push(i);});
+/* ---- qué lugares se usan cuando se instalan menos paneles de los que entran ----
+   Dentro de un conjunto de lugares (un bloque): filas completas desde el centro, por grupos de filas entre pasillos,
+   y la fila incompleta en un tramo seguido; el resultado sale ordenado en zigzag. */
+function pickIn(lay,pool,P){
+  P=Math.max(0,Math.min(pool.length,P|0)); if(!P)return [];
+  const rows=new Map(); pool.forEach(i=>{const r=lay.row?lay.row[i]:0; if(!rows.has(r))rows.set(r,[]); rows.get(r).push(i);});
   const keys=[...rows.keys()].sort((a,b)=>a-b), take=new Map();
-  if(P>=N)keys.forEach(k=>take.set(k,rows.get(k)));
+  if(P>=pool.length)keys.forEach(k=>take.set(k,rows.get(k)));
   else{
-    // bloques de filas entre pasillos: se llenan enteros, empezando por el del centro
     const Na=lay.aisle||0, gOf=k=>Na>0?Math.floor(k/Na):0, groups=new Map();
     keys.forEach(k=>{const g=gOf(k); if(!groups.has(g))groups.set(g,[]); groups.get(g).push(k);});
     const gk=[...groups.keys()].sort((a,b)=>a-b), gmid=(gk[0]+gk[gk.length-1])/2;
@@ -152,27 +150,56 @@ function choosePos(lay,P){
     let left=P;
     for(const g of gorder){
       if(left<=0)break;
-      const ks=groups.get(g), kmid=(ks[0]+ks[ks.length-1])/2, order=ks.slice().sort((a,b)=>Math.abs(a-kmid)-Math.abs(b-kmid)||a-b);
+      const ks=groups.get(g), kmid=(ks[0]+ks[ks.length-1])/2;
+      const near=k=>{const t=[...take.keys()]; return t.length?Math.min(...t.map(x=>Math.abs(x-k))):Math.abs(k-kmid);};
+      const order=ks.slice().sort((a,b)=>near(a)-near(b)||Math.abs(a-kmid)-Math.abs(b-kmid)||a-b);
       for(const k of order){if(left<=0)break; const a=rows.get(k); if(a.length<=left){take.set(k,a);left-=a.length;} else {const st=Math.floor((a.length-left)/2); take.set(k,a.slice(st,st+left)); left=0;}}
     }
   }
-  // orden de conexión: bloque por bloque y, dentro de cada bloque, fila por fila en zigzag
-  const blk=lay.blk||lay.px.map(()=>0), nb=Math.max(0,...blk)+1, idx=[];
-  for(let bi=0;bi<nb;bi++){let flip=false; for(const k of keys){if(!take.has(k))continue; const a=take.get(k).filter(i=>blk[i]===bi); if(!a.length)continue; idx.push(...(flip?a.slice().reverse():a)); flip=!flip;}}
-  lay._pk={P,idx}; return idx;
+  const idx=[]; let flip=false;
+  for(const k of keys){if(!take.has(k))continue; const a=take.get(k); idx.push(...(flip?a.slice().reverse():a)); flip=!flip;}
+  return idx;
+}
+function blocksOf(lay){const blk=lay.blk||lay.px.map(()=>0), m=new Map(); blk.forEach((b,i)=>{if(!m.has(b))m.set(b,[]); m.get(b).push(i);}); return [...m.keys()].sort((a,b)=>a-b).map(b=>m.get(b));}
+/* sin strings: los P lugares, bloque por bloque */
+function choosePos(lay,P){
+  const key='p'+P; if(lay._pk&&lay._pk.key===key)return lay._pk.idx;
+  const bl=blocksOf(lay), N=lay.px.length; P=Math.max(0,Math.min(N,P|0));
+  let idx;
+  if(bl.length<2)idx=pickIn(lay,bl[0]||[],P);
+  else{const all=pickIn(lay,lay.px.map((_,i)=>i),P), blk=lay.blk; idx=[]; bl.forEach((_,b)=>idx.push(...all.filter(i=>blk[i]===b)));}
+  lay._pk={key,idx}; return idx;
 }
 /* colores por entrada MPPT; los strings de una misma entrada alternan dos tonos */
 const MP_COL=['#1f5fa8','#c2671b','#23875a','#8a3fb8','#b03a48','#12808c','#7d6b12','#4d5b66'];
 function mpCol(i,alt){const h=MP_COL[i%MP_COL.length]; if(!alt)return h; const n=parseInt(h.slice(1),16),mix=c=>Math.round(c+(255-c)*0.28); return `rgb(${mix(n>>16&255)},${mix(n>>8&255)},${mix(n&255)})`;}
-/* para cada superficie: lugares usados en orden y el color de cada panel */
+/* para cada superficie: lugares usados en orden y el color de cada panel.
+   Cada MPPT va entero a un bloque si entra; si no, sus strings se reparten enteros entre bloques. */
 function panelPaint(st){
   const out=new Map(); if(!st)return out;
   for(const r of st.sups){
     const s=S.sup.find(x=>x.id===r.id); if(!s||!s.poly||s.poly.length<3)continue;
     const lay=layoutPoly(s); if(!lay||lay.err||!lay.px)continue;
-    const idx=choosePos(lay,r.P), col=new Array(idx.length).fill(null);
-    if(r.n>0&&r.mppts.length){let t=0; for(const m of r.mppts)for(let j=0;j<m.strs;j++)for(let q=0;q<r.n&&t<idx.length;q++)col[t++]={c:mpCol(m.idx,j%2===1),mp:m};}
-    out.set(r.id,{idx,col,lay});
+    if(!(r.n>0&&r.mppts.length)){const idx=choosePos(lay,r.P); out.set(r.id,{idx,col:new Array(idx.length).fill(null),lay}); continue;}
+    const key=JSON.stringify([r.P,r.n,r.mppts.map(m=>[m.idx,m.strs])]);
+    if(lay._pp&&lay._pp.key===key){out.set(r.id,lay._pp.val);continue;}
+    const bl=blocksOf(lay), rem=bl.map(b=>b.length), asg=bl.map(()=>[]);
+    const units=r.mppts.map(m=>({m,size:m.strs*r.n})).sort((a,b)=>b.size-a.size||a.m.idx-b.m.idx);
+    const most=need=>{let bi=-1; rem.forEach((v,i)=>{if(v>=need&&(bi<0||v>rem[bi]))bi=i;}); return bi;};
+    for(const u of units){
+      const bi=most(u.size);
+      if(bi>=0){for(let j=0;j<u.m.strs;j++)asg[bi].push({m:u.m,j}); rem[bi]-=u.size; continue;}
+      for(let j=0;j<u.m.strs;j++){let b2=most(r.n); if(b2<0)b2=rem.indexOf(Math.max(...rem)); asg[b2].push({m:u.m,j}); rem[b2]-=r.n;}
+    }
+    let extra=Math.max(0,r.P-r.used); const idx=[], col=[];
+    bl.forEach((pool,bi)=>{
+      asg[bi].sort((a,b)=>a.m.idx-b.m.idx||a.j-b.j);
+      let cnt=asg[bi].length*r.n, add=0; if(extra>0){add=Math.min(extra,Math.max(0,pool.length-cnt)); extra-=add;}
+      const got=pickIn(lay,pool,cnt+add); let t=0;
+      for(const g of asg[bi])for(let q=0;q<r.n&&t<got.length;q++){idx.push(got[t]); col.push({c:mpCol(g.m.idx,g.j%2===1),mp:g.m}); t++;}
+      for(;t<got.length;t++){idx.push(got[t]); col.push(null);}
+    });
+    const val={idx,col,lay}; lay._pp={key,val}; out.set(r.id,val);
   }
   return out;
 }

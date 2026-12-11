@@ -6,7 +6,7 @@ Herramienta de Naval Motor para hacer un diseño fotovoltaico preliminar con equ
 
 1. **Proyecto:** cliente, dirección y coordenadas copiadas de Google Maps.
 2. **Panel y equipo:** ficha del panel, equipo BLUETTI, cantidad de equipos en paralelo y criterios de diseño. Cada equipo tiene sus límites de MPPT, tensión, corriente, potencia y paralelo tomados de su ficha, con la fuente a la vista.
-3. **Superficies:** cuántos paneles entran en cada techo o terreno y cuántos admite el equipo. Se puede medir sobre una captura de Google Earth o Google Maps, o sobre el plano del proyecto en imagen o PDF: se marca la escala y el norte, se dibuja la superficie y se marca el alero, o la cumbrera si el techo es a dos aguas (queda una superficie por agua, cada una con sus strings). Respeta retiros, separación entre paneles, pasillos de mantenimiento y bloques a lo largo de la fila. La cantidad es automática: lo que entra, hasta lo que el equipo puede conectar en strings completos, repartido entre las superficies que más generan. El dibujo muestra cada panel con el color de su MPPT. Sin imagen, también se pueden cargar las medidas a mano.
+3. **Superficies:** cuántos paneles entran en cada techo o terreno y cuántos admite el equipo. Se puede medir sobre una captura de Google Earth o Google Maps, o sobre el plano del proyecto en imagen o PDF: se marca la escala y el norte, se dibuja la superficie y se marca el alero, o la cumbrera si el techo es a dos aguas (queda una superficie por agua, cada una con sus strings). Respeta retiros, separación entre paneles, pasillos de mantenimiento y bloques a lo largo de la fila. En «Paneles a instalar» se elige lo que se va a instalar: el máximo que admite el equipo (automático, repartido entre las superficies que más generan) o una cantidad menor de una lista que solo trae las que arman strings completos; el dibujo, los strings y el informe siguen esa cantidad. El dibujo muestra cada panel con el color de su MPPT. Sin imagen, también se pueden cargar las medidas a mano.
 4. **Sombras:** obstáculos, trayectoria del sol y horas de sol tapadas por mes.
 5. **Generación:** datos de PVGIS 5.3 para 1 kWp, por superficie, y temperatura mínima del año típico.
 6. **Strings:** paneles por string y asignación de MPPT, con verificación de tensión, corriente y potencia.
@@ -27,7 +27,7 @@ El proyecto se guarda en un archivo `.json` y se puede volver a abrir. El botón
 
 ## Manual del instalador
 
-`docs/manual/Manual del Diseño FV Bluetti 1.1.pdf` explica cada paso para los instaladores, con la misma estética que el manual del cotizador. Para regenerarlo después de cambiar la herramienta:
+`docs/manual/Manual del Diseño FV Bluetti 1.2.pdf` explica cada paso para los instaladores, con la misma estética que el manual del cotizador. Para regenerarlo después de cambiar la herramienta:
 
 ```
 python3 docs/manual/capturas.py       # capturas de la herramienta con un proyecto de ejemplo
@@ -55,7 +55,7 @@ Cada cambio de la herramienta sale junto con su manual, con los dos números de 
 3. Subir los dos archivos a la carpeta «Diseño FV» del Drive de Naval Motor: `Diseño FV Bluetti X.Y.html` y `Manual del Diseño FV Bluetti X.Y.pdf`.
 4. Commit y push a este repositorio.
 
-Versiones publicadas: herramienta 1.6 y manual 1.1 (antes: herramienta 1.5, que en el código figuraba como 0.5, y manual 1.0). La próxima es herramienta 1.7 y manual 1.2.
+Versiones publicadas: herramienta 1.7 y manual 1.2 (antes 1.6 y 1.1; 1.5, que en el código figuraba como 0.5, y 1.0). La próxima es herramienta 1.8 y manual 1.3.
 
 ## Modificar
 
@@ -76,6 +76,7 @@ python3 test/t_mobile.py                         # vista en celular
 python3 test/t_equipos.py                        # armado de strings de cada equipo
 python3 test/t_dos_aguas.py ES60 2               # galpón a dos aguas: cumbrera, tope del equipo y reparto entre aguas
 python3 test/t_galpon.py                         # galpón de un agua: pasillos, bloques y paneles limitados al equipo
+python3 test/t_cantidad.py 60 51 85 ""          # paneles a instalar elegidos de la lista
 ```
 
 `test/fixtures/pvgis_pvcalc_real.json` y `pvgis_tmy_real_trimmed.json` son respuestas reales de PVGIS 5.3 (Centro Común de Investigación de la Comisión Europea), usadas para verificar el lector. La imagen satelital y el plano de prueba son sintéticos.

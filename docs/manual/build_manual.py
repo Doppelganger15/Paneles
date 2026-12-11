@@ -6,7 +6,7 @@ from PIL import Image
 M = Path(__file__).resolve().parent
 R = M.parent.parent
 IMG = M / 'img'
-VERSION_MANUAL = '1.1'
+VERSION_MANUAL = '1.2'
 VERSION_HERRAMIENTA = re.search(r"const VERSION='([^']+)'", (R / 'src/app.html').read_text(encoding='utf-8')).group(1)
 FONTS = (R / 'assets/fonts.css').read_text(encoding='utf-8')
 LOGO = (R / 'assets/bluetti_logo.b64').read_text().strip()
@@ -226,11 +226,11 @@ PAGES.append(page(7, 'Paso 3 · Dos aguas y paneles por equipo', 'Cada agua de u
     (4, 'Quedan dos superficies con la misma inclinación y orientaciones opuestas. Revisá la inclinación de cada una.'),
 ], cols=2)}
 {calc('Cuántos paneles se usan', [
-    'En <i>Paneles</i> vacío, la cantidad es <b>automática</b>: lo que entra en el dibujo, hasta lo que admite el equipo en entradas MPPT, corriente y potencia, y siempre en strings completos.',
+    'En <i>Paneles a instalar</i>, <b>Automático</b> es lo que entra en el dibujo, hasta lo que admite el equipo en entradas MPPT, corriente y potencia, y siempre en strings completos.',
     'Si el equipo no alcanza para todas las superficies, las entradas y la potencia van primero a las que más generan. Con PVGIS cargado usa la generación real; si no, una estimación por orientación e inclinación. Si dos generan parecido, manda el orden de la lista (<i>Subir</i>).',
-    'Se eligen las filas del centro del techo, lejos de los bordes, por bloques entre pasillos, y cada string se arma con paneles vecinos.',
+    'Se eligen las filas del centro del techo, lejos de los bordes. Cada MPPT va entero a un bloque si entra, y cada string se arma con paneles vecinos.',
     'Un string nunca mezcla dos aguas: cada superficie va a sus propias entradas MPPT.',
-    'Si escribís una cantidad a mano, se respeta; si el equipo no puede conectarla toda, es un <b>error</b> y aparecen <i>Usar N paneles</i> y <i>Cantidad automática</i>.',
+    'En <i>Paneles a instalar</i> elegís lo que de verdad se va a instalar: lo automático u otra cantidad de la lista. Si en un agua elegís menos, las entradas que quedan libres pasan a la otra; si elegís más, la otra se achica. Con <i>Escribir otra cantidad</i> se carga cualquier número; si el equipo no puede conectarlo todo, es un <b>error</b>.',
 ])}
 {co('<b>Un solo MPPT y dos aguas:</b> el HV6K tiene una sola entrada, así que con un techo a dos aguas usa solo la mejor. Para aprovechar las dos aguas hace falta un equipo con más entradas.', 'gray')}
 '''))
@@ -242,7 +242,7 @@ PAGES.append(page(8, 'Paso 3 · Qué calcula cada superficie', 'Cada faldón o s
     (13, '<b>Montaje.</b> <i>Techo inclinado</i>: paneles apoyados sobre el techo. <i>Plano, con estructura</i>: terrazas y suelo, en filas.'),
     (14, '<b>Inclinación.</b> La pendiente real del techo. En techo plano o suelo, la de la estructura; la herramienta sugiere una y ofrece <i>Usar</i>.'),
     (15, '<b>Orientación.</b> Hacia dónde miran los paneles, en grados de brújula: norte 0°, este 90°, sur 180°, oeste 270°. Con el alero o la cumbrera marcados se carga sola.'),
-    (16, '<b>Paneles.</b> Vacío es automático y muestra cuántos se usan. Escribí un número solo si querés una cantidad fija.'),
+    (16, '<b>Paneles a instalar.</b> <i>Automático</i> es lo máximo que el equipo conecta en esta superficie, después de las que más generan. Para otra cantidad, elegila de la lista: solo trae las que arman strings completos. El dibujo, los strings y el informe se actualizan solos.'),
     (17, '<b>Paneles por string.</b> Vacío es automático. Escribí un número solo si el instalador quiere un armado fijo.'),
     (18, '<b>Subir.</b> Las superficies de arriba se llenan primero cuando generan parecido.'),
     (19, '<b>Avisos de la superficie.</b> Por ejemplo, que mira al sur y genera menos, o que el equipo ya está completo.'),
@@ -368,7 +368,7 @@ chk = [
     'Coordenadas verificadas con <i>ver en Google Maps</i>.', 'Ficha real del panel cargada (sin el aviso de valores de ejemplo).',
     'Equipo, cantidad en paralelo y conexión elegidos.', 'Escala marcada y comprobada con una segunda medida conocida.',
     'Norte correcto: imagen enderezada o flecha del plano marcada.', 'Cada superficie dibujada, con el alero o la cumbrera marcados en techos inclinados.',
-    'Inclinación real de cada techo (o anotado que se confirma en obra).', 'Cantidad de paneles en automático, o la cargada a mano sin paneles sin conectar.',
+    'Inclinación real de cada techo (o anotado que se confirma en obra).', '<i>Paneles a instalar</i> con la cantidad que se va a instalar, sin paneles sin conectar.',
     'Obstáculos con la altura sobre los paneles, no desde el suelo.', 'PVGIS cargado en todas las superficies y ninguna <i>Desactualizada</i>.',
     'Temperatura mínima del lugar cargada, no la provisoria de −5 °C.', 'Strings sin errores; avisos revisados y explicables al cliente.',
     'Encabezado y pie del informe completos, nada entre corchetes.', f'Proyecto guardado en {code(".json")} y datos para el cotizador descargados.',
@@ -400,7 +400,7 @@ faq = [
     ['«… no coinciden con ninguna superficie»', 'El archivo es de otra inclinación u orientación', 'Arrastralo sobre la tarjeta de su superficie o descargalo de nuevo'],
     ['«Ojo: … es de otra ubicación»', 'El archivo se bajó con otras coordenadas', 'Descargalo de nuevo desde el botón de la superficie'],
     ['«Temperatura mínima provisoria de −5 °C»', 'Falta la temperatura del lugar', 'Descargá el año típico o cargala a mano; en la Patagonia o en altura puede ser mucho menor'],
-    ['«N paneles quedan sin conectar»', 'La cantidad cargada a mano no entra en el equipo', '<i>Usar N paneles</i>, <i>Cantidad automática</i> o un equipo más en paralelo'],
+    ['«N paneles quedan sin conectar»', 'La cantidad escrita a mano no entra en el equipo', 'Elegí una cantidad de la lista, <i>Volver al máximo</i> o un equipo más en paralelo'],
     ['«Queda sin paneles»', 'El equipo se completó con las superficies que más generan', 'Sumá un equipo en paralelo o subí esa superficie en la lista'],
     ['«Hacen falta N entradas MPPT»', 'Más superficies o strings que entradas', 'Sumá un equipo en paralelo o juntá superficies con la misma orientación'],
     ['«El proyecto es muy pesado para guardarlo como borrador»', 'La imagen ocupa más de lo que guarda el navegador', f'Usá <i>Guardar</i>: el {code(".json")} no tiene ese límite'],

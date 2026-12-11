@@ -89,14 +89,14 @@ async def main():
             (1,'#bPlano','l'),(2,'[data-cvmode="escala"]','b'),(3,'label:has(#norteIn)','b'),(4,'#cvSup','b'),(5,'[data-cvmode="dibujar"]','b'),(6,'[data-cvmode="borde"]','b'),(7,'.tools [data-cvmode="cumbrera"]','b'),
             (8,[rm[0],rm[1]-16,1,1],'c'),(9,[t0[0],t0[1],1,1],'c'),(10,[cvb['x']+14,cvb['y']+cvb['height']-60,1,1],'c'),(11,'#cvZoom','l'),(12,'#cvMsg','l')])
         await cap('p3_superficie','#supList > .card',[
-            (13,'[data-k="sup.1.montaje"]','l'),(14,'[data-k="sup.1.incl"]','l'),(15,'[data-k="sup.1.orient"]','l'),(16,'[data-k="sup.1.paneles"]','l'),(17,'[data-k="sup.1.nStr"]','l'),(18,'#supList > .card:nth-child(2) [data-supup]','l'),(19,'#supList > .card:nth-child(2) [data-supout] .msg','l'),(20,'#supList > .card:nth-child(2) [data-fitout]','l'),(21,'#supList > .card:nth-child(2) [data-cvsel]','l')],nth=1)
+            (13,'[data-k="sup.1.montaje"]','l'),(14,'[data-k="sup.1.incl"]','l'),(15,'[data-k="sup.1.orient"]','l'),(16,'#supList > .card:nth-child(2) [data-panfield]','l'),(17,'[data-k="sup.1.nStr"]','l'),(18,'#supList > .card:nth-child(2) [data-supup]','l'),(19,'#supList > .card:nth-child(2) [data-supout] .msg','l'),(20,'#supList > .card:nth-child(2) [data-fitout]','l'),(21,'#supList > .card:nth-child(2) [data-cvsel]','l')],nth=1)
         # dos aguas: acercar el galpón
         await pg.evaluate("(P)=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),c=FV.cv,k=Math.min(c.W/(x1-x0),c.H/(y1-y0))*0.9; c.k=k; c.x=c.W/2-(x0+x1)/2*k; c.y=c.H/2-(y0+y1)/2*k; FV.cvDraw();}",GALPON)
         await pg.locator('#cvWrap').scroll_into_view_if_needed(); await pg.wait_for_timeout(150)
         async def vp_pt(ip):
             return await pg.evaluate("(ip)=>{const r=FV.cv.el.getBoundingClientRect();return [r.left+FV.cv.x+ip[0]*FV.cv.k, r.top+FV.cv.y+ip[1]*FV.cv.k];}",ip)
         cvb=await pg.locator('#cv').bounding_box()
-        g=await pg.evaluate("(()=>{const s=FV.S.sup[1],l=FV.layoutPoly(s),pk=l._pk?l._pk.idx:[];const free=l.px.map((r,i)=>i).filter(i=>!pk.includes(i));const c=r=>[(r[0][0]+r[2][0])/2,(r[0][1]+r[2][1])/2];return {free:free.length?c(l.px[free[0]]):null,used:c(l.px[pk[0]])};})()")
+        g=await pg.evaluate("(()=>{const s=FV.S.sup[1],l=FV.layoutPoly(s),pk=l._pp?l._pp.val.idx:(l._pk?l._pk.idx:[]);const free=l.px.map((r,i)=>i).filter(i=>!pk.includes(i));const c=r=>[(r[0][0]+r[2][0])/2,(r[0][1]+r[2][1])/2];return {free:free.length?c(l.px[free[0]]):null,used:c(l.px[pk[0]])};})()")
         rq0=await vp_pt(RIDGE[0]); rq1=await vp_pt(RIDGE[1]); rq=[rq0[0]*0.82+rq1[0]*0.18,rq0[1]*0.82+rq1[1]*0.18]
         fr=await vp_pt(g['free']) if g['free'] else None
         items=[(1,[rq[0],rq[1],1,1],'c')]

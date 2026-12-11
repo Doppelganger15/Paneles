@@ -189,7 +189,7 @@ table.tb td.n{white-space:nowrap}
 <body>
 
 <div id="bar">
-  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v1.6</small></div>
+  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v1.7</small></div>
   <button class="sec" id="bNew" title="Empezar un proyecto vacío">Nuevo</button>
   <button class="sec" id="bOpen" title="Abrir un proyecto guardado (.json)">Abrir</button>
   <button id="bSave" title="Guardar el proyecto en un archivo .json">Guardar</button>
@@ -374,7 +374,7 @@ table.tb td.n{white-space:nowrap}
 const LOGO='data:image/png;base64,/*LOGO*/';
 const LOGO_NAVAL='data:image/png;base64,/*NAVAL*/';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const VERSION='1.6';
+const VERSION='1.7';
 
 /* ================== equipos ================== */
 const EQ={
@@ -666,10 +666,22 @@ function designStrings(o){
     sel[i]=null; dfs(i+1,R,B,V);
   })(0,slotsTotal-fixSlots,budget-fixW,0);
   if(bestSel)autos.forEach((it,i)=>{it.pick=bestSel[i];});
+  // para cada superficie: cantidades que se pueden conectar completas con lo que dejan libre las otras
+  // las automáticas se acomodan: solo restan las cantidades fijas de las otras superficies
+  const sumNeed=items.reduce((a,it)=>a+(it.pick&&!it.b.auto?it.pick.need:0),0), sumW=items.reduce((a,it)=>a+(it.pick&&!it.b.auto?it.pick.W:0),0);
+  for(const it of items){
+    const cap=it.b.fit&&!it.b.fit.err?it.b.fit.n:it.b.P; if(!cap)continue;
+    let cc=it.cands;
+    if(cap!==it.b.P){cc=[]; if(it.over>0){for(let k=Math.floor(cap/it.over);k>=1;k--)cc.push(evalK(k,it.over));}
+      else{const maxS=Math.min(600,e.mppt*pmx*spm); for(let k=1;k<=maxS;k++){const top=Math.min(w.nMax,Math.floor(cap/k)); if(top<w.nMin)break; for(let n=top;n>=w.nMin;n--)cc.push(evalK(k,n));}}}
+    const own=it.pick&&!it.b.auto, R0=slotsTotal-(sumNeed-(own?it.pick.need:0)), B0=budget-(sumW-(own?it.pick.W:0)), by=new Map();
+    for(const c of cc){if(!c.mOK||c.need>R0||c.W>B0+1e-6)continue; const o=by.get(c.used); if(!o||c.eff>o.eff||(c.eff===o.eff&&c.inFull&&!o.inFull))by.set(c.used,c);}
+    it.choices=[...by.values()].sort((a,b)=>b.used-a.used).map(c=>({n:c.used,s:c.s,per:c.n}));
+  }
   let mpptIdx=0;
   for(const it of items){
     const b=it.b, s=b.s, P=b.P, pick=it.pick;
-    const r={id:s.id,nombre:s.nombre||'Superficie',P,gen:0,fit:b.fit?b.fit.n:null,auto:b.auto,n:0,s:0,used:0,left:P,mppts:[],msgs:[]};
+    const r={id:s.id,nombre:s.nombre||'Superficie',P,gen:0,fit:b.fit?b.fit.n:null,auto:b.auto,n:0,s:0,used:0,left:P,mppts:[],msgs:[],choices:it.choices||[]};
     res.sups.push(r);
     if(P===0){
       if(!b.auto)r.msgs.push(['av','Sin paneles cargados.']);
@@ -979,7 +991,7 @@ function renderLists(){
       <label class="f">Montaje<select class="i" data-k="sup.${i}.montaje"><option value="inclinado"${s.montaje==='inclinado'?' selected':''}>Techo inclinado</option><option value="plano"${s.montaje==='plano'?' selected':''}>Plano, con estructura</option></select></label>
       <label class="f">Inclinación <span class="u">(°)</span><input class="i" data-k="sup.${i}.incl" data-num inputmode="decimal" value="${fmtIn(s.incl)}"></label>
       <label class="f">Orientación <span class="u">(° de brújula)</span><input class="i" data-k="sup.${i}.orient" data-num inputmode="decimal" value="${fmtIn(s.orient)}"></label>
-      <label class="f">Paneles<input class="i" data-k="sup.${i}.paneles" data-num inputmode="numeric" placeholder="Automático" value="${fmtIn(s.paneles)}"></label>
+      <label class="f">Paneles a instalar<span data-panfield="${s.id}" style="display:block;margin-top:3px"></span></label>
       <label class="f">Paneles por string<input class="i" data-k="sup.${i}.nStr" data-num inputmode="numeric" placeholder="Automático" value="${fmtIn(s.nStr)}"></label>
     </div>
     <div class="out" data-supout="${s.id}"></div>
@@ -1031,8 +1043,7 @@ function renderSup(st){
   for(const s of S.sup){
     const o=$(`[data-supout="${s.id}"]`); if(!o)continue;
     const r=st.sups.find(x=>x.id===s.id), kwp=r?r.gen*(num(S.panel.pmax)||0)/1000:supKwp(s);
-    const inp=$(`[data-k="sup.${S.sup.indexOf(s)}.paneles"]`);
-    if(inp){inp.placeholder=isAuto(s)?`Automático${r?': '+fmt(r.P):''}`:'Automático'; if(isAuto(s)&&document.activeElement!==inp)inp.value='';}
+    panField(s,r,st);
     let h=`${cardName(num(s.orient))} · ${fmt(kwp,2)} kWp`;
     if(s.montaje==='plano'&&sug!=null)h+=` · Inclinación sugerida para el máximo anual: <b>${sug}°</b> ${Number(num(s.incl))!==sug?`<button class="btn sm sec" data-tiltsug="${s.id}">Usar ${sug}°</button>`:''}`;
     if(s.montaje==='inclinado')h+=' · <span class="hint">Usá la pendiente real del techo.</span>';
@@ -1053,16 +1064,40 @@ function renderSup(st){
     if(drawn&&inc&&!f.fromEdge)t+=` <span class="pill av">Marcá el alero o la cumbrera para orientar los paneles</span>`;
     if(drawn&&f.fromEdge&&angDiff(f.bearing,num(s.orient)||0)>2)t+=` <button class="btn sm sec" data-useor="${s.id}" data-or="${deg360(f.bearing)}">Usar la orientación del dibujo: ${cardName(deg360(f.bearing))}</button>`;
     if(r&&!st.noFV&&st.w){
+      const eqN=st.cant>1?'los '+st.cant+' equipos':'el '+e.nombre, mx=r.choices.length?r.choices[0].n:0, kw=n=>fmt(n*(num(S.panel.pmax)||0)/1000,2);
       if(isAuto(s)){
-        if(r.P<f.n&&r.P>0)t+=`<br>Se usan <b>${fmt(r.P)}</b>: lo que admite${st.cant>1?'n':''} ${st.cant>1?'los '+st.cant+' equipos':'el '+e.nombre} con strings completos (${fmt(r.P*(num(S.panel.pmax)||0)/1000,2)} kWp).`;
-        if(r.P<f.n&&st.cant<pmx){if(!more)more=designStrings({cant:st.cant+1}); const r2=more.sups.find(x=>x.id===s.id); if(r2&&r2.P>r.P)t+=` Con ${st.cant+1} equipos en paralelo se usarían ${fmt(r2.P)}.`;}
-      } else {
-        const au=designStrings({auto:[s.id]}).sups.find(x=>x.id===s.id);
-        if(au&&au.P!==r.P)t+=` <button class="btn sm" data-usefit="${s.id}" data-n="${au.P}">Usar ${au.P} paneles</button>`;
-        t+=` <button class="btn sm sec" data-panauto="${s.id}">Cantidad automática</button>`;
+        if(r.P<f.n&&r.P>0&&mx>r.P)t+=`<br>Se instalan <b>${fmt(r.P)}</b> (${kw(r.P)} kWp): lo que le queda a esta superficie después de las que más generan. En <i>Paneles a instalar</i> podés elegir hasta ${fmt(mx)}; las otras superficies se achican.`;
+        else if(r.P<f.n&&r.P>0)t+=`<br>Se instalan <b>${fmt(r.P)}</b> (${kw(r.P)} kWp): el máximo que admite${st.cant>1?'n':''} ${eqN} con strings completos. Para instalar menos, elegí otra cantidad en <i>Paneles a instalar</i>.`;
+      } else if(r.left===0&&r.P>0){
+        t+=`<br>Se instalan <b>${fmt(r.P)}</b> (${kw(r.P)} kWp), la cantidad elegida${mx>r.P?`; el máximo con ${eqN} es ${fmt(mx)}`:''}.`;
       }
+      if(r.P<f.n&&st.cant<pmx&&(isAuto(s)||r.left>0)){if(!more)more=designStrings({cant:st.cant+1}); const r2=more.sups.find(x=>x.id===s.id); if(r2&&r2.P>r.P)t+=` Con ${st.cant+1} equipos en paralelo entrarían ${fmt(r2.P)}.`;}
+      if(!isAuto(s))t+=` <button class="btn sm sec" data-panauto="${s.id}">Volver al máximo</button>`;
     } else if(!isAuto(s)&&f.n!==(num(s.paneles)||0))t+=` <button class="btn sm" data-usefit="${s.id}" data-n="${f.n}">Usar ${f.n} paneles</button>`;
     fo.innerHTML=t;
+  }
+}
+/* «Paneles a instalar»: lista con las cantidades que el equipo puede conectar completas, o campo para escribir */
+const panTyping=new Set();
+function panField(s,r,st){
+  const box=$(`[data-panfield="${s.id}"]`); if(!box)return;
+  const i=S.sup.indexOf(s), ch=r&&!st.noFV&&st.w?r.choices:[], list=ch.length&&!panTyping.has(s.id);
+  if(list){
+    let sel=box.querySelector('select');
+    if(!sel){box.innerHTML=`<select class="i" data-pan="${s.id}"></select>`; sel=box.querySelector('select');}
+    const cur=isAuto(s)?'':String(Math.floor(num(s.paneles)||0)), au=isAuto(s)?r:designStrings({auto:[s.id]}).sups.find(x=>x.id===s.id);
+    let o=`<option value="">Automático: ${au?`${fmt(au.P)}${au.s?` · ${au.s} × ${au.n}`:''}`:'máximo'}</option>`;
+    o+=ch.filter(c=>!(isAuto(s)&&au&&c.n===au.P)).map(c=>`<option value="${c.n}">${fmt(c.n)} · ${c.s} × ${c.per}</option>`).join('');
+    if(cur&&!ch.some(c=>String(c.n)===cur))o+=`<option value="${cur}">${fmt(Number(cur))} · no se conectan todos</option>`;
+    o+=`<option value="otra">Escribir otra cantidad…</option>`;
+    if(sel.innerHTML!==o)sel.innerHTML=o;
+    sel.value=cur;
+  } else {
+    let inp=box.querySelector('input');
+    if(!inp){box.innerHTML=`<span class="row" style="flex-wrap:nowrap;gap:6px"><input class="i" data-k="sup.${i}.paneles" data-num inputmode="numeric" placeholder="Automático">${ch.length?`<button class="btn sec sm" data-panlist="${s.id}" title="Elegir de la lista">Lista</button>`:''}</span>`; inp=box.querySelector('input');}
+    inp.dataset.k=`sup.${i}.paneles`;
+    inp.placeholder=isAuto(s)&&r?`Automático: ${fmt(r.P)}`:'Automático';
+    if(document.activeElement!==inp)inp.value=isAuto(s)?'':fmtIn(s.paneles);
   }
 }
 function renderSupCanvas(){ if(cur==='superficies'){cvResize(); cvUI();} }
@@ -1210,14 +1245,20 @@ function cotData(){
 
 /* ================== eventos ================== */
 document.addEventListener('input',onInput);
-document.addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.target.type==='checkbox')onInput(e);});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.pan){const s=S.sup.find(x=>x.id===t.dataset.pan); if(!s)return;
+    if(t.value==='otra'){panTyping.add(s.id); renderAll(); const inp=$(`[data-panfield="${s.id}"] input`); if(inp){inp.focus(); inp.select();} return;}
+    s.paneles=t.value===''?'':Number(t.value); commit(false); return;}
+  if(t.tagName==='SELECT'||t.type==='checkbox')onInput(e);});
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,[data-go]'); if(!t)return;
   if(t.dataset.go){go(t.dataset.go);return;}
   if(t.dataset.supdel){S.sup=S.sup.filter(s=>s.id!==t.dataset.supdel);commit(true);return;}
   if(t.dataset.obsdel){S.obs=S.obs.filter(o=>o.id!==t.dataset.obsdel);commit(true);return;}
   if(t.dataset.usefit){const s=S.sup.find(x=>x.id===t.dataset.usefit);s.paneles=Number(t.dataset.n);commit(true);return;}
-  if(t.dataset.panauto){const s=S.sup.find(x=>x.id===t.dataset.panauto);s.paneles='';commit(true);return;}
+  if(t.dataset.panauto){const s=S.sup.find(x=>x.id===t.dataset.panauto);s.paneles='';panTyping.delete(s.id);commit(true);return;}
+  if(t.dataset.panlist){panTyping.delete(t.dataset.panlist);renderAll();return;}
   if(t.dataset.supup){const i=S.sup.findIndex(x=>x.id===t.dataset.supup); if(i>0){const [x]=S.sup.splice(i,1); S.sup.splice(i-1,0,x);} commit(true);return;}
   if(t.dataset.useor){const s=S.sup.find(x=>x.id===t.dataset.useor);s.orient=Number(t.dataset.or);commit(true);return;}
   if(t.dataset.cvsel){cv.sel=t.dataset.cvsel; $('#cvSup').value=cv.sel; const s=selSup(); $('#planoCard').scrollIntoView({behavior:'smooth',block:'start'}); if(imgReady()&&!(s.poly&&s.poly.length>=3))cvSetMode('dibujar'); else cvUI(); return;}
