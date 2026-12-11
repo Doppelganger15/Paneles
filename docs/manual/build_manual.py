@@ -6,7 +6,7 @@ from PIL import Image
 M = Path(__file__).resolve().parent
 R = M.parent.parent
 IMG = M / 'img'
-VERSION_MANUAL = '1.2'
+VERSION_MANUAL = '1.3'
 VERSION_HERRAMIENTA = re.search(r"const VERSION='([^']+)'", (R / 'src/app.html').read_text(encoding='utf-8')).group(1)
 FONTS = (R / 'assets/fonts.css').read_text(encoding='utf-8')
 LOGO = (R / 'assets/bluetti_logo.b64').read_text().strip()
@@ -304,8 +304,9 @@ PAGES.append(page(10, 'Paso 5 · Generación con PVGIS', 'PVGIS es la base de da
     'Arrastralo desde la barra de descargas del navegador a la tarjeta de su superficie, o usá <i>Cargar archivo</i>.',
     'Hacé lo mismo con <i>Descargar año típico de PVGIS</i> para la temperatura.',
     'Con el servicio automático, <i>Calcular todo con PVGIS</i> trae las superficies y la temperatura de una vez.',
+    'Los enlaces y el servicio automático piden el modelo <b>silicio cristalino 2025</b> de PVGIS, calibrado con paneles actuales. Si bajás el archivo a mano desde la web, elegí esa tecnología.',
 ])}
-{co('<b>Desactualizada:</b> si después de cargar el archivo cambiás la inclinación, la orientación, las pérdidas o los obstáculos, el dato ya no corresponde. Volvé a descargarlo. Los datos se piden para 1 kWp, así que cambiar la cantidad de paneles no los desactualiza.')}
+{co('<b>Desactualizada:</b> si después de cargar el archivo cambiás la inclinación, la orientación, las pérdidas o los obstáculos, el dato ya no corresponde; tampoco si se bajó con el modelo anterior, antes de la versión 1.8. Volvé a descargarlo. Los datos se piden para 1 kWp, así que cambiar la cantidad de paneles no los desactualiza.')}
 '''))
 
 # ---------------------------------------------------------------- página 10
@@ -396,7 +397,7 @@ faq = [
     ['«Marcá la escala de la imagen para poder medir»', 'Falta la escala', '<i>1 · Escala</i> y una distancia conocida'],
     ['«El dibujo se cruza a sí mismo»', 'Dos lados del dibujo se cruzan', 'Arrastrá los vértices o <i>Borrar dibujo</i> y dibujá de nuevo'],
     ['«Marcá el alero o la cumbrera…»', 'Techo inclinado sin alero ni cumbrera', '<i>3 · Alero o borde</i> en techo de un agua; <i>Cumbrera</i> si es a dos aguas'],
-    ['La superficie dice <i>Desactualizada</i>', 'Cambiaste inclinación, orientación, pérdidas u obstáculos después de cargar PVGIS', 'Descargá de nuevo y cargá el archivo nuevo'],
+    ['La superficie dice <i>Desactualizada</i>', 'Cambiaste inclinación, orientación, pérdidas u obstáculos después de cargar PVGIS, o el dato es del modelo anterior', 'Descargá de nuevo y cargá el archivo nuevo'],
     ['«… no coinciden con ninguna superficie»', 'El archivo es de otra inclinación u orientación', 'Arrastralo sobre la tarjeta de su superficie o descargalo de nuevo'],
     ['«Ojo: … es de otra ubicación»', 'El archivo se bajó con otras coordenadas', 'Descargalo de nuevo desde el botón de la superficie'],
     ['«Temperatura mínima provisoria de −5 °C»', 'Falta la temperatura del lugar', 'Descargá el año típico o cargala a mano; en la Patagonia o en altura puede ser mucho menor'],

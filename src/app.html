@@ -189,7 +189,7 @@ table.tb td.n{white-space:nowrap}
 <body>
 
 <div id="bar">
-  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v1.7</small></div>
+  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v1.8</small></div>
   <button class="sec" id="bNew" title="Empezar un proyecto vacío">Nuevo</button>
   <button class="sec" id="bOpen" title="Abrir un proyecto guardado (.json)">Abrir</button>
   <button id="bSave" title="Guardar el proyecto en un archivo .json">Guardar</button>
@@ -335,7 +335,7 @@ table.tb td.n{white-space:nowrap}
   <div class="card soft" id="pvWeb">
     <div class="head"><div class="ttl">PVGIS en la web</div><span id="pvMode"></span></div>
     <div class="row"><a class="btn sec" href="https://re.jrc.ec.europa.eu/pvg_tools/es/" target="_blank" rel="noopener">Abrir PVGIS</a><button class="btn" id="bPvAll" style="display:none">Calcular todo con PVGIS</button></div>
-    <p class="hint" style="margin:8px 0 0">Para revisar los datos o bajarlos a mano: en «Sistema FV conectado a red», cargá la ubicación, 1 kWp y las pérdidas de los criterios. En PVGIS el azimut 0 es el sur, 180 el norte, −90 el este y 90 el oeste. Bajá el resultado en JSON y arrastralo acá.</p>
+    <p class="hint" style="margin:8px 0 0">Para revisar los datos o bajarlos a mano: en «Sistema FV conectado a red», cargá la ubicación, la tecnología silicio cristalino 2025, 1 kWp y las pérdidas de los criterios. En PVGIS el azimut 0 es el sur, 180 el norte, −90 el este y 90 el oeste. Bajá el resultado en JSON y arrastralo acá.</p>
   </div>
   <div class="drop" id="dropAll">Arrastrá acá uno o varios archivos de PVGIS, también directo desde la barra de descargas del navegador, o <button class="btn sm" id="bPvFiles">elegí los archivos</button><input type="file" id="fPv" accept=".json,application/json" multiple hidden></div>
   <div class="card" style="margin-top:14px">
@@ -374,7 +374,7 @@ table.tb td.n{white-space:nowrap}
 const LOGO='data:image/png;base64,/*LOGO*/';
 const LOGO_NAVAL='data:image/png;base64,/*NAVAL*/';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const VERSION='1.7';
+const VERSION='1.8';
 
 /* ================== equipos ================== */
 const EQ={
@@ -414,6 +414,7 @@ const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto'
 const DOY15=[15,46,74,105,135,166,196,227,258,288,319,349];
 const DIAS_MES=[31,28,31,30,31,30,31,31,30,31,30,31];
 const PVGIS='https://re.jrc.ec.europa.eu/api/v5_3/';
+const PV_TEC='crystSi2025'; // modelo de silicio cristalino 2025 de PVGIS: coeficientes de paneles actuales, incluidos PERC
 const MARCA_DEF={dist:'Distribuidor oficial',logo:null,empresa:'Naval Motor S.A. · navalmotor.com/bluetti',asesor:'[Asesor comercial] · [Teléfono] · [Email]'};
 function marcaGuardada(){try{const m=JSON.parse(localStorage.getItem('bluetti-fv-marca')||'null');return m&&typeof m==='object'?Object.assign({},MARCA_DEF,m):Object.assign({},MARCA_DEF);}catch(_){return Object.assign({},MARCA_DEF);}}
 let PX=null;
@@ -750,10 +751,11 @@ function designStrings(o){
 }
 
 /* ================== PVGIS ================== */
+function pvModViejo(pv){return !!pv&&pv.archivo!=='carga manual'&&pv.mod!==PV_TEC;}
 function supSig(s){return [fmt(num(s.incl),1),aspectOf(s.orient),fmt(num(S.crit.perdidas),1),hzString()].join('|');}
 function pvParams(s,opt){
   const l=loc(); if(!l)return null;
-  const q={lat:l.lat.toFixed(5),lon:l.lon.toFixed(5),peakpower:'1',loss:String(num(S.crit.perdidas)??14)};
+  const q={lat:l.lat.toFixed(5),lon:l.lon.toFixed(5),peakpower:'1',loss:String(num(S.crit.perdidas)??14),pvtechchoice:PV_TEC};
   if(opt)q.optimalangles='1'; else {q.angle=String(num(s.incl)||0);q.aspect=String(aspectOf(s.orient));}
   q.usehorizon='1'; if(usaHz())q.userhorizon=hzString();
   return q;
@@ -793,7 +795,8 @@ function parsePV(js){
     const loss=ins.pv_module&&ins.pv_module.system_loss!=null?Number(ins.pv_module.system_loss):null;
     const lc=ins.location||{};
     const db=ins.meteo_data&&ins.meteo_data.radiation_db||'';
-    return {tipo:'pv',esp:ms2.map(v=>v/(kwp||1)),slope,azi,opt,loss,lat:lc.latitude,lon:lc.longitude,db};
+    const tec=ins.pv_module&&ins.pv_module.technology!=null?String(ins.pv_module.technology):'';
+    return {tipo:'pv',esp:ms2.map(v=>v/(kwp||1)),slope,azi,opt,loss,lat:lc.latitude,lon:lc.longitude,db,tec};
   }
   const tmy=findDeep(js,x=>Array.isArray(x)&&x.length>0&&x[0]&&typeof x[0]==='object'&&'T2m' in x[0]);
   if(tmy){let mn=Infinity;for(const r of tmy){const v=Number(r.T2m);if(isFinite(v)&&v<mn)mn=v;} const lo=findDeep(js,x=>x&&!Array.isArray(x)&&x.location&&typeof x.location==='object'&&'latitude' in x.location); const lc=(lo&&lo.location)||{}; if(!isFinite(mn))return null; return {tipo:'tmy',tmin:mn,lat:lc.latitude,lon:lc.longitude,elev:lc.elevation};}
@@ -831,7 +834,7 @@ function ingest(js,fname,supId){
         if(r.opt){s.incl=Math.round(r.slope);s.orient=Math.round(orientFromAspect(r.azi));}
         else if(r.slope!=null&&!matches(s)) toast(`"${f.name}" tiene ${fmt(r.slope)}° y orientación ${cardName(orientFromAspect(r.azi))}: no coincide con "${s.nombre}". Lo cargo igual.`);
         if(r.loss!=null&&Math.abs(r.loss-(num(S.crit.perdidas)||0))>0.05)toast(`El archivo usa ${fmt(r.loss,1)} % de pérdidas y los criterios dicen ${fmt(num(S.crit.perdidas),1)} %.`);
-        s.pv={esp:r.esp,anual,archivo:f.name,fecha:hoy(),sig:supSig(s),db:r.db,slope:r.slope,azi:r.azi};
+        s.pv={esp:r.esp,anual,archivo:f.name,fecha:hoy(),sig:supSig(s),db:r.db,slope:r.slope,azi:r.azi,mod:PV_TEC,tec:r.tec};
       }
       toast(`Cargado: ${fmt(anual)} kWh por kWp al año${targets.length>1?` en ${targets.length} superficies`:''}.`);
       commit(true);
@@ -848,7 +851,7 @@ function genCalc(st){
     const used=rr?rr.gen:Math.max(0,Math.floor(num(s.paneles)||0));
     const kwp=supKwp(s,used);
     const pv=s.pv; let m=null, est='falta';
-    if(pv&&pv.esp&&pv.esp.length===12){m=pv.esp.map(v=>v*kwp); est=pv.sig===supSig(s)?'ok':'vieja'; if(est==='vieja')stale++; have++;}
+    if(pv&&pv.esp&&pv.esp.length===12){m=pv.esp.map(v=>v*kwp); est=pv.sig===supSig(s)&&!pvModViejo(pv)?'ok':'vieja'; if(est==='vieja')stale++; have++;}
     else if(kwp>0)missing++;
     if(m)m.forEach((v,i)=>months[i]+=v);
     per.push({s,kwp,used,m,anual:m?m.reduce((a,b)=>a+b,0):null,est});
@@ -1135,7 +1138,7 @@ function renderGen(st,gen){
     let h=`${fmt(num(s.incl))}° de inclinación · ${cardName(num(s.orient))} · ${fmt(p.kwp,2)} kWp${usaHz()?' · con obstáculos':''}`;
     if(!l)h+='<br><span class="hint">Cargá las coordenadas para armar el enlace.</span>';
     if(s.pv&&s.pv.esp){h+=`<br>${fmt(s.pv.esp.reduce((x,y)=>x+y,0))} kWh por kWp al año → <b>${fmt(p.anual)} kWh al año</b> · ${esc(s.pv.archivo)}${s.pv.db?' · '+esc(s.pv.db):''}`;
-      if(p.est==='vieja')h+=`<div class="msg av">Cambió la inclinación, la orientación, las pérdidas o los obstáculos desde que se descargó. Volvé a abrir PVGIS y cargá el archivo nuevo.</div>`;}
+      if(p.est==='vieja')h+=s.pv.sig===supSig(s)?`<div class="msg av">Se calculó con el modelo anterior de silicio cristalino. Volvé a descargarlo: el modelo 2025 de PVGIS da entre un 2 y un 3 % más.</div>`:`<div class="msg av">Cambió la inclinación, la orientación, las pérdidas o los obstáculos desde que se descargó. Volvé a abrir PVGIS y cargá el archivo nuevo.</div>`;}
     out.innerHTML=h;
   }
   $('#genOut').innerHTML=gen.have?svgBars(gen.months,{title:`${fmt(gen.anual)} kWh al año · ${fmt(gen.esp)} kWh por kWp`,u:'kWh',labels:true,h:260})+(gen.missing?`<div class="msg av">Faltan datos de PVGIS en ${gen.missing} superficie${gen.missing>1?'s':''}: el total está incompleto.</div>`:''):'<p class="hint">Todavía no se cargó ningún archivo de PVGIS.</p>';
@@ -1187,7 +1190,7 @@ function renderReport(st,gen,op){
       <table class="tb"><tr><th>Superficie</th><th>Montaje</th><th class="n">Inclinación</th><th>Orientación</th><th class="n">Paneles</th><th class="n">kWp</th><th class="n">kWh por año</th></tr>${supRows}</table>
       <h4 class="st">Generación mensual estimada</h4>
       ${gen.have?svgBars(gen.months,{u:'kWh',labels:true,h:site?op.chartH:230,key:'kWh por mes'}):'<p class="note">Falta cargar los datos de PVGIS.</p>'}
-      <p class="note" style="margin:0">Fuente: PVGIS 5.3, Centro Común de Investigación de la Comisión Europea${gen.per.find(p=>p.s.pv&&p.s.pv.db)?', base '+esc(gen.per.find(p=>p.s.pv&&p.s.pv.db).s.pv.db):''}. Incluye ${fmt(num(S.crit.perdidas),1)} % de pérdidas del sistema${usaHz()?' y las sombras de los obstáculos cargados':''}.</p>
+      <p class="note" style="margin:0">Fuente: PVGIS 5.3, Centro Común de Investigación de la Comisión Europea${gen.per.find(p=>p.s.pv&&p.s.pv.db)?', base '+esc(gen.per.find(p=>p.s.pv&&p.s.pv.db).s.pv.db):''}. ${gen.per.every(p=>!p.s.pv||!pvModViejo(p.s.pv))?'Modelo de silicio cristalino 2025. ':''}Incluye ${fmt(num(S.crit.perdidas),1)} % de pérdidas del sistema${usaHz()?' y las sombras de los obstáculos cargados':''}.</p>
     </div>${foot(1)}</section>`;
   const rank={er:0,av:1,in:2,ok:3}, allMsgs=st.msgs.concat(...st.sups.map(r=>r.msgs.map(m=>[m[0],`${r.nombre}: ${m[1]}`]))).map((m,i)=>[m,i]).sort((a,b)=>(rank[a[0][0]]-rank[b[0][0]])||a[1]-b[1]).map(x=>x[0]);
   const grp=[]; for(const m of st.mppts){const g=grp[grp.length-1]; if(g&&g.supId===m.supId&&g.unit===m.unit&&g.strs===m.strs&&g.n===m.n)g.inps.push(m.inp); else grp.push(Object.assign({},m,{inps:[m.inp]}));}
@@ -1237,7 +1240,7 @@ function cotData(){
     equipo:{modelo:S.equipo.modelo,cantidad:st.cant,conexion:S.equipo.modo==='isla'?'aislado':'con red'},
     panel:{marca:S.panel.marca,modelo:S.panel.modelo,potencia_W:num(S.panel.pmax),cantidad:panT(st),conectados:st.noFV?panT(st):st.used},
     potencia_kWp:Math.round(gen.kwpT*1000)/1000,
-    generacion:{anual_kWh:gen.have?Math.round(gen.anual):null,especifica_kWh_kWp:gen.esp?Math.round(gen.esp):null,mensual_kWh:gen.have?gen.months.map(v=>Math.round(v)):null,completa:gen.have>0&&!gen.missing&&!gen.stale,fuente:'PVGIS 5.3',perdidas_pct:num(S.crit.perdidas)},
+    generacion:{anual_kWh:gen.have?Math.round(gen.anual):null,especifica_kWh_kWp:gen.esp?Math.round(gen.esp):null,mensual_kWh:gen.have?gen.months.map(v=>Math.round(v)):null,completa:gen.have>0&&!gen.missing&&!gen.stale,fuente:'PVGIS 5.3',modelo:PV_TEC,perdidas_pct:num(S.crit.perdidas)},
     superficies:gen.per.map(p=>({nombre:p.s.nombre,medicion:p.s.poly&&p.s.poly.length>=3?(S.plano.tipo==='plano'?'plano':'imagen'):'manual',area_m2:(()=>{const lay=p.s.poly&&p.s.poly.length>=3?layoutPoly(p.s):null;return lay&&!lay.err?Math.round(lay.areaReal*10)/10:null;})(),montaje:p.s.montaje,inclinacion:num(p.s.incl),orientacion:num(p.s.orient),paneles:p.used,kWp:Math.round(p.kwp*1000)/1000,anual_kWh:p.anual!=null?Math.round(p.anual):null,mensual_kWh:p.m?p.m.map(v=>Math.round(v)):null})),
     strings:st.mppts.map(m=>({equipo:m.unit,mppt:m.inp,superficie:m.sup,strings:m.strs,paneles_por_string:m.n,potencia_W:m.w})),
     verificacion:{estado:st.level,tmin_diseno_C:td.t,tmin_fuente:td.src,tcelda_C:num(S.crit.tcelda)}};

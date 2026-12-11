@@ -1,6 +1,6 @@
 {
  "tipo": "bluetti-fv-proyecto",
- "version": "1.7",
+ "version": "1.8",
  "proyecto": {
   "nombre": "Galpón de ejemplo",
   "cliente": "Cliente de ejemplo S.A.",
@@ -70,7 +70,7 @@
  },
  "sup": [
   {
-   "id": "28i1d9",
+   "id": "1hnprv",
    "nombre": "Galpón · agua norte",
    "montaje": "inclinado",
    "incl": 20,
@@ -132,11 +132,12 @@
     "archivo": "PVcalc_ejemplo.json",
     "fecha": "2026-12-11",
     "sig": "20,0|-165|14,0|24.4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,24.4,25.8,26.5,26.6,26.5,25.8",
-    "db": ""
+    "db": "",
+    "mod": "crystSi2025"
    }
   },
   {
-   "id": "gmtiod",
+   "id": "svar2u",
    "nombre": "Galpón · agua sur",
    "montaje": "inclinado",
    "incl": 20,
@@ -198,11 +199,12 @@
     "archivo": "PVcalc_ejemplo.json",
     "fecha": "2026-12-11",
     "sig": "20,0|15|14,0|24.4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,24.4,25.8,26.5,26.6,26.5,25.8",
-    "db": ""
+    "db": "",
+    "mod": "crystSi2025"
    }
   },
   {
-   "id": "vvucvq",
+   "id": "7kmb3t",
    "nombre": "Terraza",
    "montaje": "plano",
    "incl": 15,
@@ -260,13 +262,14 @@
     "archivo": "PVcalc_ejemplo.json",
     "fecha": "2026-12-11",
     "sig": "15,0|180|14,0|24.4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,24.4,25.8,26.5,26.6,26.5,25.8",
-    "db": ""
+    "db": "",
+    "mod": "crystSi2025"
    }
   }
  ],
  "obs": [
   {
-   "id": "df6hm7",
+   "id": "vou3p5",
    "nombre": "Edificio vecino",
    "dir": 330,
    "altura": 9,

@@ -117,7 +117,7 @@ async def main():
         await pg.fill('[data-k="temp.manual"]','-2'); await pg.wait_for_timeout(100)
         for i,v in enumerate([GEN_TECHO,GEN_SUR,GEN_TERR]):
             await pg.locator('[data-pvman]').nth(i).click(); await pg.locator('[data-mantext]').nth(i).fill(' '.join(map(str,v))); await pg.locator('[data-mansave]').nth(i).click(); await pg.wait_for_timeout(150)
-        await pg.evaluate("FV.S.sup.forEach(s=>{if(s.pv)s.pv.archivo='PVcalc_ejemplo.json'})"); await pg.click('[data-go="generacion"]'); await pg.wait_for_timeout(200)
+        await pg.evaluate("FV.S.sup.forEach(s=>{if(s.pv){s.pv.archivo='PVcalc_ejemplo.json';s.pv.mod='crystSi2025';}})"); await pg.click('[data-go="generacion"]'); await pg.wait_for_timeout(200)
         await pg.locator('[data-pvurl]').first.click(); await pg.wait_for_timeout(150)
         await cap('p5_web','#pvWeb',[(1,'#pvWeb a.btn','l'),(2,'#pvMode','l')])
         await cap('p5_drop','#dropAll',[(3,'#bPvFiles','l')])

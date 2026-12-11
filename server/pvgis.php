@@ -29,11 +29,11 @@ function out(int $code, array $data): void {
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') out(405, ['error' => 'Solo se aceptan consultas GET.']);
-if (isset($_GET['ping'])) out(200, ['ok' => true, 'servicio' => 'pvgis', 'version' => '1']);
+if (isset($_GET['ping'])) out(200, ['ok' => true, 'servicio' => 'pvgis', 'version' => '2']);
 
 $upstream = getenv('PVGIS_UPSTREAM') ?: 'https://re.jrc.ec.europa.eu/api/v5_3/';
 $allowed = [
-    'PVcalc' => ['lat', 'lon', 'peakpower', 'loss', 'angle', 'aspect', 'optimalangles', 'usehorizon', 'userhorizon'],
+    'PVcalc' => ['lat', 'lon', 'peakpower', 'loss', 'angle', 'aspect', 'optimalangles', 'usehorizon', 'userhorizon', 'pvtechchoice'],
     'tmy'    => ['lat', 'lon', 'usehorizon', 'userhorizon'],
 ];
 $tool = (string)($_GET['tool'] ?? '');
@@ -43,7 +43,9 @@ $q = [];
 foreach ($allowed[$tool] as $k) {
     if (!isset($_GET[$k]) || $_GET[$k] === '') continue;
     $v = (string)$_GET[$k];
-    if ($k === 'userhorizon') {
+    if ($k === 'pvtechchoice') {
+        if (!in_array($v, ['crystSi', 'crystSi2025'], true)) out(400, ['error' => 'Tecnología no válida.']);
+    } elseif ($k === 'userhorizon') {
         if (!preg_match('/^\d{1,2}(\.\d{1,2})?(,\d{1,2}(\.\d{1,2})?){1,359}$/', $v)) out(400, ['error' => 'Horizonte no válido.']);
     } elseif (!preg_match('/^-?\d{1,4}(\.\d{1,6})?$/', $v)) {
         out(400, ['error' => "Valor no válido en «{$k}»."]);
@@ -55,6 +57,7 @@ if (abs((float)$q['lat']) > 90 || abs((float)$q['lon']) > 180) out(400, ['error'
 if ($tool === 'PVcalc') {
     $q['peakpower'] = $q['peakpower'] ?? '1';
     $q['loss'] = $q['loss'] ?? '14';
+    $q['pvtechchoice'] = $q['pvtechchoice'] ?? 'crystSi2025';
 }
 $q['outputformat'] = 'json';
 ksort($q);

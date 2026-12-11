@@ -27,7 +27,7 @@ El proyecto se guarda en un archivo `.json` y se puede volver a abrir. El botón
 
 ## Manual del instalador
 
-`docs/manual/Manual del Diseño FV Bluetti 1.2.pdf` explica cada paso para los instaladores, con la misma estética que el manual del cotizador. Para regenerarlo después de cambiar la herramienta:
+`docs/manual/Manual del Diseño FV Bluetti 1.3.pdf` explica cada paso para los instaladores, con la misma estética que el manual del cotizador. Para regenerarlo después de cambiar la herramienta:
 
 ```
 python3 docs/manual/capturas.py       # capturas de la herramienta con un proyecto de ejemplo
@@ -55,7 +55,28 @@ Cada cambio de la herramienta sale junto con su manual, con los dos números de 
 3. Subir los dos archivos a la carpeta «Diseño FV» del Drive de Naval Motor: `Diseño FV Bluetti X.Y.html` y `Manual del Diseño FV Bluetti X.Y.pdf`.
 4. Commit y push a este repositorio.
 
-Versiones publicadas: herramienta 1.7 y manual 1.2 (antes 1.6 y 1.1; 1.5, que en el código figuraba como 0.5, y 1.0). La próxima es herramienta 1.8 y manual 1.3.
+Versiones publicadas: herramienta 1.8 y manual 1.3 (antes 1.7 y 1.2; 1.6 y 1.1; 1.5, que en el código figuraba como 0.5, y 1.0). La próxima es herramienta 1.9 y manual 1.4.
+
+## Pendientes
+
+Críticas de instalador para revisar (11/12/2026), en el orden sugerido:
+
+1. Obstáculos dentro del techo (tanques, equipos de aire, claraboyas): zonas de exclusión en el dibujo.
+2. Paneles bifaciales: la corriente sube un 5 a 10 % y no se tiene en cuenta en Imp e Isc.
+3. Armado rígido: un solo largo de string por superficie; no mezcla largos entre MPPT ni pone en paralelo strings iguales de dos aguas.
+4. Protecciones: fusibles por string, seccionador DC, descargadores y puesta a tierra, para la lista de materiales del cotizador.
+5. Cables: sección y caída de tensión en DC y CA.
+6. Peso sobre el techo (kg/m²).
+7. Viento y zonas de borde (CIRSOC 102).
+8. Techos planos: mesas de 2 en vertical o 4 en horizontal, y este-oeste.
+9. Recorte del inversor no descontado de la generación.
+10. Pendiente baja (suciedad) y conversión de pendiente en %.
+11. Catálogo de paneles precargado y compartido.
+12. Plano para obra: numeración de strings, recorrido de cables y unifilar.
+13. Sombras por fila, no un solo horizonte para todo el proyecto.
+14. BLUETTI: falta el cortocircuito máximo del ES60.
+15. PVGIS en techos inclinados: promediar montaje «libre» e «integrado en el edificio», como indica el manual de PVGIS para los casos intermedios.
+16. PVGIS: los obstáculos cargados reemplazan el horizonte del relieve; habría que sumarlos (importa en la zona andina).
 
 ## Modificar
 
@@ -83,7 +104,7 @@ python3 test/t_cantidad.py 60 51 85 ""          # paneles a instalar elegidos de
 
 ## Fuentes de datos
 
-- Radiación y generación: PVGIS 5.3, Centro Común de Investigación de la Comisión Europea.
+- Radiación y generación: PVGIS 5.3, Centro Común de Investigación de la Comisión Europea, con el modelo de silicio cristalino 2025 (`pvtechchoice=crystSi2025`). Los datos cargados antes de la 1.8 quedan como «Desactualizada».
 - Especificaciones de los equipos: fichas técnicas BLUETTI de cada modelo, folleto Soluciones C&I V3.0 (ES125), manuales del usuario HV6K, HV10K y ES125X, e informe de ensayo Intertek del ES125 (cortocircuito).
 - Pendiente de confirmar con BLUETTI: el rango de tensión MPPT del ES125X (la ficha V1.2 y el manual no coinciden; se usa el más exigente) y el máximo de cortocircuito de HV6K y ES60, que sus documentos no informan.
 - HV6K y HV10K: versión aislada de red (sin paralelo). La versión híbrida con HB500E tiene otros límites y no está cargada.
