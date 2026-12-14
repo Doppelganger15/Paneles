@@ -9,7 +9,7 @@
  * Requisitos: PHP 7.4 o superior con salida a internet por HTTPS (cURL o allow_url_fopen).
  * La herramienta lo detecta sola: si está, muestra «Calcular con PVGIS»; si no, sigue con la descarga de archivos.
  *
- * Solo permite las dos consultas que usa la herramienta (PVcalc y tmy) con parámetros numéricos,
+ * Solo permite las consultas que usa la herramienta (PVcalc, tmy y printhorizon) con parámetros numéricos,
  * guarda las respuestas 30 días para no repetir consultas y limita las consultas diarias por IP.
  */
 declare(strict_types=1);
@@ -29,12 +29,13 @@ function out(int $code, array $data): void {
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') out(405, ['error' => 'Solo se aceptan consultas GET.']);
-if (isset($_GET['ping'])) out(200, ['ok' => true, 'servicio' => 'pvgis', 'version' => '2']);
+if (isset($_GET['ping'])) out(200, ['ok' => true, 'servicio' => 'pvgis', 'version' => '3']);
 
 $upstream = getenv('PVGIS_UPSTREAM') ?: 'https://re.jrc.ec.europa.eu/api/v5_3/';
 $allowed = [
-    'PVcalc' => ['lat', 'lon', 'peakpower', 'loss', 'angle', 'aspect', 'optimalangles', 'usehorizon', 'userhorizon', 'pvtechchoice'],
+    'PVcalc' => ['lat', 'lon', 'peakpower', 'loss', 'angle', 'aspect', 'optimalangles', 'usehorizon', 'userhorizon', 'pvtechchoice', 'mountingplace'],
     'tmy'    => ['lat', 'lon', 'usehorizon', 'userhorizon'],
+    'printhorizon' => ['lat', 'lon'],
 ];
 $tool = (string)($_GET['tool'] ?? '');
 if (!isset($allowed[$tool])) out(400, ['error' => 'Consulta no permitida.']);
@@ -45,6 +46,8 @@ foreach ($allowed[$tool] as $k) {
     $v = (string)$_GET[$k];
     if ($k === 'pvtechchoice') {
         if (!in_array($v, ['crystSi', 'crystSi2025'], true)) out(400, ['error' => 'Tecnología no válida.']);
+    } elseif ($k === 'mountingplace') {
+        if (!in_array($v, ['free', 'building'], true)) out(400, ['error' => 'Montaje no válido.']);
     } elseif ($k === 'userhorizon') {
         if (!preg_match('/^\d{1,2}(\.\d{1,2})?(,\d{1,2}(\.\d{1,2})?){1,359}$/', $v)) out(400, ['error' => 'Horizonte no válido.']);
     } elseif (!preg_match('/^-?\d{1,4}(\.\d{1,6})?$/', $v)) {
@@ -58,6 +61,7 @@ if ($tool === 'PVcalc') {
     $q['peakpower'] = $q['peakpower'] ?? '1';
     $q['loss'] = $q['loss'] ?? '14';
     $q['pvtechchoice'] = $q['pvtechchoice'] ?? 'crystSi2025';
+    $q['mountingplace'] = $q['mountingplace'] ?? 'free';
 }
 $q['outputformat'] = 'json';
 ksort($q);

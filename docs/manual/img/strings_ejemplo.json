@@ -21,30 +21,26 @@
    1,
    "Galpón · agua sur",
    2,
-   18,
-   19800
+   16,
+   17600
   ],
   [
    2,
    2,
-   "Terraza",
+   "Galpón · agua sur",
    2,
-   12,
-   13200
+   16,
+   17600
   ]
  ],
  "msgs": [
   [
    "av",
-   "68,20 kWp supera la entrada de 60,0 kW: se recorta en las horas pico (relación 1,14)."
+   "70,40 kWp supera la entrada de 60,0 kW: se recorta en las horas pico (relación 1,17)."
   ],
   [
    "in",
-   "Entran 64 paneles y se usan 36: es lo que admiten los 2 BLUETTI EP2000 junto con las otras superficies. Con otro equipo en paralelo se pueden usar más."
-  ],
-  [
-   "av",
-   "Fuera del rango de plena potencia (500 a 800 V): el equipo no entrega toda su potencia con este string."
+   "Recorte estimado del equipo: 0,5 % de la energía al año. Ya está descontado de la generación."
   ],
   [
    "av",
@@ -52,7 +48,7 @@
   ],
   [
    "av",
-   "Fuera del rango de plena potencia (500 a 800 V): el equipo no entrega toda su potencia con este string."
+   "Queda sin paneles: las entradas y la potencia de los 2 BLUETTI EP2000 rinden más en las otras superficies. Para usarla también, sumá un equipo en paralelo."
   ]
  ],
  "w": {

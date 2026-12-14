@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 T=Path(__file__).resolve().parent; FX=T/'fixtures'
 fx=json.load(open(FX/'galpon_dos_aguas.json'))
-PANEL=dict(marca='Trina',modelo='Vertex 650',pmax=650,voc=45.5,vmp=37.9,isc=18.39,imp=17.15,bvoc=-0.25,bvmp=-0.34,largo=2384,ancho=1303,ejemplo=False)
+PANEL=dict(marca='Trina',modelo='Vertex 650',pmax=650,voc=45.5,vmp=37.9,isc=18.39,imp=17.15,bvoc=-0.25,bvmp=-0.34,largo=2384,ancho=1303,ejemplo=False,bifacial=True,peso=38.3,fusible=35)
 EQ=sys.argv[1] if len(sys.argv)>1 else 'ES60'; CANT=int(sys.argv[2]) if len(sys.argv)>2 else 1
 async def main():
     async with async_playwright() as p:
@@ -33,5 +33,7 @@ async def main():
         await pg.click('[data-go="informe"]'); await pg.wait_for_timeout(800)
         await pg.locator('#report .page').nth(0).screenshot(path=str(T/f'out/dos_aguas_{EQ}_{CANT}_inf1.png'))
         await pg.locator('#report .page').nth(1).screenshot(path=str(T/f'out/dos_aguas_{EQ}_{CANT}_inf2.png'))
+        if await pg.locator('#report .page').count()>2: await pg.locator('#report .page').nth(2).screenshot(path=str(T/f'out/dos_aguas_{EQ}_{CANT}_inf3.png'))
+        print('páginas:',await pg.locator('#report .page').count())
         print('ERRS',errs); await b.close()
 asyncio.run(main())

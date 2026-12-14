@@ -6,11 +6,11 @@ Herramienta de Naval Motor para hacer un diseño fotovoltaico preliminar con equ
 
 1. **Proyecto:** cliente, dirección y coordenadas copiadas de Google Maps.
 2. **Panel y equipo:** ficha del panel, equipo BLUETTI, cantidad de equipos en paralelo y criterios de diseño. Cada equipo tiene sus límites de MPPT, tensión, corriente, potencia y paralelo tomados de su ficha, con la fuente a la vista.
-3. **Superficies:** cuántos paneles entran en cada techo o terreno y cuántos admite el equipo. Se puede medir sobre una captura de Google Earth o Google Maps, o sobre el plano del proyecto en imagen o PDF: se marca la escala y el norte, se dibuja la superficie y se marca el alero, o la cumbrera si el techo es a dos aguas (queda una superficie por agua, cada una con sus strings). Respeta retiros, separación entre paneles, pasillos de mantenimiento y bloques a lo largo de la fila. En «Paneles a instalar» se elige lo que se va a instalar: el máximo que admite el equipo (automático, repartido entre las superficies que más generan) o una cantidad menor de una lista que solo trae las que arman strings completos; el dibujo, los strings y el informe siguen esa cantidad. El dibujo muestra cada panel con el color de su MPPT. Sin imagen, también se pueden cargar las medidas a mano.
-4. **Sombras:** obstáculos, trayectoria del sol y horas de sol tapadas por mes.
-5. **Generación:** datos de PVGIS 5.3 para 1 kWp, por superficie, y temperatura mínima del año típico.
-6. **Strings:** paneles por string y asignación de MPPT, con verificación de tensión, corriente y potencia.
-7. **Informe:** dos hojas A4 para imprimir o guardar en PDF, con el texto de distribuidor, el logo y los pies de página editables.
+3. **Superficies:** cuántos paneles entran en cada techo o terreno y cuántos admite el equipo. Se puede medir sobre una captura de Google Earth o Google Maps, o sobre el plano del proyecto en imagen o PDF: se marca la escala y el norte, se dibuja la superficie y se marca el alero, o la cumbrera si el techo es a dos aguas (queda una superficie por agua, cada una con sus strings). Respeta retiros, separación entre paneles, pasillos de mantenimiento, bloques a lo largo de la fila y un despeje alrededor de los obstáculos marcados en el techo (tanques, equipos de aire, claraboyas). Muestra el peso sobre el techo y, en la Patagonia, avisa por vientos fuertes y sugiere un retiro de 1 m. En «Paneles a instalar» se elige lo que se va a instalar: el máximo que admite el equipo (automático, repartido entre las superficies que más generan) o una cantidad menor de una lista que solo trae las que arman strings completos; el dibujo, los strings y el informe siguen esa cantidad. El dibujo muestra cada panel con el color de su MPPT. Sin imagen, también se pueden cargar las medidas a mano.
+4. **Sombras:** obstáculos, trayectoria del sol y horas de sol tapadas por mes. El relieve del terreno se baja de PVGIS y se suma a los obstáculos.
+5. **Generación:** datos de PVGIS 5.3 para 1 kWp, por superficie, y temperatura mínima del año típico. En techo inclinado promedia los montajes libre e integrado, y descuenta el recorte del equipo cuando hay más paneles que potencia.
+6. **Strings:** paneles por string y asignación de MPPT, con verificación de tensión, corriente y potencia. Admite largos distintos en MPPT distintos, strings de dos superficies en paralelo en un MPPT con lugar y paneles bifaciales.
+7. **Informe:** dos hojas A4 para el cliente y un anexo para el instalador (plano de strings numerados, unifilar simplificado, protecciones de referencia y peso), para imprimir o guardar en PDF, con el texto de distribuidor, el logo y los pies de página editables.
 
 El proyecto se guarda en un archivo `.json` y se puede volver a abrir. El botón «Datos para cotizador» baja otro `.json` con lo que necesita el cotizador.
 
@@ -27,7 +27,7 @@ El proyecto se guarda en un archivo `.json` y se puede volver a abrir. El botón
 
 ## Manual del instalador
 
-`docs/manual/Manual del Diseño FV Bluetti 1.3.pdf` explica cada paso para los instaladores, con la misma estética que el manual del cotizador. Para regenerarlo después de cambiar la herramienta:
+`docs/manual/Manual del Diseño FV Bluetti 1.4.pdf` explica cada paso para los instaladores, con la misma estética que el manual del cotizador. Para regenerarlo después de cambiar la herramienta:
 
 ```
 python3 docs/manual/capturas.py       # capturas de la herramienta con un proyecto de ejemplo
@@ -55,28 +55,16 @@ Cada cambio de la herramienta sale junto con su manual, con los dos números de 
 3. Subir los dos archivos a la carpeta «Diseño FV» del Drive de Naval Motor: `Diseño FV Bluetti X.Y.html` y `Manual del Diseño FV Bluetti X.Y.pdf`.
 4. Commit y push a este repositorio.
 
-Versiones publicadas: herramienta 1.8 y manual 1.3 (antes 1.7 y 1.2; 1.6 y 1.1; 1.5, que en el código figuraba como 0.5, y 1.0). La próxima es herramienta 1.9 y manual 1.4.
+Versiones publicadas: herramienta 1.9 y manual 1.4 (antes 1.8 y 1.3; 1.7 y 1.2; 1.6 y 1.1; 1.5, que en el código figuraba como 0.5, y 1.0). La próxima es herramienta 1.10 y manual 1.5.
 
 ## Pendientes
 
-Críticas de instalador para revisar (11/12/2026), en el orden sugerido:
+Críticas de instalador del 11/12/2026, respondidas por Pablo el 14/12/2026 (preguntas D1 a D16 en el doc «Pendientes y preguntas»):
 
-1. Obstáculos dentro del techo (tanques, equipos de aire, claraboyas): zonas de exclusión en el dibujo.
-2. Paneles bifaciales: la corriente sube un 5 a 10 % y no se tiene en cuenta en Imp e Isc.
-3. Armado rígido: un solo largo de string por superficie; no mezcla largos entre MPPT ni pone en paralelo strings iguales de dos aguas.
-4. Protecciones: fusibles por string, seccionador DC, descargadores y puesta a tierra, para la lista de materiales del cotizador.
-5. Cables: sección y caída de tensión en DC y CA.
-6. Peso sobre el techo (kg/m²).
-7. Viento y zonas de borde (CIRSOC 102).
-8. Techos planos: mesas de 2 en vertical o 4 en horizontal, y este-oeste.
-9. Recorte del inversor no descontado de la generación.
-10. Pendiente baja (suciedad) y conversión de pendiente en %.
-11. Catálogo de paneles precargado y compartido.
-12. Plano para obra: numeración de strings, recorrido de cables y unifilar.
-13. Sombras por fila, no un solo horizonte para todo el proyecto.
-14. BLUETTI: falta el cortocircuito máximo del ES60.
-15. PVGIS en techos inclinados: promediar montaje «libre» e «integrado en el edificio», como indica el manual de PVGIS para los casos intermedios.
-16. PVGIS: los obstáculos cargados reemplazan el horizonte del relieve; habría que sumarlos (importa en la zona andina).
+- Hechas en la 1.9: obstáculos en el techo con despeje (1), bifaciales (2), largos distintos y MPPT compartido (3), protecciones de referencia en el anexo (4), peso (6), aviso de viento (7), recorte del equipo (9), strings numerados y unifilar (12), ES125X con el dato del manual (14), promedio de montajes en PVGIS (15) y relieve sumado a los obstáculos (16).
+- Explicadas, a decidir: cables, sección y caída de tensión (5); sombras por fila (13).
+- Quedan como están: mesas en techo plano (8), pendiente baja (10), catálogo de paneles compartido (11).
+- BLUETTI: falta el cortocircuito máximo del ES60 y del HV6K. Actualizar la ficha del ES125X con los datos del manual.
 
 ## Modificar
 
@@ -98,6 +86,8 @@ python3 test/t_equipos.py                        # armado de strings de cada equ
 python3 test/t_dos_aguas.py ES60 2               # galpón a dos aguas: cumbrera, tope del equipo y reparto entre aguas
 python3 test/t_galpon.py                         # galpón de un agua: pasillos, bloques y paneles limitados al equipo
 python3 test/t_cantidad.py 60 51 85 ""          # paneles a instalar elegidos de la lista
+python3 test/t_zona.py                           # obstáculos en el techo: despeje y borrar
+python3 test/t_compartir.py                      # HV6K a dos aguas: un MPPT compartido
 ```
 
 `test/fixtures/pvgis_pvcalc_real.json` y `pvgis_tmy_real_trimmed.json` son respuestas reales de PVGIS 5.3 (Centro Común de Investigación de la Comisión Europea), usadas para verificar el lector. La imagen satelital y el plano de prueba son sintéticos.
@@ -106,6 +96,7 @@ python3 test/t_cantidad.py 60 51 85 ""          # paneles a instalar elegidos de
 
 - Radiación y generación: PVGIS 5.3, Centro Común de Investigación de la Comisión Europea, con el modelo de silicio cristalino 2025 (`pvtechchoice=crystSi2025`). Los datos cargados antes de la 1.8 quedan como «Desactualizada».
 - Especificaciones de los equipos: fichas técnicas BLUETTI de cada modelo, folleto Soluciones C&I V3.0 (ES125), manuales del usuario HV6K, HV10K y ES125X, e informe de ensayo Intertek del ES125 (cortocircuito).
-- Pendiente de confirmar con BLUETTI: el rango de tensión MPPT del ES125X (la ficha V1.2 y el manual no coinciden; se usa el más exigente) y el máximo de cortocircuito de HV6K y ES60, que sus documentos no informan.
+- ES125X: BLUETTI confirmó que el dato correcto es el del manual del usuario (la ficha V1.2 está desactualizada).
+- Pendiente de confirmar con BLUETTI: el máximo de cortocircuito de HV6K y ES60, que sus documentos no informan.
 - HV6K y HV10K: versión aislada de red (sin paralelo). La versión híbrida con HB500E tiene otros límites y no está cargada.
 - Lector de PDF: pdf.js 4.10.38, cargado desde jsDelivr solo cuando se abre un plano en PDF.

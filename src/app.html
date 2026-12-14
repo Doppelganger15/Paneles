@@ -189,7 +189,7 @@ table.tb td.n{white-space:nowrap}
 <body>
 
 <div id="bar">
-  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v1.8</small></div>
+  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v1.9</small></div>
   <button class="sec" id="bNew" title="Empezar un proyecto vacío">Nuevo</button>
   <button class="sec" id="bOpen" title="Abrir un proyecto guardado (.json)">Abrir</button>
   <button id="bSave" title="Guardar el proyecto en un archivo .json">Guardar</button>
@@ -245,7 +245,15 @@ table.tb td.n{white-space:nowrap}
       <label class="f">Coef. Pmax <span class="u">(%/°C, para Vmp)</span><input class="i" data-k="panel.bvmp" data-num inputmode="decimal"></label>
       <label class="f">Largo <span class="u">(mm)</span><input class="i" data-k="panel.largo" data-num inputmode="decimal"></label>
       <label class="f">Ancho <span class="u">(mm)</span><input class="i" data-k="panel.ancho" data-num inputmode="decimal"></label>
+      <label class="f">Peso <span class="u">(kg, opcional)</span><input class="i" data-k="panel.peso" data-num inputmode="decimal" placeholder="Estimado"></label>
+      <label class="f">Fusible máximo en serie <span class="u">(A, opcional)</span><input class="i" data-k="panel.fusible" data-num inputmode="decimal" placeholder="De la ficha"></label>
     </div>
+    <div class="row" style="gap:16px;margin-top:10px;flex-wrap:wrap;align-items:center">
+      <label class="row" style="gap:6px"><input type="checkbox" data-k="panel.bifacial"> <b>Panel bifacial</b></label>
+      <label class="f" style="max-width:190px">Ganancia trasera en techo inclinado <span class="u">(%)</span><input class="i" data-k="crit.bifInc" data-num inputmode="decimal"></label>
+      <label class="f" style="max-width:190px">En techo plano o suelo <span class="u">(%)</span><input class="i" data-k="crit.bifPlano" data-num inputmode="decimal"></label>
+    </div>
+    <p class="hint" style="margin:6px 0 0">En un panel bifacial la luz que llega por detrás sube la corriente. Se suma para verificar el equipo; la generación no la suma, porque PVGIS 5.3 no la calcula.</p>
     <div class="out" id="panOut"></div>
   </div>
   <div class="card">
@@ -269,6 +277,7 @@ table.tb td.n{white-space:nowrap}
       <label class="f">Pasillos de mantenimiento<select class="i" data-k="crit.pasillo"><option value="auto">Automático</option><option value="0">Sin pasillos</option><option value="1">Cada fila</option><option value="2">Cada 2 filas</option><option value="3">Cada 3 filas</option><option value="4">Cada 4 filas</option></select></label>
       <label class="f">Ancho del pasillo <span class="u">(cm)</span><input class="i" data-k="crit.pasilloAncho" data-num inputmode="decimal"></label>
       <label class="f">Largo máximo de bloque <span class="u">(m, 0 = sin cortes)</span><input class="i" data-k="crit.bloque" data-num inputmode="decimal"></label>
+      <label class="f">Despeje alrededor de obstáculos del techo <span class="u">(cm)</span><input class="i" data-k="crit.despeje" data-num inputmode="decimal"></label>
       <label class="f">Filas en techo plano<select class="i" data-k="crit.filas"><option value="mediodia">Libres a las 12 h (21 jun)</option><option value="10a14">Libres de 10 a 14 h (21 jun)</option></select></label>
     </div>
     <p class="hint" style="margin:10px 0 0">Pasillos en automático: en techos inclinados con más de 3 filas, un pasillo cada 2 filas en vertical o cada 4 en horizontal, para llegar a cada panel sin pisar otro. En techos planos el paso entre filas ya sirve de pasillo. El largo máximo de bloque corta las filas largas en tramos iguales, con un pasillo entre tramos.</p>
@@ -294,6 +303,7 @@ table.tb td.n{white-space:nowrap}
       <button class="btn sec" data-cvmode="dibujar">2 · Dibujar</button>
       <button class="btn sec" data-cvmode="borde">3 · Alero o borde</button>
       <button class="btn sec" data-cvmode="cumbrera" title="Techo a dos aguas: divide la superficie en dos">Cumbrera</button>
+      <button class="btn sec" data-cvmode="zona" title="Tanques, equipos de aire, claraboyas: los paneles dejan un despeje alrededor">Obstáculo en el techo</button>
       <button class="btn del sm" id="bPolyDel">Borrar dibujo</button>
       <input type="file" id="fPlano" accept="image/*,application/pdf,.pdf" hidden>
     </div>
@@ -303,6 +313,7 @@ table.tb td.n{white-space:nowrap}
     </div>
     <div class="out" id="cvMsg"></div>
   </div>
+  <div id="supAviso"></div>
   <div id="supList"></div>
   <button class="btn" id="bSupAdd">Agregar superficie</button>
 </section>
@@ -314,7 +325,13 @@ table.tb td.n{white-space:nowrap}
   <div id="obsList"></div>
   <div class="row" style="margin-bottom:14px">
     <button class="btn" id="bObsAdd">Agregar obstáculo</button>
-    <label class="row hint" style="gap:6px"><input type="checkbox" data-k="crit.usarHorizonte"> Enviar los obstáculos a PVGIS (reemplazan el horizonte del terreno que calcula PVGIS)</label>
+    <label class="row hint" style="gap:6px"><input type="checkbox" data-k="crit.usarHorizonte"> Enviar los obstáculos a PVGIS, sumados al relieve del terreno</label>
+  </div>
+  <div class="card soft">
+    <div class="head"><div class="ttl">Relieve del terreno</div><span id="hzPill"></span></div>
+    <p class="hint" style="margin:0 0 8px">PVGIS calcula solo las sombras de cerros y montañas. Cuando se le mandan obstáculos, deja de usar ese cálculo: por eso la herramienta baja el relieve y le suma los obstáculos. En llanura casi no cambia; en la cordillera sí.</p>
+    <div class="row"><a class="btn sec" id="lHz" target="_blank" rel="noopener" data-dl="hz">Descargar relieve de PVGIS</a><button class="btn" id="bHzAuto" style="display:none">Traer relieve de PVGIS</button><button class="btn sec" id="bHzFile">Cargar archivo</button></div>
+    <div class="out" id="hzOut"></div>
   </div>
   <div class="card">
     <div class="head"><div class="ttl">Trayectoria del sol</div>
@@ -362,7 +379,7 @@ table.tb td.n{white-space:nowrap}
 <section class="step" data-step="informe">
   <h2 class="t">Informe</h2>
   <p class="lead">Vista previa del informe para el cliente. Hacé clic en «Distribuidor oficial» y en los textos del pie de página para cambiarlos, y en el logo de arriba a la derecha para poner el tuyo. Para el PDF: «Imprimir», elegí «Guardar como PDF», tamaño A4, márgenes «Ninguno» y activá «Gráficos de fondo».</p>
-  <div class="row noprint" style="margin-bottom:14px"><button class="btn" id="bDoPrint">Imprimir o guardar PDF</button><button class="btn sec" id="bCot2">Descargar datos para cotizador</button><button class="btn sec sm" id="bLogo">Cambiar logo</button><button class="btn sec sm" id="bLogoX">Logo original</button><input type="file" id="fLogo" accept="image/*" hidden><span class="hint" id="repState"></span></div>
+  <div class="row noprint" style="margin-bottom:14px"><button class="btn" id="bDoPrint">Imprimir o guardar PDF</button><button class="btn sec" id="bCot2">Descargar datos para cotizador</button><button class="btn sec sm" id="bLogo">Cambiar logo</button><button class="btn sec sm" id="bLogoX">Logo original</button><input type="file" id="fLogo" accept="image/*" hidden><label class="row hint" style="gap:6px"><input type="checkbox" data-k="crit.anexo"> Incluir anexo para el instalador</label><span class="hint" id="repState"></span></div>
   <div id="repWrap"><div id="report"></div></div>
 </section>
 
@@ -374,7 +391,7 @@ table.tb td.n{white-space:nowrap}
 const LOGO='data:image/png;base64,/*LOGO*/';
 const LOGO_NAVAL='data:image/png;base64,/*NAVAL*/';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const VERSION='1.8';
+const VERSION='1.9';
 
 /* ================== equipos ================== */
 const EQ={
@@ -396,9 +413,9 @@ const EQ={
   ES125:{nombre:'BLUETTI ES125',linea:'ci',mppt:2,inp:1,sMax:'auto',comb:true,vmax:900,vocMin:0,mpptMin:394,mpptMax:686.8,full:null,vStart:null,iIn:160,iscIn:500,pMppt:null,pMpptMax:null,pIn:126000,pRec:140000,par:{red:8,isla:2},
     fuente:'Folleto Soluciones C&I V3.0 ES; cortocircuito según el informe de ensayo Intertek 260302102GZU (junio 2026)',
     filas:[['Tipo','Gabinete de 125 kW y 257 kWh refrigerado por líquido, trifásico 400 V; entrada FV opcional'],['Entradas MPPT','2, una entrada cada una; los strings se agrupan en una caja combinadora'],['Rango MPPT','394 a 686,8 V'],['Tensión máxima de entrada','900 V'],['Corriente máxima','160 A por entrada; cortocircuito 500 A'],['Potencia','126 kW nominal y 140 kW máxima de entrada FV'],['Paralelo','Hasta 8 equipos con red y 2 aislados']]},
-  ES125X:{nombre:'BLUETTI ES125X',linea:'ci',mppt:2,inp:2,sMax:'auto',comb:true,vmax:650,vocMin:0,mpptMin:250,mpptMax:530,full:[375,530],vStart:null,iIn:80,iscIn:96,pMppt:50000,pMpptMax:55000,pIn:110000,pRec:110000,par:{red:4,isla:4},
-    fuente:'Manual del usuario ES125X (mayo 2026) y ficha V1.2 ES; en la tensión, donde no coinciden, se toma el valor más exigente',
-    filas:[['Tipo','Gabinete de 125 kW y 241 kWh refrigerado por aire, trifásico 400 V'],['Entradas MPPT','2, con 2 entradas cada una; los strings se agrupan en cajas combinadoras'],['Rango MPPT','250 a 530 V; plena potencia de 375 a 530 V'],['Tensión máxima de entrada','650 V'],['Corriente máxima','80 A por entrada; cortocircuito 96 A'],['Potencia','110 kW de entrada FV: 2 convertidores de 50 kW nominales y 55 kW máximos, uno por MPPT'],['Paralelo','Hasta 4 equipos, con red o aislado']]},
+  ES125X:{nombre:'BLUETTI ES125X',linea:'ci',mppt:2,inp:2,sMax:'auto',comb:true,vmax:650,vocMin:0,mpptMin:250,mpptMax:530,full:[312,650],vStart:null,iIn:80,iscIn:96,pMppt:50000,pMpptMax:55000,pIn:110000,pRec:110000,par:{red:4,isla:4},
+    fuente:'Manual del usuario ES125X (mayo 2026), confirmado por BLUETTI como el dato correcto',
+    filas:[['Tipo','Gabinete de 125 kW y 241 kWh refrigerado por aire, trifásico 400 V'],['Entradas MPPT','2, con 2 entradas cada una; los strings se agrupan en cajas combinadoras'],['Rango MPPT','250 a 530 V; plena potencia desde 312 V'],['Tensión de entrada','500 V nominal y 650 V máxima'],['Corriente máxima','80 A por entrada; cortocircuito 96 A'],['Potencia','110 kW de entrada FV: 2 convertidores de 50 kW nominales y 55 kW máximos, uno por MPPT'],['Paralelo','Hasta 4 equipos, con red o aislado']]},
   ES215:{nombre:'BLUETTI ES215',linea:'ci',sinFV:true,mppt:0,par:{red:6,isla:null},
     fuente:'Ficha ES215 V4.0 ES',
     filas:[['Tipo','Gabinete de 215 kW y 418 kWh refrigerado por líquido, 800 o 690 V trifásico'],['Entrada FV','No tiene: los paneles se conectan con un inversor de red aparte (acople en CA)'],['Paralelo','Hasta 6 equipos conectados a red']]}
@@ -426,10 +443,10 @@ function DEF(){return {
   tipo:'bluetti-fv-proyecto', version:VERSION,
   proyecto:{nombre:'',cliente:'',direccion:'',coords:'',instalador:'',matricula:'',fecha:hoy(),notas:''},
   marca:marcaGuardada(),
-  plano:{src:null,w:0,h:0,nombre:'',tipo:'',esc:null,norte:0},
-  panel:{marca:'',modelo:'',pmax:550,voc:49.6,vmp:41.6,isc:14,imp:13.2,bvoc:-0.27,bvmp:-0.35,largo:2278,ancho:1134,ejemplo:true},
+  plano:{src:null,w:0,h:0,nombre:'',tipo:'',esc:null,norte:0,zonas:[]},
+  panel:{marca:'',modelo:'',pmax:550,voc:49.6,vmp:41.6,isc:14,imp:13.2,bvoc:-0.27,bvmp:-0.35,largo:2278,ancho:1134,peso:'',fusible:'',bifacial:false,ejemplo:true},
   equipo:{modelo:'EP760',cant:1,vlim:500,modo:'red'},
-  crit:{tcelda:70,margen:5,perdidas:14,retiro:50,sep:2,filas:'mediodia',usarHorizonte:true,pasillo:'auto',pasilloAncho:60,bloque:20},
+  crit:{tcelda:70,margen:5,perdidas:14,retiro:50,sep:2,filas:'mediodia',usarHorizonte:true,pasillo:'auto',pasilloAncho:60,bloque:20,bifInc:5,bifPlano:10,despeje:50,anexo:true},
   sup:[{id:uid(),nombre:'Techo principal',montaje:'inclinado',incl:20,orient:0,paneles:'',L:'',W:'',disp:'auto',nStr:'',poly:null,edge:null,dir:null,ridge:null}],
   obs:[],
   temp:{tmin:null,archivo:'',fecha:'',elev:null,manual:''}
@@ -443,6 +460,7 @@ function hydrate(js){
   if(js.img&&!s.plano.src){s.plano.src=js.img;s.plano.w=0;s.plano.h=0;s.plano.nombre='Imagen del sitio';s.plano.tipo='imagen';}
   delete s.img;
   if(s.proyecto.asesor){if(!js.marca)s.marca.asesor=s.proyecto.asesor; delete s.proyecto.asesor;}
+  if(!Array.isArray(s.plano.zonas))s.plano.zonas=[];
   const vieja=!(parseFloat(js.version)>=1.6);
   (s.sup||[]).forEach(x=>{if(!('poly' in x))x.poly=null; if(!('edge' in x))x.edge=null; if(!('dir' in x))x.dir=null; if(!('ridge' in x))x.ridge=null; if(vieja&&(x.paneles===0||x.paneles==='0'))x.paneles='';});
   s.version=VERSION; return s;
@@ -513,7 +531,10 @@ function horizon360(){
 function hzAt(arr,az){const i=((Math.round(az)%360)+360)%360;return arr[i];}
 function horizon36(arr){const out=[];for(let k=0;k<36;k++){let m=0;for(let dx=-5;dx<=5;dx++){const v=arr[(((k*10+dx)%360)+360)%360];if(v>m)m=v;}out.push(Math.round(m*10)/10);}return out;}
 function usaHz(){return !!S.crit.usarHorizonte && S.obs.some(o=>num(o.altura)>0&&num(o.dist)>0&&num(o.dir)!=null);}
-function hzString(){return usaHz()?horizon36(horizon360()).join(','):'terreno';}
+/* relieve del terreno según PVGIS (printhorizon), 360 valores de brújula; sirve si es del mismo lugar */
+function relieve(){const r=S.relieve, l=loc(); if(!r||!Array.isArray(r.perfil)||r.perfil.length!==360)return null; if(l&&r.lat!=null&&(Math.abs(r.lat-l.lat)>0.02||Math.abs(r.lon-l.lon)>0.02))return null; return r;}
+function hzString(){if(!usaHz())return 'terreno'; const a=horizon360(), r=relieve(); if(r)for(let i=0;i<360;i++)a[i]=Math.max(a[i],r.perfil[i]); return horizon36(a).join(',');}
+function urlHZ(){const l=loc(); if(!l)return null; return PVGIS+'printhorizon?'+new URLSearchParams({lat:l.lat.toFixed(5),lon:l.lon.toFixed(5),outputformat:'json',browser:'1'}).toString();}
 
 function shadeByMonth(lat){
   const arr=horizon360(), res=[];
@@ -535,6 +556,25 @@ function orientFromAspect(a){return (((a+180)%360)+360)%360;}
 function panelOK(){const p=S.panel;return ['pmax','voc','vmp','isc','imp','bvoc','bvmp','largo','ancho'].every(k=>num(p[k])!=null)&&num(p.pmax)>0&&num(p.voc)>0&&num(p.vmp)>0;}
 function panT(st){st=st||designStrings(); return st.sups.reduce((a,r)=>a+r.P,0);}
 function better(a,b){for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]>b[i];}return false;}
+/* zona de vientos fuertes según la ubicación del proyecto */
+function vientoFuerte(){
+  const l=loc(), d=(S.proyecto.direccion||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const prov=['neuquen','rio negro','chubut','santa cruz','tierra del fuego','patagonia','ushuaia','comodoro','rio gallegos','bariloche','trelew','puerto madryn','viedma'].find(x=>d.includes(x));
+  if(prov||(l&&l.lat<=-38.5&&l.lon<-55&&l.lon>-75))return 'la Patagonia';
+  return null;
+}
+function vientoMsg(){const z=vientoFuerte(); if(!z)return null; const ret=num(S.crit.retiro)||50;
+  return ret>=100?`Zona de vientos fuertes (${z}): retiro de ${fmt(ret)} cm. Igual conviene que un calculista verifique la fijación de la estructura según el reglamento CIRSOC 102.`
+    :`Zona de vientos fuertes (${z}): el retiro de ${fmt(ret)} cm puede no alcanzar. En bordes y esquinas el viento levanta más: conviene dejar 1 m o más y que un calculista verifique la fijación según el reglamento CIRSOC 102.`;}
+/* peso estimado sobre el techo: paneles más estructura */
+function pesoSup(s,n){
+  const a=(num(S.panel.largo)||0)*(num(S.panel.ancho)||0)/1e6; if(!(a>0)||!(n>0))return null;
+  const est=!(num(S.panel.peso)>0), kg=est?a*12.5:num(S.panel.peso), kgm2=kg/a, area=n*a;
+  if(s.montaje==='plano')return {est,kg,area,panel:kgm2,lo:Math.max(25,kgm2+8),hi:Math.max(40,kgm2+25),total:n*kg,plano:true};
+  return {est,kg,area,panel:kgm2,lo:kgm2+3,hi:kgm2+3,total:n*kg+area*3,plano:false};
+}
+function pesoTxt(p){if(!p)return ''; return p.plano?`Peso estimado: ${fmt(p.total)} kg de paneles${p.est?' (peso del panel estimado)':''}; con estructura y lastre, de ${fmt(p.lo)} a ${fmt(p.hi)} kg/m² según el viento. A confirmar con un calculista.`
+  :`Peso estimado: ${fmt(p.panel,1)} kg/m² de paneles${p.est?' (estimado)':''} y unos ${fmt(p.lo,1)} kg/m² con la estructura, ${fmt(p.total)} kg en total. A confirmar con un calculista.`;}
 function supKwp(s,used){const n=used!=null?used:(num(s.paneles)||0);return n*(num(S.panel.pmax)||0)/1000;}
 function tiltSug(){const l=loc();if(!l)return null;return Math.max(10,Math.round((Math.abs(l.lat)-5)/5)*5);}
 
@@ -597,7 +637,7 @@ function relEst(s){const l=loc(), eqd=l&&l.lat>0?180:0, t=rad(num(s.incl)||0), D
 /* superficies que miran hacia el polo: avisar, y con datos de PVGIS decir cuánto menos generan */
 function orientMsgs(res){
   const l=loc(), eqd=l&&l.lat>0?180:0, act=res.sups.filter(r=>r.P>0);
-  const spec=r=>{const s=S.sup.find(x=>x.id===r.id); return s&&s.pv&&s.pv.esp&&s.pv.sig===supSig(s)?s.pv.esp.reduce((a,b)=>a+b,0):null;};
+  const spec=r=>{const s=S.sup.find(x=>x.id===r.id); return s&&s.pv&&s.pv.esp&&s.pv.sig===supSig(s)?pvEsp(s).reduce((a,b)=>a+b,0):null;};
   const sp=act.map(r=>({r,v:spec(r)})).filter(x=>x.v!=null), best=sp.reduce((a,b)=>!a||b.v>a.v?b:a,null);
   for(const r of act){
     const s=S.sup.find(x=>x.id===r.id); if(!s||(num(s.incl)||0)<5)continue;
@@ -623,39 +663,55 @@ function designStrings(o){
   const td=tminDis();
   if(td.src==='provisoria')msgs.push(['av','Temperatura mínima provisoria de −5 °C: cargá el archivo de PVGIS o la temperatura a mano (paso 5).']);
   if(w.nMin>w.nMax){msgs.push(['er',`Con este panel no hay cantidad de paneles por string que cumpla: el mínimo es ${w.nMin} y el máximo ${w.nMax}.`]); res.level='er'; return plain();}
-  const p=S.panel, imp=num(p.imp), isc=num(p.isc), pmax=num(p.pmax), vmp=num(p.vmp);
-  const slotsTotal=e.mppt*cant, spm=spmOf(e,imp,isc), budget=e.pRec*cant;
-  const needM=(k,n)=>Math.min(k,Math.max(Math.ceil(k/spm),e.pMpptMax?Math.ceil(k*n*pmax/e.pMpptMax):1));
+  const p=S.panel, imp0=num(p.imp), isc0=num(p.isc), pmax=num(p.pmax), vmp=num(p.vmp);
+  const slotsTotal=e.mppt*cant, budget=e.pRec*cant;
   const eqTxt=cant>1?`los ${cant} ${e.nombre}`:`el ${e.nombre}`;
-  // candidatos de cada superficie: k strings de n paneles
-  const evalK=(k,n)=>{const used=n*k, inFull=w.nFmin==null||(n>=w.nFmin&&n<=w.nFmax), need=needM(k,n);
-    // potencia aprovechable: la corriente de cada entrada se recorta en su máximo
-    const bq=Math.floor(k/need), bx=k%need; let iEff=0, mOK=true;
-    for(let j=0;j<need;j++){const st=bq+(j<bx?1:0), q=Math.floor(st/e.inp), rr=st%e.inp;
-      iEff+=rr*Math.min((q+1)*imp,e.iIn)+(e.inp-rr)*Math.min(q*imp,e.iIn);
-      if(e.pMpptMax&&st*n*pmax>e.pMpptMax)mOK=false;}
-    return {n,s:k,need,used,W:used*pmax,inFull,eff:Math.round(iEff*n*vmp),mOK};};
-  const items=base.map(b=>{const over=Math.floor(num(b.s.nStr)||0), cands=[];
-    if(b.P>0){if(over>0){for(let k=Math.floor(b.P/over);k>=1;k--)cands.push(evalK(k,over));}
-      else{const maxS=Math.min(600,e.mppt*pmx*spm); for(let k=1;k<=maxS;k++){const top=Math.min(w.nMax,Math.floor(b.P/k)); if(top<w.nMin)break; for(let n=top;n>=w.nMin;n--)cands.push(evalK(k,n));}}}
-    return {b,over,cands,pick:null};});
+  const fullN=n=>w.nFmin==null||(n>=w.nFmin&&n<=w.nFmax);
+  // contexto eléctrico de cada superficie: la ganancia bifacial sube la corriente
+  const ctxOf=s=>{const g=bifGain(s), imp=imp0*(1+g), isc=isc0*(1+g); return {g,imp,isc,spm:spmOf(e,imp,isc)};};
+  // k strings repartidos parejo entre `need` MPPT: los primeros llevan uno más
+  const dist=(k,need)=>{const bq=Math.floor(k/need),bx=k%need; return Array.from({length:need},(_,j)=>bq+(j<bx?1:0));};
+  // corriente que aprovecha un MPPT: la de cada entrada se recorta en su máximo
+  const curEff=(st,cx)=>{const q=Math.floor(st/e.inp), rr=st%e.inp; return rr*Math.min((q+1)*cx.imp,e.iIn)+(e.inp-rr)*Math.min(q*cx.imp,e.iIn);};
+  const needOf=(k,n,cx)=>Math.min(k,Math.max(Math.ceil(k/cx.spm),e.pMpptMax?Math.ceil(k*n*pmax/e.pMpptMax):1));
+  // candidato: k strings en `need` MPPT; los `m` primeros MPPT con strings de n paneles y el resto de n−1
+  // (en un mismo MPPT todos los strings tienen el mismo largo)
+  const evalC=(k,need,n,m,cx)=>{
+    const sd=dist(k,need), lens=[]; let used=0,eff=0,mOK=true;
+    for(let j=0;j<need;j++){const nj=j<m?n:n-1; lens.push(nj); used+=sd[j]*nj; eff+=curEff(sd[j],cx)*nj*vmp; if(e.pMpptMax&&sd[j]*nj*pmax>e.pMpptMax)mOK=false;}
+    return {k,s:k,need,n,m,lens,sd,used,W:used*pmax,eff:Math.round(eff),inFull:fullN(n)&&(m===need||fullN(n-1)),mOK};};
+  const genCands=(P,over,cx)=>{const out=[]; if(!(P>0))return out;
+    if(over>0){for(let k=Math.floor(P/over);k>=1;k--){const need=needOf(k,over,cx); out.push(evalC(k,need,over,need,cx));} return out;}
+    const maxS=Math.min(600,slotsTotal*cx.spm);
+    for(let k=1;k<=maxS;k++){
+      const top=Math.min(w.nMax,Math.floor(P/k)+1); if(top<w.nMin)break;
+      for(let n=top;n>=w.nMin;n--){
+        const need=needOf(k,n,cx);
+        for(let m=need;m>=1;m--){if(m<need&&n-1<w.nMin)break; const c=evalC(k,need,n,m,cx); if(c.used<=P)out.push(c);}
+      }
+    }
+    return out;};
+  const lenTxt=(sd,lens)=>{const g=new Map(); sd.forEach((x,j)=>g.set(lens[j],(g.get(lens[j])||0)+x)); return [...g.entries()].sort((a,b)=>b[0]-a[0]).map(([n,k])=>`${k} × ${n}`).join(' + ');};
+  const items=base.map(b=>{const over=Math.floor(num(b.s.nStr)||0), cx=ctxOf(b.s); return {b,over,cx,cands:genCands(b.P,over,cx),pick:null};});
   const prefer=list=>{let pk=null; for(const c of list)if(!pk||better(c.sc,pk.sc))pk=c;
     if(pk&&!pk.inFull){const alt=list.filter(c=>c.inFull&&c.sc[0]===pk.sc[0]&&c.sc[1]===pk.sc[1]&&c.eff>=0.97*pk.eff).sort((x,y)=>better(x.sc,y.sc)?-1:1)[0]; if(alt)pk=alt;}
     return pk;};
+  // menos strings y largos parejos, a igual energía
+  const scOf=(c,f1,f2)=>[f1,f2,c.eff,c.used,c.inFull?1:0,c.m===c.need?1:0,-c.k];
   // cantidades cargadas a mano: se respetan, en el orden de la lista
   let fixSlots=0, fixW=0;
   for(const it of items){ if(it.b.auto||!it.cands.length)continue;
     if(it.over>0)it.pick=it.cands[0];
-    else it.pick=prefer(it.cands.map(c=>Object.assign({},c,{sc:[fixSlots+c.need<=slotsTotal?1:0,c.mOK&&fixW+c.W<=budget+1e-6?1:0,c.eff,c.used,c.inFull?1:0,-c.s]})));
+    else it.pick=prefer(it.cands.map(c=>Object.assign({},c,{sc:scOf(c,fixSlots+c.need<=slotsTotal?1:0,c.mOK&&fixW+c.W<=budget+1e-6?1:0)})));
     fixSlots+=it.pick.need; fixW+=it.pick.W; }
   // automáticas: se reparten las entradas y la potencia que quedan para generar lo más posible
   const autos=items.filter(it=>it.b.auto&&it.cands.length);
-  const yieldOf=it=>{const s=it.b.s; if(s.pv&&s.pv.esp&&s.pv.sig===supSig(s))return s.pv.esp.reduce((x,y)=>x+y,0); return null;};
+  const yieldOf=it=>{const s=it.b.s; if(s.pv&&s.pv.esp&&s.pv.sig===supSig(s))return pvEsp(s).reduce((x,y)=>x+y,0); return null;};
   const allPv=autos.every(it=>yieldOf(it)!=null);
   // diferencias de menos de un 3 % no cuentan: ahí manda el orden de la lista (y conviene el techo inclinado, que lleva menos estructura)
   const ymax=allPv?Math.max(1,...autos.map(yieldOf)):1;
   autos.forEach(it=>{it.wt=Math.round((allPv?yieldOf(it)/ymax:relEst(it.b.s))*33)/33;
-    const g=new Map(); for(const c of it.cands){if(!c.mOK)continue; if(!g.has(c.need))g.set(c.need,[]); g.get(c.need).push(Object.assign({},c,{sc:[1,1,c.eff,c.used,c.inFull?1:0,-c.s]}));}
+    const g=new Map(); for(const c of it.cands){if(!c.mOK)continue; if(!g.has(c.need))g.set(c.need,[]); g.get(c.need).push(Object.assign({},c,{sc:scOf(c,1,1)}));}
     it.opts=[...g.keys()].sort((x,y)=>y-x).map(k=>{const L=g.get(k), pk=prefer(L); return {need:k,list:[pk,...L.filter(c=>c!==pk).sort((x,y)=>better(x.sc,y.sc)?-1:1)]};});});
   let bestV=-1, bestSel=null, nodes=0;
   const sel=new Array(autos.length).fill(null);
@@ -672,42 +728,67 @@ function designStrings(o){
   const sumNeed=items.reduce((a,it)=>a+(it.pick&&!it.b.auto?it.pick.need:0),0), sumW=items.reduce((a,it)=>a+(it.pick&&!it.b.auto?it.pick.W:0),0);
   for(const it of items){
     const cap=it.b.fit&&!it.b.fit.err?it.b.fit.n:it.b.P; if(!cap)continue;
-    let cc=it.cands;
-    if(cap!==it.b.P){cc=[]; if(it.over>0){for(let k=Math.floor(cap/it.over);k>=1;k--)cc.push(evalK(k,it.over));}
-      else{const maxS=Math.min(600,e.mppt*pmx*spm); for(let k=1;k<=maxS;k++){const top=Math.min(w.nMax,Math.floor(cap/k)); if(top<w.nMin)break; for(let n=top;n>=w.nMin;n--)cc.push(evalK(k,n));}}}
+    const cc=cap!==it.b.P?genCands(cap,it.over,it.cx):it.cands;
     const own=it.pick&&!it.b.auto, R0=slotsTotal-(sumNeed-(own?it.pick.need:0)), B0=budget-(sumW-(own?it.pick.W:0)), by=new Map();
-    for(const c of cc){if(!c.mOK||c.need>R0||c.W>B0+1e-6)continue; const o=by.get(c.used); if(!o||c.eff>o.eff||(c.eff===o.eff&&c.inFull&&!o.inFull))by.set(c.used,c);}
-    it.choices=[...by.values()].sort((a,b)=>b.used-a.used).map(c=>({n:c.used,s:c.s,per:c.n}));
+    for(const c of cc){if(!c.mOK||c.need>R0||c.W>B0+1e-6)continue; const o=by.get(c.used); if(!o||better(scOf(c,1,1),scOf(o,1,1)))by.set(c.used,c);}
+    it.choices=[...by.values()].sort((a,b)=>b.used-a.used).map(c=>({n:c.used,s:c.s,per:c.n,txt:lenTxt(c.sd,c.lens)}));
   }
-  let mpptIdx=0;
+  // entradas MPPT en el orden de la lista
+  const mp=[];
+  for(const it of items){ if(!it.pick)continue; it.pick.sd.forEach((st,j)=>mp.push({parts:[{it,strs:st}],n:it.pick.lens[j],strs:st,imp:it.cx.imp,isc:it.cx.isc,spm:it.cx.spm})); }
+  // strings de otra superficie en paralelo en una entrada con lugar libre: mismo largo y dentro de lo que admite el equipo
+  let usedW=mp.reduce((a,m)=>a+m.strs*m.n*pmax,0);
+  for(const it of items){
+    if(!it.b.auto||!it.b.fit||it.b.fit.err)continue;
+    let rest=it.b.fit.n-(it.pick?it.pick.used:0);
+    for(const m of mp){
+      if(rest<m.n||m.parts.some(q=>q.it===it))continue;
+      const imp=Math.max(m.imp,it.cx.imp), isc=Math.max(m.isc,it.cx.isc), spmS=spmOf(e,imp,isc);
+      let add=Math.min(spmS-m.strs,Math.floor(rest/m.n));
+      if(e.pMpptMax)add=Math.min(add,Math.floor(e.pMpptMax/(m.n*pmax))-m.strs);
+      add=Math.min(add,Math.floor((budget-usedW+1e-6)/(m.n*pmax)));
+      if(add<1)continue;
+      m.parts.push({it,strs:add}); m.strs+=add; m.imp=imp; m.isc=isc; m.spm=spmS; m.shared=true; usedW+=add*m.n*pmax; rest-=add*m.n;
+    }
+  }
+  mp.forEach((m,i)=>{m.idx=i; m.unit=Math.floor(i/e.mppt)+1; m.inp=i%e.mppt+1; m.w=m.strs*m.n*pmax; m.parts.forEach(q=>{q.id=q.it.b.s.id; q.nombre=q.it.b.s.nombre||'Superficie';});
+    m.vocS=m.n*w.vocC; m.vmpHs=m.n*w.vmpH; m.vmpCs=m.n*w.vmpC;
+    m.sup=m.parts.map(q=>q.it.b.s.nombre||'Superficie').join(' + '); m.supId=m.parts.map(q=>q.it.b.s.id).join('+');
+    res.mppts.push(m);});
   for(const it of items){
     const b=it.b, s=b.s, P=b.P, pick=it.pick;
-    const r={id:s.id,nombre:s.nombre||'Superficie',P,gen:0,fit:b.fit?b.fit.n:null,auto:b.auto,n:0,s:0,used:0,left:P,mppts:[],msgs:[],choices:it.choices||[]};
+    const r={id:s.id,nombre:s.nombre||'Superficie',P,gen:0,fit:b.fit?b.fit.n:null,auto:b.auto,n:0,nMin:0,s:0,used:0,left:P,mppts:[],msgs:[],choices:it.choices||[],bif:it.cx.g,txt:''};
     res.sups.push(r);
-    if(P===0){
+    const mine=mp.filter(m=>m.parts.some(q=>q.it===it));
+    if(P===0&&!mine.length){
       if(!b.auto)r.msgs.push(['av','Sin paneles cargados.']);
       else if(!b.fit)r.msgs.push(['av','Sin paneles: dibujala en la imagen, cargá sus medidas o escribí la cantidad.']);
-      else if(!b.fit.err)r.msgs.push(['av','No entra ningún panel con los retiros y pasillos de los criterios.']);
+      else if(!b.fit.err)r.msgs.push(['av','No entra ningún panel con los retiros, pasillos y obstáculos de los criterios.']);
       continue;
     }
-    if(!pick){
+    if(!mine.length){
       if(!it.cands.length){
         if(it.over>0)r.msgs.push([b.auto?'av':'er',`Con ${P} paneles no se arma un string de ${it.over}.`]);
         else r.msgs.push(b.auto?['av',`Entran ${P} paneles y no alcanzan para un string: el mínimo es ${w.nMin}.`]:['er',`${P} paneles no alcanzan para un string: el mínimo es ${w.nMin} por string.`]);
       } else r.msgs.push(['av',`Queda sin paneles: las entradas y la potencia ${cant>1?`de los ${cant} ${e.nombre}`:`del ${e.nombre}`} rinden más en las otras superficies${cant<pmx?'. Para usarla también, sumá un equipo en paralelo':''}.`]);
       r.P=0; r.left=0; continue;
     }
-    r.n=pick.n; r.s=pick.s; r.used=r.n*r.s;
+    const sdA=[], lnA=[];
+    for(const m of mine){const q=m.parts.find(x=>x.it===it); sdA.push(q.strs); lnA.push(m.n); r.mppts.push({idx:m.idx,unit:m.unit,inp:m.inp,strs:q.strs,n:m.n,shared:m.parts.length>1,mp:m});}
+    r.s=sdA.reduce((a,x)=>a+x,0); r.used=sdA.reduce((a,x,j)=>a+x*lnA[j],0); r.n=Math.max(...lnA); r.nMin=Math.min(...lnA); r.txt=lenTxt(sdA,lnA);
     if(b.auto){
       r.P=r.used;
-      if(b.fit&&b.fit.n-r.used>=r.n)r.msgs.push(['in',`Entran ${b.fit.n} paneles y se usan ${r.used}: es lo que admite${cant>1?'n':''} ${eqTxt}${items.filter(x=>x.pick&&x!==it).length?' junto con las otras superficies':''}.${cant<pmx?' Con otro equipo en paralelo se pueden usar más.':''}`]);
-      else if(b.fit&&b.fit.n>r.used)r.msgs.push(['in',`Entran ${b.fit.n} paneles y se usan ${r.used} para armar strings completos de ${r.n}.`]);
+      if(b.fit&&b.fit.n-r.used>=r.nMin)r.msgs.push(['in',`Entran ${b.fit.n} paneles y se usan ${r.used}: es lo que admite${cant>1?'n':''} ${eqTxt}${items.filter(x=>x.pick&&x!==it).length?' junto con las otras superficies':''}.${cant<pmx?' Con otro equipo en paralelo se pueden usar más.':''}`]);
+      else if(b.fit&&b.fit.n>r.used)r.msgs.push(['in',`Entran ${b.fit.n} paneles y se usan ${r.used} para armar strings completos.`]);
     }
+    if(r.n!==r.nMin)r.msgs.push(['in',`Strings de ${r.nMin} y de ${r.n} paneles en entradas MPPT distintas (${r.txt}): cada entrada lleva strings del mismo largo.`]);
+    for(const m of mine.filter(x=>x.parts.length>1)){const otras=m.parts.filter(q=>q.it!==it).map(q=>`«${q.it.b.s.nombre||'Superficie'}»`).join(' y ');
+      r.msgs.push(['av',`Comparte el MPPT ${m.inp}${cant>1||m.unit>1?' del equipo '+m.unit:''} con ${otras}: strings de ${m.n} paneles en paralelo que miran a lados distintos. El equipo lo admite porque tienen el mismo largo; esa entrada rinde algo menos que con una sola orientación.`]);}
     r.left=r.P-r.used; r.gen=r.used;
-    if(r.left>0)r.msgs.push(['er',`${r.left} panel${r.left>1?'es quedan':' queda'} sin conectar: con estos strings ${eqTxt} admite${cant>1?'n':''} ${r.used}. Cargá ${r.used} paneles o dejá la cantidad en automático${cant<pmx?', o sumá un equipo en paralelo':''}.`]);
+    if(r.left>0)r.msgs.push(['er',`${r.left} panel${r.left>1?'es quedan':' queda'} sin conectar: con estos strings ${eqTxt} admite${cant>1?'n':''} ${r.used}. Elegí ${r.used} en «Paneles a instalar» o dejala en automático${cant<pmx?', o sumá un equipo en paralelo':''}.`]);
     if(b.fit&&!b.fit.err&&r.P>b.fit.n)r.msgs.push(['av',`Cargaste ${r.P} paneles y en ${s.poly?'el dibujo':'las medidas'} entran ${b.fit.n}.`]);
-    // tensiones
-    const vocS=r.n*w.vocC, vmpHs=r.n*w.vmpH, vmpCs=r.n*w.vmpC, vocStc=r.n*num(p.voc);
+    // tensiones: el string más largo manda en frío y el más corto en calor
+    const vocS=r.n*w.vocC, vmpHs=r.nMin*w.vmpH, vmpCs=r.n*w.vmpC, vocStc=r.nMin*num(p.voc);
     r.vocS=vocS; r.vmpHs=vmpHs; r.vmpCs=vmpCs;
     if(vocS>w.vlim+1e-9)r.msgs.push(['er',`Voc en frío ${fmt(vocS,1)} V supera el límite de ${fmt(w.vlim)} V.`]);
     if(vmpHs<e.mpptMin)r.msgs.push(['er',`Vmp en calor ${fmt(vmpHs,1)} V queda bajo el mínimo MPPT de ${e.mpptMin} V.`]);
@@ -715,52 +796,68 @@ function designStrings(o){
     if(e.full&&(vmpHs<e.full[0]||vmpCs>e.full[1]))r.msgs.push(['av',`Fuera del rango de plena potencia (${e.full[0]} a ${e.full[1]} V): el equipo no entrega toda su potencia con este string.`]);
     if(e.vocMin&&vocStc<e.vocMin)r.msgs.push(['av',`Voc del string ${fmt(vocStc,1)} V, bajo el recomendado de ${e.vocMin} V.`]);
     if(e.vStart&&vocStc<e.vStart+10)r.msgs.push(['av',`Voc del string ${fmt(vocStc,1)} V, cerca de la tensión de arranque de ${e.vStart} V: con poca luz puede tardar en arrancar.`]);
-    // MPPT
-    const nM=needM(r.s,r.n), bs=Math.floor(r.s/nM), extra=r.s%nM;
-    for(let k=0;k<nM;k++){
-      const strs=bs+(k<extra?1:0);
-      const unit=Math.floor(mpptIdx/e.mppt)+1, inp=mpptIdx%e.mppt+1;
-      const m={idx:mpptIdx,unit,inp,sup:r.nombre,supId:r.id,strs,n:r.n,w:strs*r.n*pmax};
-      r.mppts.push(m); res.mppts.push(m); mpptIdx++;
-    }
+    if(r.bif>0)r.msgs.push(['in',`Panel bifacial: la corriente se verifica con un ${fmt(r.bif*100)} % más por la cara trasera. La generación no lo suma.`]);
     res.used+=r.used; res.leftover+=r.left;
   }
   res.dcW=res.used*pmax;
   orientMsgs(res);
-  // corriente por entrada
+  // corriente por entrada (con la ganancia bifacial de cada superficie)
   const ent=e.inp>1?'por entrada':'por MPPT';
-  const perIn=Math.max(1,...res.mppts.map(m=>Math.ceil(m.strs/e.inp)));
-  const iTot=perIn*imp, iscTot=perIn*isc;
-  if(iTot>e.iIn)msgs.push(['av',perIn===1?`Imp del panel ${fmt(imp,1)} A supera los ${fmt(e.iIn,1)} A ${ent}: en las horas de más sol se recorta cerca de un ${fmt((imp-e.iIn)/imp*100)} %.`:`Con ${perIn} strings en paralelo la corriente llega a ${fmt(iTot,1)} A y el equipo admite ${fmt(e.iIn,1)} A ${ent}: en las horas de más sol se recorta cerca de un ${fmt((iTot-e.iIn)/iTot*100)} %.`]);
-  if(e.iscIn&&e.iscSoft&&iscTot>e.iscIn)msgs.push(['av',`${perIn===1?'Isc del panel':`Con ${perIn} strings en paralelo el cortocircuito llega a`} ${fmt(iscTot,1)} A, más que los ${fmt(e.iscIn,1)} A ${e.iscSoft}. Confirmalo con BLUETTI.`]);
-  else if(e.iscIn&&iscTot>e.iscIn)msgs.push(['er',perIn===1?`Isc del panel ${fmt(isc,1)} A supera el máximo de ${fmt(e.iscIn)} A ${ent}.`:`Con ${perIn} strings en paralelo el cortocircuito llega a ${fmt(iscTot,1)} A y el máximo es ${fmt(e.iscIn)} A ${ent}.`]);
-  if(e.comb&&perIn>1)msgs.push(['in',`Cada entrada recibe hasta ${perIn} strings en paralelo: hace falta una caja combinadora con fusible por string.`]);
+  let wI=null; for(const m of mp){const per=Math.ceil(m.strs/e.inp); m.perIn=per; m.iTot=per*m.imp; m.iscTot=per*m.isc; if(!wI||m.iscTot>wI.iscTot)wI=m;}
+  if(wI){const perIn=wI.perIn, iTot=Math.max(...mp.map(m=>m.iTot)), iscTot=wI.iscTot, impX=Math.max(...mp.map(m=>m.imp)), iscX=Math.max(...mp.map(m=>m.isc));
+    if(iTot>e.iIn)msgs.push(['av',perIn===1?`Imp del panel ${fmt(impX,1)} A supera los ${fmt(e.iIn,1)} A ${ent}: en las horas de más sol se recorta cerca de un ${fmt((impX-e.iIn)/impX*100)} %.`:`Con ${perIn} strings en paralelo la corriente llega a ${fmt(iTot,1)} A y el equipo admite ${fmt(e.iIn,1)} A ${ent}: en las horas de más sol se recorta cerca de un ${fmt((iTot-e.iIn)/iTot*100)} %.`]);
+    if(e.iscIn&&e.iscSoft&&iscTot>e.iscIn)msgs.push(['av',`${perIn===1?'Isc del panel':`Con ${perIn} strings en paralelo el cortocircuito llega a`} ${fmt(iscTot,1)} A, más que los ${fmt(e.iscIn,1)} A ${e.iscSoft}. Confirmalo con BLUETTI.`]);
+    else if(e.iscIn&&iscTot>e.iscIn)msgs.push(['er',perIn===1?`Isc del panel ${fmt(iscX,1)} A supera el máximo de ${fmt(e.iscIn)} A ${ent}.`:`Con ${perIn} strings en paralelo el cortocircuito llega a ${fmt(iscTot,1)} A y el máximo es ${fmt(e.iscIn)} A ${ent}.`]);
+    if(e.comb&&mp.some(m=>m.perIn>1))msgs.push(['in',`Cada entrada recibe hasta ${Math.max(...mp.map(m=>m.perIn))} strings en paralelo: hace falta una caja combinadora con fusible por string (ver protecciones de referencia).`]);
+  }
   // MPPT disponibles
-  if(mpptIdx>slotsTotal)msgs.push(['er',`Hacen falta ${mpptIdx} entradas MPPT y ${cant>1?'los equipos tienen':'el equipo tiene'} ${slotsTotal}. ${cant<pmx?'Sumá un equipo en paralelo o ':''}juntá superficies con la misma orientación.`]);
+  if(mp.length>slotsTotal)msgs.push(['er',`Hacen falta ${mp.length} entradas MPPT y ${cant>1?'los equipos tienen':'el equipo tiene'} ${slotsTotal}. ${cant<pmx?'Sumá un equipo en paralelo o ':''}juntá superficies con la misma orientación.`]);
   // potencia por MPPT
-  if(e.pMppt){const over=res.mppts.filter(m=>m.w>e.pMppt); if(over.length){const mx=Math.max(...over.map(m=>m.w)); msgs.push(['av',`${over.length===res.mppts.length&&over.length>1?'Todas las entradas pasan':over.length>1?over.length+' entradas pasan':'Una entrada pasa'} los ${fmt(e.pMppt)} W nominales por MPPT (hasta ${fmt(mx)} W): se recorta en las horas pico. El máximo ${e.pMpptMax?'':'recomendado '}es ${fmt(e.pMpptMax||e.pRec/e.mppt)} W por MPPT.`]);}}
-  if(e.pMpptMax){const over=res.mppts.filter(m=>m.w>e.pMpptMax); if(over.length)msgs.push(['er',`${over.length===res.mppts.length&&over.length>1?'Todas las entradas superan':over.length>1?over.length+' entradas superan':'Una entrada supera'} la potencia máxima de ${fmt(e.pMpptMax)} W por MPPT (hasta ${fmt(Math.max(...over.map(m=>m.w)))} W).`]);}
+  if(e.pMppt){const over=mp.filter(m=>m.w>e.pMppt); if(over.length){const mx=Math.max(...over.map(m=>m.w)); msgs.push(['av',`${over.length===mp.length&&over.length>1?'Todas las entradas pasan':over.length>1?over.length+' entradas pasan':'Una entrada pasa'} los ${fmt(e.pMppt)} W nominales por MPPT (hasta ${fmt(mx)} W): se recorta en las horas pico. El máximo ${e.pMpptMax?'':'recomendado '}es ${fmt(e.pMpptMax||e.pRec/e.mppt)} W por MPPT.`]);}}
+  if(e.pMpptMax){const over=mp.filter(m=>m.w>e.pMpptMax); if(over.length)msgs.push(['er',`${over.length===mp.length&&over.length>1?'Todas las entradas superan':over.length>1?over.length+' entradas superan':'Una entrada supera'} la potencia máxima de ${fmt(e.pMpptMax)} W por MPPT (hasta ${fmt(Math.max(...over.map(m=>m.w)))} W).`]);}
   // potencia total
   const pRec=e.pRec*cant, pIn=e.pIn*cant;
   if(res.dcW>pRec)msgs.push(['er',`${fmt(res.dcW/1000,2)} kWp supera ${pRec===pIn?'la potencia FV máxima':'el arreglo máximo recomendado'} de ${fmt(pRec/1000,1)} kWp${cant>1?` para ${cant} equipos`:''}.`]);
   else if(res.dcW>pIn)msgs.push(['av',`${fmt(res.dcW/1000,2)} kWp supera la entrada de ${fmt(pIn/1000,1)} kW: se recorta en las horas pico (relación ${fmt(res.dcW/pIn,2)}).`]);
+  // recorte estimado: por MPPT (potencia nominal y corriente) y por el total del equipo
+  const lossG=clipFrac(res.dcW/pIn); res.clip={bySup:{},total:0,global:lossG};
+  for(const m of mp){const rP=e.pMppt?m.w/e.pMppt:0, rI=m.iTot/e.iIn; m.clip=clipFrac(Math.max(rP,rI));}
+  let wSum=0,lSum=0;
+  for(const r of res.sups){let ws=0,ls=0; for(const q of r.mppts){const W=q.strs*q.n*pmax; ws+=W; ls+=W*(1-q.mp.clip);} const L=ws?1-(ls/ws)*(1-lossG):0; res.clip.bySup[r.id]=L; wSum+=ws; lSum+=ws*L;}
+  res.clip.total=wSum?lSum/wSum:0;
+  if(res.clip.total>=0.005)msgs.push(['in',`Recorte estimado del equipo: ${fmt(res.clip.total*100,1)} % de la energía al año. Ya está descontado de la generación.`]);
+  mp.forEach(m=>m.parts.forEach(q=>{delete q.it;}));
+  const vm=vientoMsg(); if(vm)msgs.push(['av',vm]);
   const all=msgs.concat(...res.sups.map(r=>r.msgs));
   res.level=all.some(m=>m[0]==='er')?'er':(all.some(m=>m[0]==='av')?'av':'ok');
   res.ok=res.level!=='er'&&res.used>0;
   return res;
 }
+/* ganancia bifacial que se suma a la corriente para verificar el equipo (no a la generación) */
+function bifGain(s){if(!S.panel.bifacial)return 0; return Math.max(0,(s&&s.montaje==='plano'?(num(S.crit.bifPlano)??10):(num(S.crit.bifInc)??5)))/100;}
+/* recorte: fracción de la energía anual que se pierde según la relación entre la potencia de paneles y el límite del equipo.
+   Curva de referencia para sistemas fijos: alrededor de 1 % con relación 1,25 y 16 % con 2,0 (Good y Johnson, 2016). */
+function clipFrac(r){
+  const P=[[1,0],[1.1,0.001],[1.25,0.01],[1.5,0.05],[1.75,0.10],[2,0.16],[2.5,0.28],[3,0.38]];
+  if(!(r>1))return 0; if(r>=3)return 0.38;
+  for(let i=1;i<P.length;i++)if(r<=P[i][0]){const [x0,y0]=P[i-1],[x1,y1]=P[i]; return y0+(y1-y0)*(r-x0)/(x1-x0);}
+  return 0;
+}
 
 /* ================== PVGIS ================== */
+function pvEsp(s){const pv=s.pv, m=pv&&pv.mods; if(!m)return pv.esp; if(m.free&&m.building&&s.montaje!=='plano')return m.free.esp.map((v,i)=>(v+m.building.esp[i])/2); return (m.free||m.building||pv).esp;}
+/* techo inclinado con un solo archivo de los dos montajes */
+function pvParcial(s){const pv=s.pv; if(!pv||pv.archivo==='carga manual'||s.montaje==='plano')return false; const m=pv.mods||{free:true}; return !(m.free&&m.building);}
 function pvModViejo(pv){return !!pv&&pv.archivo!=='carga manual'&&pv.mod!==PV_TEC;}
 function supSig(s){return [fmt(num(s.incl),1),aspectOf(s.orient),fmt(num(S.crit.perdidas),1),hzString()].join('|');}
-function pvParams(s,opt){
+function pvParams(s,opt,mount){
   const l=loc(); if(!l)return null;
-  const q={lat:l.lat.toFixed(5),lon:l.lon.toFixed(5),peakpower:'1',loss:String(num(S.crit.perdidas)??14),pvtechchoice:PV_TEC};
+  const q={lat:l.lat.toFixed(5),lon:l.lon.toFixed(5),peakpower:'1',loss:String(num(S.crit.perdidas)??14),pvtechchoice:PV_TEC,mountingplace:mount||'free'};
   if(opt)q.optimalangles='1'; else {q.angle=String(num(s.incl)||0);q.aspect=String(aspectOf(s.orient));}
   q.usehorizon='1'; if(usaHz())q.userhorizon=hzString();
   return q;
 }
-function urlPV(s,opt){const q=pvParams(s,opt); if(!q)return null; return PVGIS+'PVcalc?'+new URLSearchParams(Object.assign(q,{outputformat:'json',browser:'1'})).toString();}
+function urlPV(s,opt,mount){const q=pvParams(s,opt,mount); if(!q)return null; return PVGIS+'PVcalc?'+new URLSearchParams(Object.assign(q,{outputformat:'json',browser:'1'})).toString();}
 function urlTMY(){const l=loc(); if(!l)return null; return PVGIS+'tmy?'+new URLSearchParams({lat:l.lat.toFixed(5),lon:l.lon.toFixed(5),outputformat:'json',browser:'1'}).toString();}
 async function detectPX(){
   if(!/^https?:/.test(location.protocol))return;
@@ -774,8 +871,17 @@ async function pxFetch(tool,params){
 }
 let pxBusy=false;
 async function pxSurface(id,opt){
-  const s=S.sup.find(x=>x.id===id); if(!s)return false; const q=pvParams(s,opt); if(!q){toast('Cargá las coordenadas del proyecto.');return false;}
-  try{const js=await pxFetch('PVcalc',q); ingest(js,'PVGIS '+fmtDate(),id); return true;}catch(e){toast(`«${s.nombre||'Superficie'}»: ${e.message}`);return false;}
+  const s=S.sup.find(x=>x.id===id); if(!s)return false; if(!loc()){toast('Cargá las coordenadas del proyecto.');return false;}
+  try{
+    if(usaHz()&&!relieve())await pxHz(true);
+    // techo inclinado: montaje libre e integrado, y se promedian
+    for(const mnt of (s.montaje!=='plano'&&!opt?['free','building']:['free'])){const js=await pxFetch('PVcalc',pvParams(s,opt,mnt)); ingest(js,'PVGIS '+fmtDate(),id);}
+    return true;
+  }catch(e){toast(`«${s.nombre||'Superficie'}»: ${e.message}`);return false;}
+}
+async function pxHz(quiet){
+  const l=loc(); if(!l){toast('Cargá las coordenadas del proyecto.');return false;}
+  try{const js=await pxFetch('printhorizon',{lat:l.lat.toFixed(5),lon:l.lon.toFixed(5)}); ingest(js,'PVGIS '+fmtDate(),null,quiet); return true;}catch(e){toast('Relieve: '+e.message);return false;}
 }
 async function pxTmy(){
   const l=loc(); if(!l){toast('Cargá las coordenadas del proyecto.');return false;}
@@ -783,7 +889,19 @@ async function pxTmy(){
 }
 function fmtDate(){return hoy().split('-').reverse().join('/');}
 function findDeep(o,pred,depth=0){if(!o||typeof o!=='object'||depth>8)return null; if(pred(o))return o; for(const k in o){const r=findDeep(o[k],pred,depth+1); if(r)return r;} return null;}
+/* perfil de horizonte de PVGIS: azimut 0 = sur, 90 = oeste, −90 = este (salvo que el archivo diga otra cosa) */
+function parseHZ(js){
+  const hp=findDeep(js,x=>Array.isArray(x)&&x.length>=8&&x.every(r=>r&&typeof r==='object'&&'H_hor' in r)); if(!hp)return null;
+  const desc=JSON.stringify((js.meta&&js.meta.outputs)||{}), northBased=/A[^}]{0,80}(0\s*=\s*N|north\s*=\s*0)/i.test(desc);
+  const raw=hp.map(r=>{const A=Number(r.A); return [Math.round((((northBased?A:A+180)%360+360)%360)*100)/100,Number(r.H_hor)||0];}).sort((a,b)=>a[0]-b[0]);
+  const pts=raw.filter((q,i)=>i===0||q[0]!==raw[i-1][0]); // −180 y 180 son el mismo punto
+  const at=x=>{for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length], bx=b[0]<=a[0]?b[0]+360:b[0], xx=x<a[0]?x+360:x; if(xx>=a[0]&&xx<=bx){const t=bx===a[0]?0:(xx-a[0])/(bx-a[0]); return a[1]+(b[1]-a[1])*t;}} return pts[0][1];};
+  const perfil=Array.from({length:360},(_,i)=>Math.max(0,Math.round(at(i)*10)/10));
+  const lc=findDeep(js,x=>x&&typeof x==='object'&&'latitude' in x&&'longitude' in x)||{};
+  return {tipo:'hz',perfil,lat:lc.latitude,lon:lc.longitude};
+}
 function parsePV(js){
+  const hz=parseHZ(js); if(hz)return hz;
   const monthly=findDeep(js,x=>Array.isArray(x)&&x.length===12&&x.every(r=>r&&typeof r==='object'&&'E_m' in r));
   if(monthly){
     const ms=monthly.slice().sort((a,b)=>(a.month||0)-(b.month||0));
@@ -796,7 +914,8 @@ function parsePV(js){
     const lc=ins.location||{};
     const db=ins.meteo_data&&ins.meteo_data.radiation_db||'';
     const tec=ins.pv_module&&ins.pv_module.technology!=null?String(ins.pv_module.technology):'';
-    return {tipo:'pv',esp:ms2.map(v=>v/(kwp||1)),slope,azi,opt,loss,lat:lc.latitude,lon:lc.longitude,db,tec};
+    const mt=String(fx&&fx.type||''), mount=/build|integr/i.test(mt)?'building':'free';
+    return {tipo:'pv',esp:ms2.map(v=>v/(kwp||1)),slope,azi,opt,loss,lat:lc.latitude,lon:lc.longitude,db,tec,mount};
   }
   const tmy=findDeep(js,x=>Array.isArray(x)&&x.length>0&&x[0]&&typeof x[0]==='object'&&'T2m' in x[0]);
   if(tmy){let mn=Infinity;for(const r of tmy){const v=Number(r.T2m);if(isFinite(v)&&v<mn)mn=v;} const lo=findDeep(js,x=>x&&!Array.isArray(x)&&x.location&&typeof x.location==='object'&&'latitude' in x.location); const lc=(lo&&lo.location)||{}; if(!isFinite(mn))return null; return {tipo:'tmy',tmin:mn,lat:lc.latitude,lon:lc.longitude,elev:lc.elevation};}
@@ -813,7 +932,7 @@ function readFiles(files,supId){
     rd.readAsText(f);
   });
 }
-function ingest(js,fname,supId){
+function ingest(js,fname,supId,quiet){
   const f={name:fname};
   {
     {
@@ -822,6 +941,8 @@ function ingest(js,fname,supId){
       const l=loc();
       if(l&&r.lat!=null&&(Math.abs(r.lat-l.lat)>0.05||Math.abs(r.lon-l.lon)>0.05))toast(`Ojo: "${f.name}" es de otra ubicación (${fmt(r.lat,3)}, ${fmt(r.lon,3)}).`);
       if(r.tipo==='tmy'){S.temp.tmin=r.tmin;S.temp.archivo=f.name;S.temp.fecha=hoy();S.temp.elev=r.elev;toast(`Temperatura mínima del año típico: ${fmt(r.tmin,1)} °C.`);commit(true);return;}
+      if(r.tipo==='hz'){const lv=loc(); S.relieve={perfil:r.perfil,archivo:f.name,fecha:hoy(),lat:r.lat!=null?r.lat:lv&&lv.lat,lon:r.lon!=null?r.lon:lv&&lv.lon};
+        if(!quiet){const mx=Math.max(...r.perfil); toast(`Relieve cargado: horizonte de hasta ${fmt(mx,1)}°.${usaHz()?' Volvé a bajar la generación de las superficies.':''}`);} commit(true); return;}
       const anual=r.esp.reduce((a,b)=>a+b,0);
       const angD=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
       const matches=s=>r.slope!=null&&r.azi!=null&&Math.abs((num(s.incl)||0)-r.slope)<0.6&&angD(aspectOf(s.orient),r.azi)<0.6;
@@ -834,7 +955,10 @@ function ingest(js,fname,supId){
         if(r.opt){s.incl=Math.round(r.slope);s.orient=Math.round(orientFromAspect(r.azi));}
         else if(r.slope!=null&&!matches(s)) toast(`"${f.name}" tiene ${fmt(r.slope)}° y orientación ${cardName(orientFromAspect(r.azi))}: no coincide con "${s.nombre}". Lo cargo igual.`);
         if(r.loss!=null&&Math.abs(r.loss-(num(S.crit.perdidas)||0))>0.05)toast(`El archivo usa ${fmt(r.loss,1)} % de pérdidas y los criterios dicen ${fmt(num(S.crit.perdidas),1)} %.`);
-        s.pv={esp:r.esp,anual,archivo:f.name,fecha:hoy(),sig:supSig(s),db:r.db,slope:r.slope,azi:r.azi,mod:PV_TEC,tec:r.tec};
+        // montaje libre e integrado se guardan aparte; en techo inclinado se promedian
+        const sig=supSig(s), prev=s.pv&&s.pv.sig===sig&&s.pv.mods&&!pvModViejo(s.pv)?s.pv.mods:{}, mods=Object.assign({},prev);
+        mods[r.mount||'free']={esp:r.esp,archivo:f.name,fecha:hoy(),db:r.db};
+        s.pv={esp:r.esp,anual,archivo:Object.values(mods).map(x=>x.archivo).filter((x,i,a)=>a.indexOf(x)===i).join(' + '),fecha:hoy(),sig,db:r.db,slope:r.slope,azi:r.azi,mod:PV_TEC,tec:r.tec,mods};
       }
       toast(`Cargado: ${fmt(anual)} kWh por kWp al año${targets.length>1?` en ${targets.length} superficies`:''}.`);
       commit(true);
@@ -851,10 +975,11 @@ function genCalc(st){
     const used=rr?rr.gen:Math.max(0,Math.floor(num(s.paneles)||0));
     const kwp=supKwp(s,used);
     const pv=s.pv; let m=null, est='falta';
-    if(pv&&pv.esp&&pv.esp.length===12){m=pv.esp.map(v=>v*kwp); est=pv.sig===supSig(s)&&!pvModViejo(pv)?'ok':'vieja'; if(est==='vieja')stale++; have++;}
+    const clip=st&&st.clip&&st.clip.bySup[s.id]||0;
+    if(pv&&pv.esp&&pv.esp.length===12){m=pvEsp(s).map(v=>v*kwp*(1-clip)); est=pv.sig===supSig(s)&&!pvModViejo(pv)?'ok':'vieja'; if(est==='vieja')stale++; have++;}
     else if(kwp>0)missing++;
     if(m)m.forEach((v,i)=>months[i]+=v);
-    per.push({s,kwp,used,m,anual:m?m.reduce((a,b)=>a+b,0):null,est});
+    per.push({s,kwp,used,m,anual:m?m.reduce((a,b)=>a+b,0):null,est,clip});
   }
   const anual=months.reduce((a,b)=>a+b,0), kwpT=per.reduce((a,b)=>a+b.kwp,0);
   return {months,anual,kwpT,per,have,missing,stale,esp:kwpT>0?anual/kwpT:null};
@@ -1028,7 +1153,8 @@ function renderLists(){
     <div class="head"><div class="ttl">${esc(s.nombre||'Superficie')}</div><span data-genpill="${s.id}"></span></div>
     <div class="row">
       ${PX?`<button class="btn" data-pvauto="${s.id}">Calcular con PVGIS</button>${s.montaje==='plano'?`<button class="btn sec" data-pvautoopt="${s.id}">Calcular con ángulo óptimo</button>`:''}`:''}
-      <a class="btn${PX?' sec':''}" data-pvlink="${s.id}" data-dl="pv" target="_blank" rel="noopener">Descargar archivo de PVGIS</a>
+      <a class="btn${PX?' sec':''}" data-pvlink="${s.id}" data-dl="pv" target="_blank" rel="noopener">${s.montaje!=='plano'?'Descargar montaje libre':'Descargar archivo de PVGIS'}</a>
+      ${s.montaje!=='plano'?`<a class="btn${PX?' sec':''}" data-pvlinkb="${s.id}" data-dl="pv" target="_blank" rel="noopener">Descargar montaje integrado</a>`:''}
       ${s.montaje==='plano'&&!PX?`<a class="btn sec" data-pvopt="${s.id}" data-dl="pv" target="_blank" rel="noopener">Archivo con ángulo óptimo</a>`:''}
       <button class="btn sec" data-pvfile="${s.id}">Cargar archivo</button>
       <button class="btn sec sm" data-pvman="${s.id}">Cargar a mano</button>
@@ -1041,7 +1167,8 @@ function renderLists(){
 }
 
 function renderSup(st){
-  const sug=tiltSug(), e=EQ[S.equipo.modelo], pmx=parMax(e);
+  const sug=tiltSug(), e=EQ[S.equipo.modelo], pmx=parMax(e), vm=vientoMsg();
+  $('#supAviso').innerHTML=vm?`<div class="msg av" style="margin-bottom:12px">${esc(vm)}${(num(S.crit.retiro)||50)<100?' <button class="btn sm" id="bRet100">Usar retiro de 1 m</button>':''}</div>`:'';
   let more=null; // con un equipo más en paralelo
   for(const s of S.sup){
     const o=$(`[data-supout="${s.id}"]`); if(!o)continue;
@@ -1050,7 +1177,7 @@ function renderSup(st){
     let h=`${cardName(num(s.orient))} · ${fmt(kwp,2)} kWp`;
     if(s.montaje==='plano'&&sug!=null)h+=` · Inclinación sugerida para el máximo anual: <b>${sug}°</b> ${Number(num(s.incl))!==sug?`<button class="btn sm sec" data-tiltsug="${s.id}">Usar ${sug}°</button>`:''}`;
     if(s.montaje==='inclinado')h+=' · <span class="hint">Usá la pendiente real del techo.</span>';
-    if(r&&r.s)h+=`<br>Strings: ${r.s} × ${r.n} paneles`;
+    if(r&&r.s)h+=`<br>Strings: ${r.txt} paneles`;
     if(r)for(const m of r.msgs)if(m[0]==='er'||(m[0]==='av'&&/Queda sin|Cargaste|menos por kWp|Mira al/.test(m[1])))h+=`<div class="msg ${m[0]}">${esc(m[1])}</div>`;
     o.innerHTML=h;
     const fo=$(`[data-fitout="${s.id}"]`), man=$(`[data-manual="${s.id}"]`);
@@ -1077,6 +1204,7 @@ function renderSup(st){
       if(r.P<f.n&&st.cant<pmx&&(isAuto(s)||r.left>0)){if(!more)more=designStrings({cant:st.cant+1}); const r2=more.sups.find(x=>x.id===s.id); if(r2&&r2.P>r.P)t+=` Con ${st.cant+1} equipos en paralelo entrarían ${fmt(r2.P)}.`;}
       if(!isAuto(s))t+=` <button class="btn sm sec" data-panauto="${s.id}">Volver al máximo</button>`;
     } else if(!isAuto(s)&&f.n!==(num(s.paneles)||0))t+=` <button class="btn sm" data-usefit="${s.id}" data-n="${f.n}">Usar ${f.n} paneles</button>`;
+    if(r&&r.P>0){const pw=pesoSup(s,r.P); if(pw)t+=`<br><span class="hint">${esc(pesoTxt(pw))}</span>`;}
     fo.innerHTML=t;
   }
 }
@@ -1089,8 +1217,8 @@ function panField(s,r,st){
     let sel=box.querySelector('select');
     if(!sel){box.innerHTML=`<select class="i" data-pan="${s.id}"></select>`; sel=box.querySelector('select');}
     const cur=isAuto(s)?'':String(Math.floor(num(s.paneles)||0)), au=isAuto(s)?r:designStrings({auto:[s.id]}).sups.find(x=>x.id===s.id);
-    let o=`<option value="">Automático: ${au?`${fmt(au.P)}${au.s?` · ${au.s} × ${au.n}`:''}`:'máximo'}</option>`;
-    o+=ch.filter(c=>!(isAuto(s)&&au&&c.n===au.P)).map(c=>`<option value="${c.n}">${fmt(c.n)} · ${c.s} × ${c.per}</option>`).join('');
+    let o=`<option value="">Automático: ${au?`${fmt(au.P)}${au.s?` · ${au.txt}`:''}`:'máximo'}</option>`;
+    o+=ch.filter(c=>!(isAuto(s)&&au&&c.n===au.P)).map(c=>`<option value="${c.n}">${fmt(c.n)} · ${c.txt}</option>`).join('');
     if(cur&&!ch.some(c=>String(c.n)===cur))o+=`<option value="${cur}">${fmt(Number(cur))} · no se conectan todos</option>`;
     o+=`<option value="otra">Escribir otra cantidad…</option>`;
     if(sel.innerHTML!==o)sel.innerHTML=o;
@@ -1110,6 +1238,12 @@ function renderObs(){
 }
 function renderSombras(){
   const l=loc(); $('#mesSel').value=mes; $('#mesLbl').textContent=MESES_L[mes-1];
+  { const u=urlHZ(), a=$('#lHz'), r=relieve(); if(u){a.href=u;a.style.pointerEvents='';a.style.opacity='';}else{a.removeAttribute('href');a.style.pointerEvents='none';a.style.opacity='.5';}
+    $('#bHzAuto').style.display=PX?'':'none';
+    $('#hzPill').innerHTML=r?'<span class="pill ok">Cargado</span>':usaHz()?'<span class="pill av">Falta</span>':'<span class="pill nf">No hace falta</span>';
+    let mx=0,md=0; if(r)r.perfil.forEach((v,i)=>{if(v>mx){mx=v;md=i;}});
+    $('#hzOut').innerHTML=r?`Relieve de PVGIS (${esc(r.archivo)}): el horizonte más alto es de ${fmt(mx,1)}° hacia el ${cardName(md).toLowerCase()}. ${usaHz()?'Se suma a los obstáculos que se mandan a PVGIS.':''}`
+      :usaHz()?'Hay obstáculos cargados: bajá el relieve y cargalo acá para que PVGIS no lo pierda. Después volvé a bajar los archivos de generación.':'Sin obstáculos cargados, PVGIS usa su propio relieve y no hace falta bajarlo.'; }
   if(!l){$('#sunOut').innerHTML='<p class="hint">Cargá las coordenadas del proyecto (paso 1).</p>';$('#shadeOut').innerHTML='';return;}
   $('#sunOut').innerHTML=svgSun(l.lat,mes)+`<p class="hint">Gris: obstáculos. En rojo, el tramo del día elegido en que el sol queda tapado. Las curvas grises son el 21 de diciembre, los equinoccios y el 21 de junio.</p>`;
   const sh=shadeByMonth(l.lat);
@@ -1130,14 +1264,17 @@ function renderGen(st,gen){
     td.src==='manual'?`Se usa la mínima cargada a mano: <b>${fmt(td.t,1)} °C</b>.`:'Hasta cargarla se usa −5 °C, que no alcanza para la Patagonia ni para zonas de altura.';
   for(const p of gen.per){
     const s=p.s, a=$(`[data-pvlink="${s.id}"]`); if(!a)continue;
-    const u2=urlPV(s,false); if(u2){a.href=u2;a.style.pointerEvents='';a.style.opacity='';}else{a.removeAttribute('href');a.style.pointerEvents='none';a.style.opacity='.5';}
+    const u2=urlPV(s,false,'free'); if(u2){a.href=u2;a.style.pointerEvents='';a.style.opacity='';}else{a.removeAttribute('href');a.style.pointerEvents='none';a.style.opacity='.5';}
+    const ab=$(`[data-pvlinkb="${s.id}"]`), u2b=urlPV(s,false,'building'); if(ab){if(u2b){ab.href=u2b;ab.style.pointerEvents='';ab.style.opacity='';}else{ab.removeAttribute('href');ab.style.pointerEvents='none';ab.style.opacity='.5';}}
     const ao=$(`[data-pvopt="${s.id}"]`); if(ao){const u3=urlPV(s,true); if(u3)ao.href=u3;}
-    const ub=$(`[data-urlbox="${s.id}"]`); if(ub&&ub.style.display!=='none')ub.innerHTML=u2?`<div class="urlbox">${esc(u2)}</div><div class="row" style="margin-top:6px"><button class="btn sec sm" data-copy="${s.id}">Copiar enlace</button></div>`:'<span class="hint">Cargá las coordenadas para armar el enlace.</span>';
+    const ub=$(`[data-urlbox="${s.id}"]`); if(ub&&ub.style.display!=='none')ub.innerHTML=u2?`<div class="urlbox">${esc(u2)}</div>${ab&&u2b?`<div class="urlbox" style="margin-top:6px">${esc(u2b)}</div>`:''}<div class="row" style="margin-top:6px"><button class="btn sec sm" data-copy="${s.id}">Copiar enlace</button></div>`:'<span class="hint">Cargá las coordenadas para armar el enlace.</span>';
     const pill=$(`[data-genpill="${s.id}"]`), out=$(`[data-genout="${s.id}"]`);
-    pill.innerHTML=p.est==='ok'?'<span class="pill ok">Con datos</span>':p.est==='vieja'?'<span class="pill av">Desactualizada</span>':'<span class="pill nf">Sin datos</span>';
+    pill.innerHTML=p.est==='ok'&&pvParcial(s)?'<span class="pill av">Falta un archivo</span>':p.est==='ok'?'<span class="pill ok">Con datos</span>':p.est==='vieja'?'<span class="pill av">Desactualizada</span>':'<span class="pill nf">Sin datos</span>';
     let h=`${fmt(num(s.incl))}° de inclinación · ${cardName(num(s.orient))} · ${fmt(p.kwp,2)} kWp${usaHz()?' · con obstáculos':''}`;
     if(!l)h+='<br><span class="hint">Cargá las coordenadas para armar el enlace.</span>';
-    if(s.pv&&s.pv.esp){h+=`<br>${fmt(s.pv.esp.reduce((x,y)=>x+y,0))} kWh por kWp al año → <b>${fmt(p.anual)} kWh al año</b> · ${esc(s.pv.archivo)}${s.pv.db?' · '+esc(s.pv.db):''}`;
+    if(s.pv&&s.pv.esp){const m2=s.pv.mods||{}, prom=m2.free&&m2.building&&s.montaje!=='plano';
+      h+=`<br>${fmt(pvEsp(s).reduce((x,y)=>x+y,0))} kWh por kWp al año${prom?' (promedio de montaje libre e integrado)':''}${p.clip>=0.005?`, menos ${fmt(p.clip*100,1)} % de recorte del equipo`:''} → <b>${fmt(p.anual)} kWh al año</b> · ${esc(s.pv.archivo)}${s.pv.db?' · '+esc(s.pv.db):''}`;
+      if(p.est==='ok'&&pvParcial(s))h+=`<div class="msg av">En techo inclinado se promedian dos archivos: falta el de montaje ${m2.building?'libre':'integrado'}. Por ahora se usa solo el ${m2.building?'integrado, que da un poco menos':'libre, que da un poco más'}.</div>`;
       if(p.est==='vieja')h+=s.pv.sig===supSig(s)?`<div class="msg av">Se calculó con el modelo anterior de silicio cristalino. Volvé a descargarlo: el modelo 2025 de PVGIS da entre un 2 y un 3 % más.</div>`:`<div class="msg av">Cambió la inclinación, la orientación, las pérdidas o los obstáculos desde que se descargó. Volvé a abrir PVGIS y cargá el archivo nuevo.</div>`;}
     out.innerHTML=h;
   }
@@ -1151,7 +1288,7 @@ function renderStrings(st){
   for(const m of all)h+=`<div class="msg ${m[0]}">${esc(m[1])}</div>`;
   if(st.mppts.length){
     h+=`<h3>Asignación de entradas</h3><div class="tbw"><table class="tb"><tr><th>Entrada</th><th>Superficie</th><th class="n">Strings × paneles</th><th class="n">Voc a ${st.w?fmt(st.w.T,1):''} °C</th><th class="n">Vmp a ${st.w?fmt(st.w.Tc):''} °C</th><th class="n">Potencia</th></tr>`+
-      st.mppts.map(m=>{const r=st.sups.find(x=>x.id===m.supId);return `<tr><td class="nowrap">${st.cant>1||m.unit>1?'Equipo '+m.unit+' · ':''}MPPT ${m.inp}</td><td>${esc(m.sup)}</td><td class="n">${m.strs} × ${m.n}</td><td class="n">${fmt(r.vocS,1)} V</td><td class="n">${fmt(r.vmpHs,1)} V</td><td class="n">${fmt(m.w)} W</td></tr>`;}).join('')+
+      st.mppts.map(m=>`<tr><td class="nowrap">${st.cant>1||m.unit>1?'Equipo '+m.unit+' · ':''}MPPT ${m.inp}</td><td>${esc(m.sup)}</td><td class="n">${m.strs} × ${m.n}</td><td class="n">${fmt(m.vocS,1)} V</td><td class="n">${fmt(m.vmpHs,1)} V</td><td class="n">${fmt(m.w)} W</td></tr>`).join('')+
       `<tr><td colspan="5"><b>Total conectado</b></td><td class="n"><b>${fmt(st.dcW/1000,2)} kWp</b></td></tr></table></div>`;
   }
   $('#strOut').innerHTML=h;
@@ -1159,11 +1296,12 @@ function renderStrings(st){
 
 /* ================== informe ================== */
 function renderReport(st,gen,op){
-  op=Object.assign({vl:5,shade:true,siteH:270,chartH:190},op||{});
+  op=Object.assign({vl:5,shade:true,siteH:270,chartH:190,siteH3:300,peso:true},op||{});
   const P=S.proyecto,l=loc(),e=EQ[S.equipo.modelo], td=tminDis();
   const titulo=P.nombre||'Proyecto fotovoltaico';
   const M=S.marca, ED='contenteditable="true" spellcheck="false"';
-  const foot=n=>`<div class="foot"><div class="fl"><span class="ed" ${ED} data-ed="empresa" data-ph="Empresa">${esc(M.empresa)}</span></div><div class="fr"><span class="ed${isPh(M.asesor)?' ph':''}" ${ED} data-ed="asesor" data-ph="Asesor, teléfono, email">${esc(M.asesor)}</span><br><span class="pg">Pág. ${n} de 2</span></div></div>`;
+  const NP=S.crit.anexo!==false&&!st.noFV&&st.mppts.length?3:2;
+  const foot=n=>`<div class="foot"><div class="fl"><span class="ed" ${ED} data-ed="empresa" data-ph="Empresa">${esc(M.empresa)}</span></div><div class="fr"><span class="ed${isPh(M.asesor)?' ph':''}" ${ED} data-ed="asesor" data-ph="Asesor, teléfono, email">${esc(M.asesor)}</span><br><span class="pg">Pág. ${n} de ${NP}</span></div></div>`;
   const head=`<div class="ph"><img src="${LOGO}" alt="BLUETTI"><div class="dist"><span class="ed" ${ED} data-ed="dist" data-ph="Texto">${esc(M.dist)}</span><img class="dlogo${M.logo?' custom':''}" src="${M.logo||LOGO_NAVAL}" alt="Logo del distribuidor" title="Clic: cambiar el logo · Clic derecho: volver al original"></div></div>`;
   const site=siteComposite(), conDib=S.sup.some(x=>x.poly&&x.poly.length>=3);
   const panelTxt=[S.panel.marca,S.panel.modelo].filter(Boolean).join(' ');
@@ -1190,12 +1328,12 @@ function renderReport(st,gen,op){
       <table class="tb"><tr><th>Superficie</th><th>Montaje</th><th class="n">Inclinación</th><th>Orientación</th><th class="n">Paneles</th><th class="n">kWp</th><th class="n">kWh por año</th></tr>${supRows}</table>
       <h4 class="st">Generación mensual estimada</h4>
       ${gen.have?svgBars(gen.months,{u:'kWh',labels:true,h:site?op.chartH:230,key:'kWh por mes'}):'<p class="note">Falta cargar los datos de PVGIS.</p>'}
-      <p class="note" style="margin:0">Fuente: PVGIS 5.3, Centro Común de Investigación de la Comisión Europea${gen.per.find(p=>p.s.pv&&p.s.pv.db)?', base '+esc(gen.per.find(p=>p.s.pv&&p.s.pv.db).s.pv.db):''}. ${gen.per.every(p=>!p.s.pv||!pvModViejo(p.s.pv))?'Modelo de silicio cristalino 2025. ':''}Incluye ${fmt(num(S.crit.perdidas),1)} % de pérdidas del sistema${usaHz()?' y las sombras de los obstáculos cargados':''}.</p>
+      <p class="note" style="margin:0">Fuente: PVGIS 5.3, Centro Común de Investigación de la Comisión Europea${gen.per.find(p=>p.s.pv&&p.s.pv.db)?', base '+esc(gen.per.find(p=>p.s.pv&&p.s.pv.db).s.pv.db):''}. ${gen.per.every(p=>!p.s.pv||!pvModViejo(p.s.pv))?'Modelo de silicio cristalino 2025. ':''}${gen.per.some(p=>p.s.montaje!=='plano'&&p.s.pv&&p.s.pv.mods&&p.s.pv.mods.free&&p.s.pv.mods.building)?'En techos inclinados, promedio de montaje libre e integrado. ':''}${st.clip&&st.clip.total>=0.005?`Descuenta ${fmt(st.clip.total*100,1)} % de recorte estimado del equipo. `:''}Incluye ${fmt(num(S.crit.perdidas),1)} % de pérdidas del sistema${usaHz()?' y las sombras de los obstáculos cargados':''}.</p>
     </div>${foot(1)}</section>`;
   const rank={er:0,av:1,in:2,ok:3}, allMsgs=st.msgs.concat(...st.sups.map(r=>r.msgs.map(m=>[m[0],`${r.nombre}: ${m[1]}`]))).map((m,i)=>[m,i]).sort((a,b)=>(rank[a[0][0]]-rank[b[0][0]])||a[1]-b[1]).map(x=>x[0]);
   const grp=[]; for(const m of st.mppts){const g=grp[grp.length-1]; if(g&&g.supId===m.supId&&g.unit===m.unit&&g.strs===m.strs&&g.n===m.n)g.inps.push(m.inp); else grp.push(Object.assign({},m,{inps:[m.inp]}));}
   const lst=a=>a.length===1?String(a[0]):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
-  const strRows=grp.map(m=>{const r=st.sups.find(x=>x.id===m.supId),k=m.inps.length>1;return `<tr><td>${st.cant>1||m.unit>1?'Equipo '+m.unit+' · ':''}MPPT ${lst(m.inps)}</td><td>${esc(m.sup)}</td><td class="n">${m.strs} × ${m.n}${k?' en cada una':''}</td><td class="n">${fmt(r.vocS,1)} V</td><td class="n">${fmt(r.vmpHs,1)} V</td><td class="n">${fmt(m.w)} W${k?' c/u':''}</td></tr>`;}).join('');
+  const strRows=grp.map(m=>{const k=m.inps.length>1;return `<tr><td>${st.cant>1||m.unit>1?'Equipo '+m.unit+' · ':''}MPPT ${lst(m.inps)}</td><td>${esc(m.sup)}</td><td class="n">${m.strs} × ${m.n}${k?' en cada una':''}</td><td class="n">${fmt(m.vocS,1)} V</td><td class="n">${fmt(m.vmpHs,1)} V</td><td class="n">${fmt(m.w)} W${k?' c/u':''}</td></tr>`;}).join('');
   const sh=l?shadeByMonth(l.lat):null;
   const obsTxt=S.obs.filter(o=>num(o.altura)>0&&num(o.dist)>0).map(o=>`${esc(o.nombre||'Obstáculo')}: hacia el ${cardName(num(o.dir)).toLowerCase()}, ${fmt(num(o.altura),1)} m sobre los paneles a ${fmt(num(o.dist),1)} m`).join(' · ');
   const p2=`<section class="page">${head}
@@ -1212,23 +1350,90 @@ function renderReport(st,gen,op){
       <div class="disc">Diseño preliminar hecho con ${S.plano.tipo==='plano'?'el plano del proyecto':'imágenes satelitales'} y datos de PVGIS. Antes de instalar hay que relevar el sitio: medidas, ángulos, estructura del techo, obstrucciones y sombras. La generación es una estimación de un año típico y puede variar según el clima de cada año. El instalador es responsable del diseño final y de que la instalación cumpla la reglamentación vigente.</div>
       <div class="sign"><div>Firma y aclaración del instalador</div><div>Matrícula o registro</div></div>
     </div>${foot(2)}</section>`;
-  $('#report').innerHTML=p1+p2;
+  let p3='';
+  if(NP===3){
+    const siteL=conDib?siteComposite({labels:true,R:714/op.siteH3}):null, pr=protRef(st), prGrp=[];
+    for(const x of pr){const g=prGrp[prGrp.length-1], en=`${st.cant>1||x.m.unit>1?'E'+x.m.unit+' · ':''}MPPT ${x.m.inp}`;
+      if(g&&g.fus.txt===x.fus.txt&&g.secc===x.secc&&g.dps===x.dps){g.last=x; g.ents.push(en); g.txt=`${g.first.txt.split(' a ')[0]} a ${x.txt.split(' a ').pop()}`; g.ent=g.ents.length>2?`${g.ents.length} entradas (${g.ents[0]} a ${en})`:g.ents.join(' y ');}
+      else prGrp.push(Object.assign({},x,{first:x,ents:[en],ent:en}));}
+    const pesoRows=gen.per.map(p=>{const r=st.sups.find(x=>x.id===p.s.id), pw=r&&r.P>0?pesoSup(p.s,r.P):null; return pw?`<tr><td>${esc(p.s.nombre||'Superficie')}</td><td class="n">${fmt(r.P)}</td><td class="n">${fmt(pw.area,1)} m²</td><td class="n">${fmt(pw.total)} kg</td><td class="n">${pw.plano?`${fmt(pw.lo)} a ${fmt(pw.hi)}`:fmt(pw.lo,1)} kg/m²</td></tr>`:'';}).join('');
+    p3=`<section class="page">${head}
+    <div class="bd" style="padding-top:16px">
+      <h4 class="st">Anexo para el instalador · plano de strings</h4>
+      ${siteL?`<div class="siteimg" style="height:${op.siteH3}px"><img src="${siteL}" alt=""></div><div class="leg">${legendItems(st).map(i=>`<span><i style="background:${i.c}"></i>${esc(i.t)}</span>`).join('')}</div>`:'<p class="note" style="margin:0">Sin dibujo sobre imagen: la numeración de strings sigue la tabla.</p>'}
+      <h4 class="st">Unifilar simplificado</h4>
+      ${svgUnifilar(st)}
+      <h4 class="st">Protecciones de referencia</h4>
+      <table class="tb"><tr><th>Strings</th><th>Entradas</th><th>Fusible por string</th><th>Seccionador DC</th><th>Descargador DC</th></tr>${prGrp.map(x=>`<tr><td class="nowrap">${x.txt}</td><td>${x.ent}</td><td>${x.fus.txt}</td><td>${x.secc}</td><td>${x.dps}</td></tr>`).join('')}</table>
+      <p class="note" style="margin:0">Con Voc en frío e Isc del panel${st.sups.some(r=>r.bif>0)?' más la ganancia bifacial':''}. En CA: termomagnética, diferencial y descargador tipo 2 según la ficha del equipo. Cable solar H1Z2Z2-K de 4 o 6 mm², conectores de la misma marca y modelo, y estructura a la puesta a tierra.</p>
+      ${pesoRows&&op.peso?`<h4 class="st">Peso sobre el techo</h4><table class="tb"><tr><th>Superficie</th><th class="n">Paneles</th><th class="n">Área de paneles</th><th class="n">Peso de paneles</th><th class="n">Con estructura</th></tr>${pesoRows}</table>`:''}
+      <div class="disc">Referencias orientativas para el instalador. Cada valor se verifica con la ficha del panel, la del equipo y la reglamentación AEA 90364-7-712, y la estructura y su fijación las verifica un calculista.</div>
+    </div>${foot(3)}</section>`;
+  }
+  $('#report').innerHTML=p1+p2+p3;
   $('#repState').textContent=st.level==='er'?'El diseño tiene errores: revisalos antes de entregar.':!gen.have?'Faltan los datos de generación.':'';
   fitReport();
   if(!op.fit){
     const over=pg=>{const bd=pg&&pg.querySelector('.bd'),ft=pg&&pg.querySelector('.foot'); if(!bd||!ft||!bd.offsetParent)return false; return bd.getBoundingClientRect().bottom>ft.getBoundingClientRect().top-2;};
-    const pgs=$$('#report .page'); const o1=over(pgs[0]), o2=over(pgs[1]);
-    if(o1||o2){
+    const pgs=$$('#report .page'); const o1=over(pgs[0]), o2=over(pgs[1]), o3=over(pgs[2]);
+    if(o1||o2||o3){
       const n=Object.assign({},op,{fit:true});
-      for(let i=0;i<8;i++){
-        if(o1){if(n.siteH>200)n.siteH-=35; else if(n.chartH>150)n.chartH-=20;}
-        if(o2){if(n.vl>3)n.vl--; else if(n.shade)n.shade=false; else if(n.vl>1)n.vl--;}
-        renderReport(st,gen,n); const q=$$('#report .page'); if(!over(q[0])&&!over(q[1]))break;
+      for(let i=0;i<10;i++){
+        const q0=$$('#report .page');
+        if(over(q0[0])){if(n.siteH>200)n.siteH-=35; else if(n.chartH>150)n.chartH-=20;}
+        if(over(q0[1])){if(n.vl>3)n.vl--; else if(n.shade)n.shade=false; else if(n.vl>1)n.vl--;}
+        if(over(q0[2])){if(n.siteH3>200)n.siteH3-=40; else if(n.peso)n.peso=false;}
+        renderReport(st,gen,n); const q=$$('#report .page'); if(!over(q[0])&&!over(q[1])&&!over(q[2]))break;
       }
     }
   }
 }
 function fitReport(){const w=$('#repWrap').clientWidth; if(!w)return; const sc=Math.min(1,w/794); const r=$('#report'); r.style.transform=sc<1?`scale(${sc})`:''; r.style.width='794px'; r.style.margin=sc<1?'0':'0 auto'; $('#repWrap').style.height=sc<1?(r.scrollHeight*sc)+'px':'';}
+
+/* ================== anexo para el instalador ================== */
+/* número de cada string (S1, S2…) por entrada, en el orden de las entradas */
+function strRanges(st){let k=0; return st.mppts.map(m=>{const a=k+1; k+=m.strs; return {m,a,b:k,txt:m.strs>1?`S${a} a S${k}`:`S${a}`};});}
+const STD_FUS=[10,12,15,16,20,25,30,32,35,40,50,63], STD_V=[600,800,1000,1100,1500];
+const upStd=(v,arr)=>arr.find(x=>x>=v-1e-9)||Math.ceil(v);
+/* protecciones de referencia por entrada (orientativas: las verifica el instalador) */
+function protRef(st){
+  const e=st.e, fusMax=num(S.panel.fusible);
+  return strRanges(st).map(({m,txt})=>{
+    const per=Math.ceil(m.strs/e.inp), isc=m.isc, vdc=m.vocS;
+    let fus;
+    if(per<3)fus={txt:'No hace falta (hasta 2 strings en paralelo)'};
+    else if(fusMax>0&&(per-1)*isc<=fusMax)fus={txt:`No hace falta: ${per-1} × ${fmt(isc,1)} A no supera el fusible máximo del panel (${fmt(fusMax)} A)`};
+    else{const In=upStd(1.5*isc,STD_FUS); fus={txt:`gPV de ${In} A, ${upStd(vdc,STD_V)} V DC, en positivo y negativo de cada string`+(fusMax>0&&In>fusMax?`. Ojo: supera el fusible máximo del panel (${fmt(fusMax)} A)`:''),In};}
+    return {m,txt,per,fus,secc:`${upStd(vdc,STD_V)} V DC y ${fmt(Math.ceil(1.25*per*isc))} A o más por entrada`,dps:`Tipo 2, Ucpv de ${upStd(vdc*1.0,STD_V)} V o más`,vdc,isc};
+  });
+}
+/* unifilar simplificado: strings → (caja combinadora) → seccionador y DPS → MPPT del equipo → salida de CA */
+function svgUnifilar(st){
+  const e=st.e, rs=strRanges(st), MAXR=10, rows=rs.slice(0,MAXR), rh=26, gap=22, W=714;
+  // posición de cada fila: un espacio entre equipos para el nombre
+  let y=6; const ys=rows.map((r,i)=>{if(i>0&&r.m.unit!==rows[i-1].m.unit)y+=gap; const v=y; y+=rh; return v;});
+  const H=y+gap+(rs.length>MAXR?14:0);
+  let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;font-family:Barlow,sans-serif;font-size:11px">`;
+  const box=(x,y,w,h,t,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${fill||'#fff'}" stroke="#1d2a33" stroke-width="1"/><text x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle" fill="#1d2a33">${t}</text>`;
+  const line=(x1,y1,x2,y2,c)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c||'#1d2a33'}" stroke-width="1.4"/>`;
+  rows.forEach((r,i)=>{
+    const cy=ys[i]+rh/2, m=r.m, per=Math.ceil(m.strs/e.inp), col=MP_COL[m.idx%MP_COL.length];
+    g+=`<rect x="4" y="${cy-8}" width="10" height="16" fill="${col}"/>`;
+    g+=`<text x="20" y="${cy+4}" fill="#1d2a33"><tspan font-weight="700">${r.txt}</tspan> · ${m.strs} × ${m.n} paneles</text>`;
+    let x=196; g+=line(176,cy,x,cy,col);
+    if(per>=2){g+=box(x,cy-9,96,18,per>=3?'Caja c/ fusibles':'Caja (2 en paralelo)','#f7fbfd'); x+=96; g+=line(x,cy,x+12,cy,col); x+=12;} else {g+=line(x,cy,x+108,cy,col); x+=108;}
+    g+=box(x,cy-9,84,18,'Seccionador DC','#f7fbfd'); x+=84; g+=line(x,cy,x+12,cy,col); x+=12;
+    g+=box(x,cy-9,62,18,'DPS DC','#f7fbfd'); x+=62; g+=line(x,cy,486,cy,col);
+    g+=`<text x="494" y="${cy+4}" fill="#1d2a33">MPPT ${m.inp}</text>`;
+  });
+  [...new Set(rows.map(r=>r.m.unit))].forEach(u=>{
+    const ii=rows.map((r,i)=>r.m.unit===u?i:-1).filter(i=>i>=0), y0=ys[ii[0]]+1, y1=ys[ii[ii.length-1]]+rh-1, cy=(y0+y1)/2;
+    g+=`<rect x="486" y="${y0}" width="110" height="${y1-y0}" rx="5" fill="none" stroke="#0aa3d8" stroke-width="2"/>`;
+    g+=`<text x="541" y="${y1+14}" text-anchor="middle" fill="#0a7fa8" font-weight="700">${esc(e.nombre.replace('BLUETTI ',''))}${st.cant>1?' · equipo '+u:''} · batería integrada</text>`;
+    g+=line(596,cy,614,cy); g+=box(614,cy-11,96,22,'Protección CA','#f7fbfd');});
+  if(rs.length>MAXR)g+=`<text x="4" y="${H-4}" fill="#55616b">Y ${rs.length-MAXR} entradas más: ver la tabla de conexión.</text>`;
+  return g+'</svg>';
+}
 
 /* ================== exportar ================== */
 function download(name,obj){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
@@ -1242,7 +1447,7 @@ function cotData(){
     potencia_kWp:Math.round(gen.kwpT*1000)/1000,
     generacion:{anual_kWh:gen.have?Math.round(gen.anual):null,especifica_kWh_kWp:gen.esp?Math.round(gen.esp):null,mensual_kWh:gen.have?gen.months.map(v=>Math.round(v)):null,completa:gen.have>0&&!gen.missing&&!gen.stale,fuente:'PVGIS 5.3',modelo:PV_TEC,perdidas_pct:num(S.crit.perdidas)},
     superficies:gen.per.map(p=>({nombre:p.s.nombre,medicion:p.s.poly&&p.s.poly.length>=3?(S.plano.tipo==='plano'?'plano':'imagen'):'manual',area_m2:(()=>{const lay=p.s.poly&&p.s.poly.length>=3?layoutPoly(p.s):null;return lay&&!lay.err?Math.round(lay.areaReal*10)/10:null;})(),montaje:p.s.montaje,inclinacion:num(p.s.incl),orientacion:num(p.s.orient),paneles:p.used,kWp:Math.round(p.kwp*1000)/1000,anual_kWh:p.anual!=null?Math.round(p.anual):null,mensual_kWh:p.m?p.m.map(v=>Math.round(v)):null})),
-    strings:st.mppts.map(m=>({equipo:m.unit,mppt:m.inp,superficie:m.sup,strings:m.strs,paneles_por_string:m.n,potencia_W:m.w})),
+    strings:st.mppts.map(m=>({equipo:m.unit,mppt:m.inp,superficie:m.sup,strings:m.strs,paneles_por_string:m.n,potencia_W:m.w,compartida:m.parts.length>1})),
     verificacion:{estado:st.level,tmin_diseno_C:td.t,tmin_fuente:td.src,tcelda_C:num(S.crit.tcelda)}};
 }
 
@@ -1270,6 +1475,9 @@ document.addEventListener('click',e=>{
   if(t.id==='bCvCancel'){cv.mode='';cv.tmp=[];cv.pts=[];$('#escForm').style.display='none';cvUI();return;}
   if(t.id==='bCvUndo'){cv.tmp.pop();cvUI();return;}
   if(t.id==='bCvClose'){cvClose();return;}
+  if(t.id==='bZoneDel'){S.plano.zonas=(S.plano.zonas||[]).filter(z=>z.id!==cv.zsel); cv.zsel=null; commit(true); cvUI(); toast('Obstáculo borrado.'); return;}
+  if(t.id==='bZoneOff'){cv.zsel=null; cvUI(); return;}
+  if(t.id==='bRet100'){S.crit.retiro=100; bindStatic(); commit(true); toast('Retiro perimetral de 1 m.'); return;}
   if(t.dataset.pvauto||t.dataset.pvautoopt){const id=t.dataset.pvauto||t.dataset.pvautoopt; t.disabled=true; const old=t.textContent; t.textContent='Calculando…'; pxSurface(id,!!t.dataset.pvautoopt).finally(()=>{t.disabled=false;t.textContent=old;}); return;}
   if(t.dataset.pvurl){const b=$(`[data-urlbox="${t.dataset.pvurl}"]`); b.style.display=b.style.display==='none'?'block':'none'; renderAll(); return;}
   if(t.dataset.copy){const s=S.sup.find(x=>x.id===t.dataset.copy), u=s&&urlPV(s,false); if(u&&navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast('Enlace copiado.'),()=>toast('No se pudo copiar: seleccioná el texto.')); return;}
@@ -1287,7 +1495,7 @@ document.addEventListener('keydown',e=>{
   if(cur!=='superficies'||/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable)return;
   if(e.key==='Escape'&&cv.mode){cv.mode='';cv.tmp=[];cv.pts=[];$('#escForm').style.display='none';cvUI();}
   else if(e.key==='Backspace'&&cv.mode==='dibujar'&&cv.tmp.length){e.preventDefault();cv.tmp.pop();cvUI();}
-  else if(e.key==='Enter'&&cv.mode==='dibujar'&&cv.tmp.length>=3){cvClose();}
+  else if(e.key==='Enter'&&(cv.mode==='dibujar'||cv.mode==='zona')&&cv.tmp.length>=3){cvClose();}
 });
 document.addEventListener('paste',e=>{const t=e.target; if(t.classList&&t.classList.contains('ed')){e.preventDefault(); const x=(e.clipboardData||window.clipboardData).getData('text').replace(/\s+/g,' '); document.execCommand('insertText',false,x);}});
 $('#report').addEventListener('click',e=>{if(e.target.classList.contains('dlogo'))$('#fLogo').click();});
@@ -1302,12 +1510,14 @@ $('#cvSup').onchange=e=>{cv.sel=e.target.value; if(cv.mode==='dibujar'||cv.mode=
 $('#bPolyDel').onclick=()=>{const s=selSup(); if(!s||!s.poly)return; s.poly=null; s.edge=null; cv.mode=''; commit(true); cvUI();};
 $('#bEscOk').onclick=()=>{const m=num($('#escM').value); if(!(m>0)){toast('Escribí la distancia en metros.');return;} S.plano.esc={a:cv.pts[0],b:cv.pts[1],m}; cv.pts=[]; cv.mode=''; $('#escForm').style.display='none'; commit(false); cvUI(); toast(`Escala: ${fmt(m,2)} m entre los dos puntos.`);};
 $('#bEscX').onclick=()=>{cv.pts=[];cv.mode='';$('#escForm').style.display='none';cvUI();};
-$('#bPvAll').onclick=async()=>{const b=$('#bPvAll'); if(pxBusy)return; pxBusy=true; b.disabled=true; b.textContent='Calculando…'; let ok=0; for(const s of S.sup){if((num(s.paneles)||0)>0&&await pxSurface(s.id,false))ok++;} await pxTmy(); pxBusy=false; b.disabled=false; b.textContent='Calcular todo con PVGIS'; toast(`Listo: ${ok} superficie${ok!==1?'s':''} y la temperatura mínima.`);};
+$('#bPvAll').onclick=async()=>{const b=$('#bPvAll'); if(pxBusy)return; pxBusy=true; b.disabled=true; b.textContent='Calculando…'; let ok=0; const stx=designStrings(); for(const s of S.sup){const r=stx.sups.find(x=>x.id===s.id); if((r?r.P:0)>0&&await pxSurface(s.id,false))ok++;} await pxTmy(); pxBusy=false; b.disabled=false; b.textContent='Calcular todo con PVGIS'; toast(`Listo: ${ok} superficie${ok!==1?'s':''} y la temperatura mínima.`);};
 $('#bTmyAuto').onclick=async()=>{const b=$('#bTmyAuto'); b.disabled=true; await pxTmy(); b.disabled=false;};
 $('#bSupAdd').onclick=()=>{const n={id:uid(),nombre:'Superficie '+(S.sup.length+1),montaje:'inclinado',incl:20,orient:0,paneles:'',L:'',W:'',disp:'auto',nStr:'',poly:null,edge:null,dir:null,ridge:null}; S.sup.push(n); cv.sel=n.id; commit(true); cvUI();};
 $('#bObsAdd').onclick=()=>{S.obs.push({id:uid(),nombre:'',dir:0,altura:'',dist:'',ancho:''});commit(true);};
 $('#mesSel').oninput=e=>{mes=Number(e.target.value);renderSombras();};
 $('#bPvFiles').onclick=()=>{pvTarget=null;$('#fPv').click();};
+$('#bHzFile').onclick=()=>{pvTarget=null;$('#fPv').click();};
+$('#bHzAuto').onclick=async()=>{const b=$('#bHzAuto'); b.disabled=true; await pxHz(false); b.disabled=false;};
 $('#fPv').onchange=e=>{readFiles(e.target.files,pvTarget);pvTarget=null;e.target.value='';};
 const dz=$('#dropAll');
 ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over');}));
