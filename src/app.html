@@ -130,7 +130,6 @@ table.tb td.n{white-space:nowrap}
   .ed:focus{background:rgba(14,149,204,.22);box-shadow:0 0 0 1px var(--acc)}
   .ed:empty{display:inline-block;min-width:3ch;min-height:1em;vertical-align:bottom}
   .ed:empty::before{content:attr(data-ph);color:#9aa8b2;font-style:italic;font-weight:400}
-  .page .foot .ed.ph{background:rgba(255,231,163,.22);color:#ffe7a3}
   .page .ph img.dlogo:hover{outline:2px dashed var(--acc);outline-offset:3px}
 }
 #cvWrap{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#d5dee5}
@@ -189,7 +188,7 @@ table.tb td.n{white-space:nowrap}
 <body>
 
 <div id="bar">
-  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v1.9</small></div>
+  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v1.10</small></div>
   <button class="sec" id="bNew" title="Empezar un proyecto vacío">Nuevo</button>
   <button class="sec" id="bOpen" title="Abrir un proyecto guardado (.json)">Abrir</button>
   <button id="bSave" title="Guardar el proyecto en un archivo .json">Guardar</button>
@@ -272,6 +271,7 @@ table.tb td.n{white-space:nowrap}
       <label class="f">Temperatura de celda en verano <span class="u">(°C)</span><input class="i" data-k="crit.tcelda" data-num inputmode="decimal"></label>
       <label class="f">Margen sobre la mínima de PVGIS <span class="u">(°C)</span><input class="i" data-k="crit.margen" data-num inputmode="decimal"></label>
       <label class="f">Pérdidas del sistema en PVGIS <span class="u">(%)</span><input class="i" data-k="crit.perdidas" data-num inputmode="decimal"></label>
+      <label class="f">Calor de paneles sobre techo inclinado <span class="u">(%)</span><input class="i" data-k="crit.calorTecho" data-num inputmode="decimal"></label>
       <label class="f">Retiro perimetral <span class="u">(cm, mínimo 40)</span><input class="i" data-k="crit.retiro" data-num inputmode="decimal"></label>
       <label class="f">Separación entre paneles <span class="u">(cm, grampas)</span><input class="i" data-k="crit.sep" data-num inputmode="decimal"></label>
       <label class="f">Pasillos de mantenimiento<select class="i" data-k="crit.pasillo"><option value="auto">Automático</option><option value="0">Sin pasillos</option><option value="1">Cada fila</option><option value="2">Cada 2 filas</option><option value="3">Cada 3 filas</option><option value="4">Cada 4 filas</option></select></label>
@@ -280,7 +280,7 @@ table.tb td.n{white-space:nowrap}
       <label class="f">Despeje alrededor de obstáculos del techo <span class="u">(cm)</span><input class="i" data-k="crit.despeje" data-num inputmode="decimal"></label>
       <label class="f">Filas en techo plano<select class="i" data-k="crit.filas"><option value="mediodia">Libres a las 12 h (21 jun)</option><option value="10a14">Libres de 10 a 14 h (21 jun)</option></select></label>
     </div>
-    <p class="hint" style="margin:10px 0 0">Pasillos en automático: en techos inclinados con más de 3 filas, un pasillo cada 2 filas en vertical o cada 4 en horizontal, para llegar a cada panel sin pisar otro. En techos planos el paso entre filas ya sirve de pasillo. El largo máximo de bloque corta las filas largas en tramos iguales, con un pasillo entre tramos.</p>
+    <p class="hint" style="margin:10px 0 0">Pasillos en automático: en techos inclinados con más de 3 filas, un pasillo cada 2 filas en vertical o cada 4 en horizontal, para llegar a cada panel sin pisar otro. En techos planos el paso entre filas ya sirve de pasillo. El largo máximo de bloque corta las filas largas en tramos iguales, con un pasillo entre tramos. PVGIS calcula con paneles bien ventilados; sobre un techo inclinado se calientan más, y la generación de esas superficies se descuenta en el porcentaje de <i>Calor de paneles sobre techo inclinado</i>.</p>
   </div>
 </section>
 
@@ -352,7 +352,7 @@ table.tb td.n{white-space:nowrap}
   <div class="card soft" id="pvWeb">
     <div class="head"><div class="ttl">PVGIS en la web</div><span id="pvMode"></span></div>
     <div class="row"><a class="btn sec" href="https://re.jrc.ec.europa.eu/pvg_tools/es/" target="_blank" rel="noopener">Abrir PVGIS</a><button class="btn" id="bPvAll" style="display:none">Calcular todo con PVGIS</button></div>
-    <p class="hint" style="margin:8px 0 0">Para revisar los datos o bajarlos a mano: en «Sistema FV conectado a red», cargá la ubicación, la tecnología silicio cristalino 2025, 1 kWp y las pérdidas de los criterios. En PVGIS el azimut 0 es el sur, 180 el norte, −90 el este y 90 el oeste. Bajá el resultado en JSON y arrastralo acá.</p>
+    <p class="hint" style="margin:8px 0 0">Para revisar los datos o bajarlos a mano: en «Sistema FV conectado a red», cargá la ubicación, la tecnología silicio cristalino 2025, montaje libre, 1 kWp y las pérdidas de los criterios. En PVGIS el azimut 0 es el sur, 180 el norte, −90 el este y 90 el oeste. Bajá el resultado en JSON y arrastralo acá.</p>
   </div>
   <div class="drop" id="dropAll">Arrastrá acá uno o varios archivos de PVGIS, también directo desde la barra de descargas del navegador, o <button class="btn sm" id="bPvFiles">elegí los archivos</button><input type="file" id="fPv" accept=".json,application/json" multiple hidden></div>
   <div class="card" style="margin-top:14px">
@@ -391,7 +391,7 @@ table.tb td.n{white-space:nowrap}
 const LOGO='data:image/png;base64,/*LOGO*/';
 const LOGO_NAVAL='data:image/png;base64,/*NAVAL*/';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const VERSION='1.9';
+const VERSION='1.10';
 
 /* ================== equipos ================== */
 const EQ={
@@ -432,7 +432,7 @@ const DOY15=[15,46,74,105,135,166,196,227,258,288,319,349];
 const DIAS_MES=[31,28,31,30,31,30,31,31,30,31,30,31];
 const PVGIS='https://re.jrc.ec.europa.eu/api/v5_3/';
 const PV_TEC='crystSi2025'; // modelo de silicio cristalino 2025 de PVGIS: coeficientes de paneles actuales, incluidos PERC
-const MARCA_DEF={dist:'Distribuidor oficial',logo:null,empresa:'Naval Motor S.A. · navalmotor.com/bluetti',asesor:'[Asesor comercial] · [Teléfono] · [Email]'};
+const MARCA_DEF={dist:'Distribuidor oficial',logo:null,empresa:'Naval Motor S.A. · navalmotor.com/bluetti',asesor:''};
 function marcaGuardada(){try{const m=JSON.parse(localStorage.getItem('bluetti-fv-marca')||'null');return m&&typeof m==='object'?Object.assign({},MARCA_DEF,m):Object.assign({},MARCA_DEF);}catch(_){return Object.assign({},MARCA_DEF);}}
 let PX=null;
 
@@ -446,7 +446,7 @@ function DEF(){return {
   plano:{src:null,w:0,h:0,nombre:'',tipo:'',esc:null,norte:0,zonas:[]},
   panel:{marca:'',modelo:'',pmax:550,voc:49.6,vmp:41.6,isc:14,imp:13.2,bvoc:-0.27,bvmp:-0.35,largo:2278,ancho:1134,peso:'',fusible:'',bifacial:false,ejemplo:true},
   equipo:{modelo:'EP760',cant:1,vlim:500,modo:'red'},
-  crit:{tcelda:70,margen:5,perdidas:14,retiro:50,sep:2,filas:'mediodia',usarHorizonte:true,pasillo:'auto',pasilloAncho:60,bloque:20,bifInc:5,bifPlano:10,despeje:50,anexo:true},
+  crit:{tcelda:70,margen:5,perdidas:14,retiro:50,sep:2,filas:'mediodia',usarHorizonte:true,pasillo:'auto',pasilloAncho:60,bloque:20,bifInc:5,bifPlano:10,despeje:50,calorTecho:2,anexo:true},
   sup:[{id:uid(),nombre:'Techo principal',montaje:'inclinado',incl:20,orient:0,paneles:'',L:'',W:'',disp:'auto',nStr:'',poly:null,edge:null,dir:null,ridge:null}],
   obs:[],
   temp:{tmin:null,archivo:'',fecha:'',elev:null,manual:''}
@@ -472,9 +472,10 @@ function getK(path){return path.split('.').reduce((o,k)=>o==null?undefined:o[k],
 function setK(path,val){const ks=path.split('.');let o=S;for(let i=0;i<ks.length-1;i++){o=o[ks[i]];}o[ks[ks.length-1]]=val;}
 function num(v){if(v===''||v==null)return null;if(typeof v==='number')return isFinite(v)?v:null;const t=String(v).trim().replace(/\s/g,'').replace(',','.');if(t==='')return null;const n=Number(t);return isFinite(n)?n:null;}
 function fmt(v,d=0){if(v==null||!isFinite(v))return '—';return Number(v).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function fmtP(v){v=Math.round(v*10)/10; return fmt(v,v%1?1:0);}
 function fmtIn(v){if(v==null)return '';return String(v).replace('.',',');}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200);}
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms||3200);}
 const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
 
 /* ================== coordenadas ================== */
@@ -637,7 +638,7 @@ function relEst(s){const l=loc(), eqd=l&&l.lat>0?180:0, t=rad(num(s.incl)||0), D
 /* superficies que miran hacia el polo: avisar, y con datos de PVGIS decir cuánto menos generan */
 function orientMsgs(res){
   const l=loc(), eqd=l&&l.lat>0?180:0, act=res.sups.filter(r=>r.P>0);
-  const spec=r=>{const s=S.sup.find(x=>x.id===r.id); return s&&s.pv&&s.pv.esp&&s.pv.sig===supSig(s)?pvEsp(s).reduce((a,b)=>a+b,0):null;};
+  const spec=r=>{const s=S.sup.find(x=>x.id===r.id); return s&&pvOK(s)?pvEsp(s).reduce((a,b)=>a+b,0):null;};
   const sp=act.map(r=>({r,v:spec(r)})).filter(x=>x.v!=null), best=sp.reduce((a,b)=>!a||b.v>a.v?b:a,null);
   for(const r of act){
     const s=S.sup.find(x=>x.id===r.id); if(!s||(num(s.incl)||0)<5)continue;
@@ -706,7 +707,7 @@ function designStrings(o){
     fixSlots+=it.pick.need; fixW+=it.pick.W; }
   // automáticas: se reparten las entradas y la potencia que quedan para generar lo más posible
   const autos=items.filter(it=>it.b.auto&&it.cands.length);
-  const yieldOf=it=>{const s=it.b.s; if(s.pv&&s.pv.esp&&s.pv.sig===supSig(s))return pvEsp(s).reduce((x,y)=>x+y,0); return null;};
+  const yieldOf=it=>{const s=it.b.s; if(pvOK(s))return pvEsp(s).reduce((x,y)=>x+y,0); return null;};
   const allPv=autos.every(it=>yieldOf(it)!=null);
   // diferencias de menos de un 3 % no cuentan: ahí manda el orden de la lista (y conviene el techo inclinado, que lleva menos estructura)
   const ymax=allPv?Math.max(1,...autos.map(yieldOf)):1;
@@ -845,9 +846,16 @@ function clipFrac(r){
 }
 
 /* ================== PVGIS ================== */
-function pvEsp(s){const pv=s.pv, m=pv&&pv.mods; if(!m)return pv.esp; if(m.free&&m.building&&s.montaje!=='plano')return m.free.esp.map((v,i)=>(v+m.building.esp[i])/2); return (m.free||m.building||pv).esp;}
+/* un solo archivo por superficie (montaje libre); en techo inclinado se descuenta el calor de los paneles sobre el techo.
+   Un archivo viejo de montaje integrado ya trae ese calor y no se descuenta. */
+function pvBase(s){const pv=s.pv, m=pv&&pv.mods; if(m&&m.free)return {esp:m.free.esp,mount:'free'}; if(m&&m.building)return {esp:m.building.esp,mount:'building'}; return {esp:pv.esp,mount:null};}
+function calorF(s){return s.montaje!=='plano'?Math.max(0,1-(num(S.crit.calorTecho)??2)/100):1;}
+function pvEsp(s){const b=pvBase(s), f=b.mount==='building'?1:calorF(s); return b.esp.map(v=>v*f);}
 /* techo inclinado con un solo archivo de los dos montajes */
-function pvParcial(s){const pv=s.pv; if(!pv||pv.archivo==='carga manual'||s.montaje==='plano')return false; const m=pv.mods||{free:true}; return !(m.free&&m.building);}
+/* el archivo cargado no es de esta superficie (otra inclinación u orientación) */
+function pvNoCoincide(s){const pv=s.pv; if(!pv||pv.slope==null||pv.azi==null||pv.archivo==='carga manual')return false;
+  return Math.abs((num(s.incl)||0)-pv.slope)>=0.6||Math.abs(((aspectOf(s.orient)-pv.azi)%360+540)%360-180)>=0.6;}
+function pvOK(s){return !!(s.pv&&s.pv.esp&&s.pv.sig===supSig(s)&&!pvNoCoincide(s));}
 function pvModViejo(pv){return !!pv&&pv.archivo!=='carga manual'&&pv.mod!==PV_TEC;}
 function supSig(s){return [fmt(num(s.incl),1),aspectOf(s.orient),fmt(num(S.crit.perdidas),1),hzString()].join('|');}
 function pvParams(s,opt,mount){
@@ -874,8 +882,7 @@ async function pxSurface(id,opt){
   const s=S.sup.find(x=>x.id===id); if(!s)return false; if(!loc()){toast('Cargá las coordenadas del proyecto.');return false;}
   try{
     if(usaHz()&&!relieve())await pxHz(true);
-    // techo inclinado: montaje libre e integrado, y se promedian
-    for(const mnt of (s.montaje!=='plano'&&!opt?['free','building']:['free'])){const js=await pxFetch('PVcalc',pvParams(s,opt,mnt)); ingest(js,'PVGIS '+fmtDate(),id);}
+    {const js=await pxFetch('PVcalc',pvParams(s,opt,'free')); ingest(js,'PVGIS '+fmtDate(),id);}
     return true;
   }catch(e){toast(`«${s.nombre||'Superficie'}»: ${e.message}`);return false;}
 }
@@ -951,12 +958,14 @@ function ingest(js,fname,supId,quiet){
       else if(!r.opt)targets=S.sup.filter(matches);
       if(r.opt&&!supId){toast(`Ángulo óptimo según PVGIS: ${fmt(r.slope)}° de inclinación, orientación ${cardName(orientFromAspect(r.azi))}. Cargalo desde el botón de la superficie para aplicarlo.`);return;}
       if(!targets.length){toast(`"${f.name}": ${fmt(r.slope)}° y orientación ${cardName(orientFromAspect(r.azi))} no coinciden con ninguna superficie.`);return;}
+      if(supId&&!r.opt&&r.slope!=null&&r.azi!=null&&!matches(targets[0])){const s=targets[0];
+        toast(`No lo cargué: "${f.name}" es de ${fmt(r.slope)}° y orientación ${cardName(orientFromAspect(r.azi))}, y «${s.nombre}» tiene ${fmt(num(s.incl))}° y ${cardName(num(s.orient))}. Bajalo desde el botón de esa superficie.`,8000); return;}
       for(const s of targets){
         if(r.opt){s.incl=Math.round(r.slope);s.orient=Math.round(orientFromAspect(r.azi));}
-        else if(r.slope!=null&&!matches(s)) toast(`"${f.name}" tiene ${fmt(r.slope)}° y orientación ${cardName(orientFromAspect(r.azi))}: no coincide con "${s.nombre}". Lo cargo igual.`);
         if(r.loss!=null&&Math.abs(r.loss-(num(S.crit.perdidas)||0))>0.05)toast(`El archivo usa ${fmt(r.loss,1)} % de pérdidas y los criterios dicen ${fmt(num(S.crit.perdidas),1)} %.`);
-        // montaje libre e integrado se guardan aparte; en techo inclinado se promedian
+        // un archivo por montaje; se usa el de montaje libre (ver pvBase)
         const sig=supSig(s), prev=s.pv&&s.pv.sig===sig&&s.pv.mods&&!pvModViejo(s.pv)?s.pv.mods:{}, mods=Object.assign({},prev);
+        if((r.mount||'free')==='free')for(const k of Object.keys(mods))delete mods[k];
         mods[r.mount||'free']={esp:r.esp,archivo:f.name,fecha:hoy(),db:r.db};
         s.pv={esp:r.esp,anual,archivo:Object.values(mods).map(x=>x.archivo).filter((x,i,a)=>a.indexOf(x)===i).join(' + '),fecha:hoy(),sig,db:r.db,slope:r.slope,azi:r.azi,mod:PV_TEC,tec:r.tec,mods};
       }
@@ -976,13 +985,14 @@ function genCalc(st){
     const kwp=supKwp(s,used);
     const pv=s.pv; let m=null, est='falta';
     const clip=st&&st.clip&&st.clip.bySup[s.id]||0;
-    if(pv&&pv.esp&&pv.esp.length===12){m=pvEsp(s).map(v=>v*kwp*(1-clip)); est=pv.sig===supSig(s)&&!pvModViejo(pv)?'ok':'vieja'; if(est==='vieja')stale++; have++;}
+    if(pv&&pv.esp&&pv.esp.length===12&&pv.sig===supSig(s)&&pvNoCoincide(s)){est='nocoincide'; if(kwp>0)missing++;}
+    else if(pv&&pv.esp&&pv.esp.length===12){m=pvEsp(s).map(v=>v*kwp*(1-clip)); est=pv.sig===supSig(s)&&!pvModViejo(pv)?'ok':'vieja'; if(est==='vieja')stale++; have++;}
     else if(kwp>0)missing++;
     if(m)m.forEach((v,i)=>months[i]+=v);
     per.push({s,kwp,used,m,anual:m?m.reduce((a,b)=>a+b,0):null,est,clip});
   }
-  const anual=months.reduce((a,b)=>a+b,0), kwpT=per.reduce((a,b)=>a+b.kwp,0);
-  return {months,anual,kwpT,per,have,missing,stale,esp:kwpT>0?anual/kwpT:null};
+  const anual=months.reduce((a,b)=>a+b,0), kwpT=per.reduce((a,b)=>a+b.kwp,0), kwpD=per.reduce((a,b)=>a+(b.m?b.kwp:0),0);
+  return {months,anual,kwpT,per,have,missing,stale,esp:kwpD>0?anual/kwpD:null};
 }
 
 /* ================== gráficos ================== */
@@ -1153,8 +1163,7 @@ function renderLists(){
     <div class="head"><div class="ttl">${esc(s.nombre||'Superficie')}</div><span data-genpill="${s.id}"></span></div>
     <div class="row">
       ${PX?`<button class="btn" data-pvauto="${s.id}">Calcular con PVGIS</button>${s.montaje==='plano'?`<button class="btn sec" data-pvautoopt="${s.id}">Calcular con ángulo óptimo</button>`:''}`:''}
-      <a class="btn${PX?' sec':''}" data-pvlink="${s.id}" data-dl="pv" target="_blank" rel="noopener">${s.montaje!=='plano'?'Descargar montaje libre':'Descargar archivo de PVGIS'}</a>
-      ${s.montaje!=='plano'?`<a class="btn${PX?' sec':''}" data-pvlinkb="${s.id}" data-dl="pv" target="_blank" rel="noopener">Descargar montaje integrado</a>`:''}
+      <a class="btn${PX?' sec':''}" data-pvlink="${s.id}" data-dl="pv" target="_blank" rel="noopener">Descargar archivo de PVGIS</a>
       ${s.montaje==='plano'&&!PX?`<a class="btn sec" data-pvopt="${s.id}" data-dl="pv" target="_blank" rel="noopener">Archivo con ángulo óptimo</a>`:''}
       <button class="btn sec" data-pvfile="${s.id}">Cargar archivo</button>
       <button class="btn sec sm" data-pvman="${s.id}">Cargar a mano</button>
@@ -1192,6 +1201,7 @@ function renderSup(st){
     if(f.rowLen>12)t+=` <span class="pill av">Tramos de ${fmt(f.rowLen,1)} m: prever junta de dilatación en los perfiles cada 12 m</span>`;
     if(!drawn&&(num(S.crit.retiro)||50)<40)t+=` <span class="pill av">Retiro llevado al mínimo de 40 cm</span>`;
     if(drawn&&inc&&!f.fromEdge)t+=` <span class="pill av">Marcá el alero o la cumbrera para orientar los paneles</span>`;
+    if(drawn&&f.snapped)t+=` Filas paralelas al borde del techo que mira al ${cardName(deg360(f.bearing)).toLowerCase()}.`;
     if(drawn&&f.fromEdge&&angDiff(f.bearing,num(s.orient)||0)>2)t+=` <button class="btn sm sec" data-useor="${s.id}" data-or="${deg360(f.bearing)}">Usar la orientación del dibujo: ${cardName(deg360(f.bearing))}</button>`;
     if(r&&!st.noFV&&st.w){
       const eqN=st.cant>1?'los '+st.cant+' equipos':'el '+e.nombre, mx=r.choices.length?r.choices[0].n:0, kw=n=>fmt(n*(num(S.panel.pmax)||0)/1000,2);
@@ -1265,16 +1275,15 @@ function renderGen(st,gen){
   for(const p of gen.per){
     const s=p.s, a=$(`[data-pvlink="${s.id}"]`); if(!a)continue;
     const u2=urlPV(s,false,'free'); if(u2){a.href=u2;a.style.pointerEvents='';a.style.opacity='';}else{a.removeAttribute('href');a.style.pointerEvents='none';a.style.opacity='.5';}
-    const ab=$(`[data-pvlinkb="${s.id}"]`), u2b=urlPV(s,false,'building'); if(ab){if(u2b){ab.href=u2b;ab.style.pointerEvents='';ab.style.opacity='';}else{ab.removeAttribute('href');ab.style.pointerEvents='none';ab.style.opacity='.5';}}
     const ao=$(`[data-pvopt="${s.id}"]`); if(ao){const u3=urlPV(s,true); if(u3)ao.href=u3;}
-    const ub=$(`[data-urlbox="${s.id}"]`); if(ub&&ub.style.display!=='none')ub.innerHTML=u2?`<div class="urlbox">${esc(u2)}</div>${ab&&u2b?`<div class="urlbox" style="margin-top:6px">${esc(u2b)}</div>`:''}<div class="row" style="margin-top:6px"><button class="btn sec sm" data-copy="${s.id}">Copiar enlace</button></div>`:'<span class="hint">Cargá las coordenadas para armar el enlace.</span>';
+    const ub=$(`[data-urlbox="${s.id}"]`); if(ub&&ub.style.display!=='none')ub.innerHTML=u2?`<div class="urlbox">${esc(u2)}</div><div class="row" style="margin-top:6px"><button class="btn sec sm" data-copy="${s.id}">Copiar enlace</button></div>`:'<span class="hint">Cargá las coordenadas para armar el enlace.</span>';
     const pill=$(`[data-genpill="${s.id}"]`), out=$(`[data-genout="${s.id}"]`);
-    pill.innerHTML=p.est==='ok'&&pvParcial(s)?'<span class="pill av">Falta un archivo</span>':p.est==='ok'?'<span class="pill ok">Con datos</span>':p.est==='vieja'?'<span class="pill av">Desactualizada</span>':'<span class="pill nf">Sin datos</span>';
+    pill.innerHTML=p.est==='nocoincide'?'<span class="pill er">No coincide</span>':p.est==='ok'?'<span class="pill ok">Con datos</span>':p.est==='vieja'?'<span class="pill av">Desactualizada</span>':'<span class="pill nf">Sin datos</span>';
     let h=`${fmt(num(s.incl))}° de inclinación · ${cardName(num(s.orient))} · ${fmt(p.kwp,2)} kWp${usaHz()?' · con obstáculos':''}`;
     if(!l)h+='<br><span class="hint">Cargá las coordenadas para armar el enlace.</span>';
-    if(s.pv&&s.pv.esp){const m2=s.pv.mods||{}, prom=m2.free&&m2.building&&s.montaje!=='plano';
-      h+=`<br>${fmt(pvEsp(s).reduce((x,y)=>x+y,0))} kWh por kWp al año${prom?' (promedio de montaje libre e integrado)':''}${p.clip>=0.005?`, menos ${fmt(p.clip*100,1)} % de recorte del equipo`:''} → <b>${fmt(p.anual)} kWh al año</b> · ${esc(s.pv.archivo)}${s.pv.db?' · '+esc(s.pv.db):''}`;
-      if(p.est==='ok'&&pvParcial(s))h+=`<div class="msg av">En techo inclinado se promedian dos archivos: falta el de montaje ${m2.building?'libre':'integrado'}. Por ahora se usa solo el ${m2.building?'integrado, que da un poco menos':'libre, que da un poco más'}.</div>`;
+    if(s.pv&&s.pv.esp){const b0=pvBase(s), cf=b0.mount==='building'?1:calorF(s);
+      h+=`<br>${fmt(b0.esp.reduce((x,y)=>x+y,0))} kWh por kWp al año${cf<1?`, menos ${fmtP((1-cf)*100)} % por calor sobre el techo`:''}${b0.mount==='building'?' (montaje integrado)':''}${p.clip>=0.005?`, menos ${fmt(p.clip*100,1)} % de recorte del equipo`:''}${p.anual!=null?` → <b>${fmt(p.anual)} kWh al año</b>`:''} · ${esc(s.pv.archivo)}${s.pv.slope!=null&&s.pv.azi!=null?` (${fmt(s.pv.slope)}° · ${cardName(orientFromAspect(s.pv.azi))})`:''}${s.pv.db?' · '+esc(s.pv.db):''}`;
+      if(p.est==='nocoincide')h+=`<div class="msg er">El archivo cargado es de ${fmt(s.pv.slope)}° y orientación ${cardName(orientFromAspect(s.pv.azi))}, y esta superficie tiene ${fmt(num(s.incl))}° y ${cardName(num(s.orient))}: no se usa. Bajá el archivo con el botón de esta superficie y cargalo acá.</div>`;
       if(p.est==='vieja')h+=s.pv.sig===supSig(s)?`<div class="msg av">Se calculó con el modelo anterior de silicio cristalino. Volvé a descargarlo: el modelo 2025 de PVGIS da entre un 2 y un 3 % más.</div>`:`<div class="msg av">Cambió la inclinación, la orientación, las pérdidas o los obstáculos desde que se descargó. Volvé a abrir PVGIS y cargá el archivo nuevo.</div>`;}
     out.innerHTML=h;
   }
@@ -1301,7 +1310,7 @@ function renderReport(st,gen,op){
   const titulo=P.nombre||'Proyecto fotovoltaico';
   const M=S.marca, ED='contenteditable="true" spellcheck="false"';
   const NP=S.crit.anexo!==false&&!st.noFV&&st.mppts.length?3:2;
-  const foot=n=>`<div class="foot"><div class="fl"><span class="ed" ${ED} data-ed="empresa" data-ph="Empresa">${esc(M.empresa)}</span></div><div class="fr"><span class="ed${isPh(M.asesor)?' ph':''}" ${ED} data-ed="asesor" data-ph="Asesor, teléfono, email">${esc(M.asesor)}</span><br><span class="pg">Pág. ${n} de ${NP}</span></div></div>`;
+  const foot=n=>`<div class="foot"><div class="fl"><span class="ed" ${ED} data-ed="empresa" data-ph="Empresa">${esc(M.empresa)}</span></div><div class="fr"><span class="ed" ${ED} data-ed="asesor" data-ph="Asesor, teléfono, email">${isPh(M.asesor)?'':esc(M.asesor)}</span><br><span class="pg">Pág. ${n} de ${NP}</span></div></div>`;
   const head=`<div class="ph"><img src="${LOGO}" alt="BLUETTI"><div class="dist"><span class="ed" ${ED} data-ed="dist" data-ph="Texto">${esc(M.dist)}</span><img class="dlogo${M.logo?' custom':''}" src="${M.logo||LOGO_NAVAL}" alt="Logo del distribuidor" title="Clic: cambiar el logo · Clic derecho: volver al original"></div></div>`;
   const site=siteComposite(), conDib=S.sup.some(x=>x.poly&&x.poly.length>=3);
   const panelTxt=[S.panel.marca,S.panel.modelo].filter(Boolean).join(' ');
@@ -1328,7 +1337,7 @@ function renderReport(st,gen,op){
       <table class="tb"><tr><th>Superficie</th><th>Montaje</th><th class="n">Inclinación</th><th>Orientación</th><th class="n">Paneles</th><th class="n">kWp</th><th class="n">kWh por año</th></tr>${supRows}</table>
       <h4 class="st">Generación mensual estimada</h4>
       ${gen.have?svgBars(gen.months,{u:'kWh',labels:true,h:site?op.chartH:230,key:'kWh por mes'}):'<p class="note">Falta cargar los datos de PVGIS.</p>'}
-      <p class="note" style="margin:0">Fuente: PVGIS 5.3, Centro Común de Investigación de la Comisión Europea${gen.per.find(p=>p.s.pv&&p.s.pv.db)?', base '+esc(gen.per.find(p=>p.s.pv&&p.s.pv.db).s.pv.db):''}. ${gen.per.every(p=>!p.s.pv||!pvModViejo(p.s.pv))?'Modelo de silicio cristalino 2025. ':''}${gen.per.some(p=>p.s.montaje!=='plano'&&p.s.pv&&p.s.pv.mods&&p.s.pv.mods.free&&p.s.pv.mods.building)?'En techos inclinados, promedio de montaje libre e integrado. ':''}${st.clip&&st.clip.total>=0.005?`Descuenta ${fmt(st.clip.total*100,1)} % de recorte estimado del equipo. `:''}Incluye ${fmt(num(S.crit.perdidas),1)} % de pérdidas del sistema${usaHz()?' y las sombras de los obstáculos cargados':''}.</p>
+      <p class="note" style="margin:0">Fuente: PVGIS 5.3, Centro Común de Investigación de la Comisión Europea${gen.per.find(p=>p.s.pv&&p.s.pv.db)?', base '+esc(gen.per.find(p=>p.s.pv&&p.s.pv.db).s.pv.db):''}. ${gen.per.every(p=>!p.s.pv||!pvModViejo(p.s.pv))?'Modelo de silicio cristalino 2025. ':''}${gen.per.some(p=>p.s.pv&&calorF(p.s)<1&&pvBase(p.s).mount!=='building')?`En techos inclinados, ${fmtP(num(S.crit.calorTecho)??2)} % menos por el calor de los paneles sobre el techo. `:''}${st.clip&&st.clip.total>=0.005?`Descuenta ${fmt(st.clip.total*100,1)} % de recorte estimado del equipo. `:''}Incluye ${fmt(num(S.crit.perdidas),1)} % de pérdidas del sistema${usaHz()?' y las sombras de los obstáculos cargados':''}.</p>
     </div>${foot(1)}</section>`;
   const rank={er:0,av:1,in:2,ok:3}, allMsgs=st.msgs.concat(...st.sups.map(r=>r.msgs.map(m=>[m[0],`${r.nombre}: ${m[1]}`]))).map((m,i)=>[m,i]).sort((a,b)=>(rank[a[0][0]]-rank[b[0][0]])||a[1]-b[1]).map(x=>x[0]);
   const grp=[]; for(const m of st.mppts){const g=grp[grp.length-1]; if(g&&g.supId===m.supId&&g.unit===m.unit&&g.strs===m.strs&&g.n===m.n)g.inps.push(m.inp); else grp.push(Object.assign({},m,{inps:[m.inp]}));}
@@ -1556,7 +1565,7 @@ function renderAll(){
 (function init(){
   try{const d=localStorage.getItem('bluetti-fv-borrador');if(d){const js=JSON.parse(d);if(js&&js.tipo==='bluetti-fv-proyecto'){S=hydrate(js);$('#draftBanner').style.display='block';}}}catch(_){}
   cvInit(); ensurePlanoImg(); bindStatic(); renderLists(); go('proyecto'); detectPX();
-  window.FV={get S(){return S;},cv,cvDraw,layoutPoly,mpp,siteComposite,designStrings,EQ,parMax};
+  window.FV={get S(){return S;},cv,cvDraw,layoutPoly,mpp,siteComposite,designStrings,EQ,parMax,supSig,genCalc,pvEsp};
 })();
 </script>
 </body>

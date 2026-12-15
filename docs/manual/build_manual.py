@@ -6,7 +6,7 @@ from PIL import Image
 M = Path(__file__).resolve().parent
 R = M.parent.parent
 IMG = M / 'img'
-VERSION_MANUAL = '1.4'
+VERSION_MANUAL = '1.5'
 VERSION_HERRAMIENTA = re.search(r"const VERSION='([^']+)'", (R / 'src/app.html').read_text(encoding='utf-8')).group(1)
 FONTS = (R / 'assets/fonts.css').read_text(encoding='utf-8')
 LOGO = (R / 'assets/bluetti_logo.b64').read_text().strip()
@@ -157,11 +157,11 @@ PAGES.append(page(4, 'Paso 2 · Panel y criterios', 'La ficha del panel define c
     (12, '<b>Temperatura de celda en verano.</b> 70 °C por defecto. Con ella se calcula la tensión más baja del string.'),
     (13, '<b>Pérdidas del sistema.</b> 14 % por defecto: cables, suciedad, desajuste entre paneles. Se manda a PVGIS.'),
     (14, '<b>Retiro y separación.</b> 50 cm de borde libre (nunca menos de 40) y 2 cm entre paneles para las grampas.'),
-    (15, '<b>Pasillos de mantenimiento.</b> En automático, en techos inclinados con más de 3 filas, 60 cm cada 2 filas en vertical o cada 4 en horizontal. El <i>largo máximo de bloque</i> (20 m) corta las filas largas con un pasillo.'),
+    (15, '<b>Pasillos.</b> En automático, en techos inclinados con más de 3 filas, 60 cm cada 2 filas en vertical o cada 4 en horizontal. El <i>largo máximo de bloque</i> (20 m) corta las filas largas.'),
     (16, '<b>Filas en techo plano.</b> Separadas para que no se hagan sombra el 21 de junio al mediodía, o de 10 a 14 h. Ese paso entre filas ya sirve de pasillo.'),
     (17, '<b>Despeje de obstáculos.</b> 50 cm libres alrededor de lo marcado en el techo.'),
+    (18, '<b>Calor sobre techo inclinado.</b> PVGIS calcula con paneles ventilados; sobre un techo se calientan más: se descuenta 2 %.'),
 ], cols=2)}
-{co('El <b>margen sobre la mínima de PVGIS</b> (5 °C) se resta a la más baja del año típico, por si hay una mañana más fría que la del registro.')}
 '''))
 
 # ---------------------------------------------------------------- página 5
@@ -203,7 +203,7 @@ PAGES.append(page(6, 'Paso 3 · Medir sobre la imagen', 'Sobre una captura satel
     (3, '<b>Norte.</b> 0° si la imagen tiene el norte arriba. En un plano girado, <i>Marcar norte</i>: clic en la cola y en la punta de la flecha del plano.'),
     (4, '<b>Superficie.</b> Elegí cuál vas a dibujar. Cada superficie de la lista tiene su color.'),
     (5, '<b>2 · Dibujar.</b> Clic en cada esquina. Para cerrar: clic en el primer punto, doble clic o Enter. Retroceso borra el último punto.'),
-    (6, '<b>3 · Alero o borde.</b> Techo de un agua: clic en el alero, el borde más bajo; los paneles miran hacia ese lado. En techo plano es opcional: alinea las filas con un borde.'),
+    (6, '<b>3 · Alero o borde.</b> Un agua: clic en el alero, el borde más bajo. Sin marcarlo, las filas siguen el borde que mira a la orientación cargada. En techo plano, opcional.'),
     (7, '<b>Cumbrera.</b> Techo a dos aguas: clic en los dos extremos de la cumbrera. La superficie se divide en dos, una por agua (página 7).'),
     (8, '<b>Obstáculo en el techo.</b> Tanque, equipo de aire, claraboya: clic en sus esquinas y cerrá en el primer punto. Se marcan varios seguidos; <i>Cancelar</i> termina.'),
     (9, '<b>Cumbrera y flechas.</b> Punteada en naranja, con una flecha hacia donde mira cada agua. Un alero queda en naranja lleno.'),
@@ -234,11 +234,11 @@ PAGES.append(page(7, 'Paso 3 · Dos aguas y paneles por equipo', 'Cada agua de u
 {calc('Cuántos paneles se usan', [
     'En <i>Paneles a instalar</i>, <b>Automático</b> es lo que entra en el dibujo, hasta lo que admite el equipo en entradas MPPT, corriente y potencia, y siempre en strings completos.',
     'Si el equipo no alcanza para todas las superficies, las entradas y la potencia van primero a las que más generan. Con PVGIS cargado usa la generación real; si no, una estimación por orientación e inclinación. Si dos generan parecido, manda el orden de la lista (<i>Subir</i>).',
-    'Se eligen las filas del centro del techo. Cada MPPT va entero a un bloque si entra, y cada string con paneles vecinos.',
+    'Filas paralelas a la cumbrera, las del centro del techo. Cada MPPT va entero a un bloque si entra, y cada string con paneles vecinos.',
     'Un string nunca mezcla dos aguas: cada superficie va a sus propias entradas MPPT. Si un MPPT tiene lugar libre, puede llevar en paralelo strings de otra agua, siempre del mismo largo y si el equipo lo admite; la herramienta lo avisa.',
     'En <i>Paneles a instalar</i> elegís lo que de verdad se va a instalar: lo automático u otra cantidad de la lista. Si en un agua elegís menos, las entradas que quedan libres pasan a la otra; si elegís más, la otra se achica. Con <i>Escribir otra cantidad</i> se carga cualquier número; si el equipo no puede conectarlo todo, es un <b>error</b>.',
 ])}
-{co('<b>Un solo MPPT y dos aguas:</b> el HV6K tiene una sola entrada; con un techo a dos aguas pone en paralelo un string de cada agua, del mismo largo, y lo avisa. Rinde un poco menos que con una entrada por agua.', 'gray')}
+{co('<b>Un solo MPPT y dos aguas:</b> el HV6K tiene una sola entrada: pone en paralelo un string de cada agua, del mismo largo, y lo avisa.', 'gray')}
 '''))
 
 # ---------------------------------------------------------------- página 8
@@ -305,18 +305,17 @@ PAGES.append(page(10, 'Paso 5 · Generación con PVGIS', 'PVGIS es la base de da
     (2, '<b>Modo.</b> <i>Con descarga de archivos</i> o <i>Servicio automático activo</i>.'),
     (4, '<b>Año típico.</b> Baja la temperatura horaria del lugar; de ahí sale la mínima para los strings.'),
     (5, '<b>A mano.</b> Si ya la conocés, escribila con el margen incluido.'),
-    (6, '<b>Mínima de diseño.</b> La del año típico menos el margen de los criterios.'),
-    (7, '<b>Descargar montaje libre.</b> El cálculo de la superficie con su ubicación, inclinación, orientación y sombras, con paneles bien ventilados.'),
-    (8, '<b>Descargar montaje integrado.</b> Solo en techo inclinado: paneles pegados al techo, más calientes. Se usa el promedio de los dos.'),
-    (9, '<b>Cargar archivo.</b> Los archivos bajados; también se arrastran a la tarjeta o a la zona de arriba.'),
-    (10, '<b>Cargar a mano.</b> 12 valores en kWh por kWp, de enero a diciembre.'),
-    (11, '<b>Ver enlace.</b> Muestra las direcciones de PVGIS para copiarlas.'),
-    (12, '<b>Estado.</b> <i>Sin datos</i>, <i>Con datos</i>, <i>Falta un archivo</i> o <i>Desactualizada</i>.'),
-    (13, '<b>Resultado.</b> Generación por kWp, el promedio de los dos montajes y el recorte del equipo, si hay.'),
+    (6, '<b>Mínima de diseño.</b> La del año típico menos el margen de los criterios (5 °C), por si hay una mañana más fría que la del registro.'),
+    (7, '<b>Descargar archivo de PVGIS.</b> El cálculo de la superficie con su ubicación, inclinación, orientación y sombras, en montaje libre.'),
+    (8, '<b>Cargar archivo.</b> El archivo bajado; también se arrastra a la tarjeta o a la zona de arriba. Si es de otra inclinación u orientación, no se carga.'),
+    (9, '<b>Cargar a mano.</b> 12 valores en kWh por kWp, de enero a diciembre.'),
+    (10, '<b>Ver enlace.</b> Muestra la dirección de PVGIS para copiarla.'),
+    (11, '<b>Estado.</b> <i>Sin datos</i>, <i>Con datos</i>, <i>Desactualizada</i> o <i>No coincide</i>.'),
+    (12, '<b>Resultado.</b> Generación por kWp, el descuento por calor en techo inclinado, el recorte del equipo y de qué inclinación y orientación es el archivo.'),
 ], cols=2)}
 {calc('Cómo se usa', [
-    'Con descarga: hacé clic en los botones de descarga de cada superficie (dos en techo inclinado, uno en techo plano). Los archivos quedan en Descargas.',
-    'Arrastralos desde la barra de descargas del navegador a la tarjeta de su superficie, o usá <i>Cargar archivo</i>. Con uno solo calcula igual, pero avisa <i>Falta un archivo</i>.',
+    'Con descarga: hacé clic en <i>Descargar archivo de PVGIS</i> en cada superficie. Un archivo por superficie; queda en Descargas.',
+    'Arrastralo desde la barra de descargas del navegador a la tarjeta de su superficie, o usá <i>Cargar archivo</i>. En techo inclinado se descuenta el 2 % de calor de los criterios.',
     'Lo mismo con <i>Descargar año típico de PVGIS</i> para la temperatura. Con el servicio automático, <i>Calcular todo con PVGIS</i> trae todo de una vez.',
     'Los enlaces y el servicio automático piden el modelo <b>silicio cristalino 2025</b> de PVGIS, calibrado con paneles actuales. Si bajás el archivo a mano desde la web, elegí esa tecnología.',
 ])}
@@ -430,8 +429,8 @@ faq = [
     ['«No entiendo esas coordenadas»', 'El formato no se reconoce', f'Pegalas como las da Google Maps: {code("-34.5275, -58.4740")}'],
     ['«Marcá la escala de la imagen para poder medir»', 'Falta la escala', '<i>1 · Escala</i> y una distancia conocida'],
     ['«El dibujo se cruza a sí mismo»', 'Dos lados del dibujo se cruzan', 'Arrastrá los vértices o <i>Borrar dibujo</i> y dibujá de nuevo'],
-    ['«Marcá el alero o la cumbrera…»', 'Techo inclinado sin alero ni cumbrera', '<i>3 · Alero o borde</i> en techo de un agua; <i>Cumbrera</i> si es a dos aguas'],
-    ['La superficie dice <i>Falta un archivo</i>', 'En techo inclinado se promedian los montajes libre e integrado y falta uno', 'Descargá el que falta y cargalo en la misma tarjeta'],
+    ['La superficie dice <i>No coincide</i>', 'Tiene cargado el archivo de otra superficie (otra inclinación u orientación)', 'Bajá el archivo con el botón de esa superficie y cargalo en su tarjeta'],
+    ['Las filas no siguen el techo', 'Techo inclinado dibujado sin cumbrera y con la orientación mal cargada', 'Marcá el alero o la cumbrera, o usá <i>Usar la orientación del dibujo</i>'],
     ['La superficie dice <i>Desactualizada</i>', 'Cambiaste inclinación, orientación, pérdidas u obstáculos después de cargar PVGIS, o el dato es del modelo anterior', 'Descargá de nuevo y cargá el archivo nuevo'],
     ['«… no coinciden con ninguna superficie»', 'El archivo es de otra inclinación u orientación', 'Arrastralo sobre la tarjeta de su superficie o descargalo de nuevo'],
     ['«Ojo: … es de otra ubicación»', 'El archivo se bajó con otras coordenadas', 'Descargalo de nuevo desde el botón de la superficie'],

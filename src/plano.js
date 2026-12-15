@@ -64,17 +64,33 @@ function layoutPoly(s){
   const res=layoutCompute(s,m,pl,pw,l);
   if(layCache.size>80)layCache.clear(); layCache.set(key,res); return res;
 }
+/* normal hacia afuera del borde i del polígono */
+function edgeNormal(P,i){
+  const a=P[i], b=P[(i+1)%P.length]; let ex=b[0]-a[0], ey=b[1]-a[1]; const L=Math.hypot(ex,ey); if(L<1e-9)return null;
+  ex/=L; ey/=L; let nx=-ey, ny=ex;
+  const eps=Math.max(0.02,L*0.01), mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  if(pip([mid[0]+nx*eps,mid[1]+ny*eps],P)){nx=-nx;ny=-ny;}
+  return {nx,ny,L};
+}
+/* hacia dónde se ordenan las filas:
+   techo inclinado: 1) la cumbrera, 2) el alero marcado, 3) el borde del dibujo que mejor coincide con la orientación;
+   techo plano: 1) el borde marcado, 2) la orientación */
 function faceInfo(s,P){
-  const e=s.edge;
+  const inc=s.montaje!=='plano', e=s.edge;
+  const ridge=()=>{if(!(s.dir&&s.dir.length===2))return null; const L=Math.hypot(s.dir[0],s.dir[1]); if(L<1e-9)return null; const vx=s.dir[0]/L,vy=s.dir[1]/L; return {vx,vy,bearing:vecBearing(vx,vy),fromEdge:true,fromRidge:true};};
+  if(inc){const r=ridge(); if(r)return r;}
   if(e!=null&&e>=0&&e<P.length){
-    const a=P[e], b=P[(e+1)%P.length]; let ex=b[0]-a[0], ey=b[1]-a[1]; const L=Math.hypot(ex,ey); if(L<1e-9)return null;
-    ex/=L; ey/=L; let nx=-ey, ny=ex;
-    const eps=Math.max(0.02,L*0.01), mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-    if(pip([mid[0]+nx*eps,mid[1]+ny*eps],P)){nx=-nx;ny=-ny;}
-    if(s.montaje==='plano'&&angDiff(vecBearing(nx,ny),num(s.orient)||0)>90){nx=-nx;ny=-ny;}
+    const n=edgeNormal(P,e); if(!n)return null; let {nx,ny}=n;
+    if(!inc&&angDiff(vecBearing(nx,ny),num(s.orient)||0)>90){nx=-nx;ny=-ny;}
     return {vx:nx,vy:ny,bearing:vecBearing(nx,ny),fromEdge:true};
   }
-  if(s.dir&&s.dir.length===2){const L=Math.hypot(s.dir[0],s.dir[1]); if(L>1e-9){const vx=s.dir[0]/L,vy=s.dir[1]/L; return {vx,vy,bearing:vecBearing(vx,vy),fromEdge:true,fromRidge:true};}}
+  if(!inc){const r=ridge(); if(r)return r;}
+  if(inc){ // sin cumbrera ni alero: el borde del techo (de los largos) que mira más cerca de la orientación cargada
+    const o=num(s.orient)||0, ns=P.map((_,i)=>edgeNormal(P,i)), Lmax=Math.max(...ns.map(n=>n?n.L:0)); let best=null;
+    for(const n of ns){if(!n||n.L<Lmax*0.25)continue; const d=angDiff(vecBearing(n.nx,n.ny),o);
+      if(!best||d<best.d-2||(Math.abs(d-best.d)<=2&&n.L>best.n.L))best={d,n};}
+    if(best)return {vx:best.n.nx,vy:best.n.ny,bearing:vecBearing(best.n.nx,best.n.ny),fromEdge:true,snapped:true};
+  }
   const [vx,vy]=bearingVec(num(s.orient)||0); return {vx,vy,bearing:num(s.orient)||0,fromEdge:false};
 }
 /* pasillos: cada cuántas filas va un pasillo de mantenimiento (0 = ninguno) */
@@ -142,7 +158,7 @@ function layoutCompute(s,m,pl,pw,l){
   best.row=best.rects.map(r=>r[4]); best.blk=best.rects.map(r=>r[5]);
   delete best.rects;
   const aPlan=polyArea(P);
-  return Object.assign(best,{bearing:Math.round(fi.bearing*10)/10,fromEdge:fi.fromEdge,areaPlan:aPlan,areaReal:aPlan*k});
+  return Object.assign(best,{bearing:Math.round(fi.bearing*10)/10,fromEdge:fi.fromEdge,snapped:!!fi.snapped,fromRidge:!!fi.fromRidge,areaPlan:aPlan,areaReal:aPlan*k});
 }
 
 /* ---- qué lugares se usan cuando se instalan menos paneles de los que entran ----
@@ -296,6 +312,7 @@ function cvClick(p){
     let bi=null,bd=14;
     for(let i=0;i<s.poly.length;i++){const a=toS(s.poly[i]),b=toS(s.poly[(i+1)%s.poly.length]); const d=distSeg(p,a,b); if(d<bd){bd=d;bi=i;}}
     if(bi==null){toast('Hacé clic más cerca de un borde de la superficie.');return;}
+    if(s.montaje!=='plano'&&s.dir){toast('Esta agua ya está orientada por la cumbrera: las filas van paralelas a ella.'); cv.mode=''; cvUI(); return;}
     s.edge=bi; s.dir=null; s.ridge=null; cv.mode='';
     const lay=layoutPoly(s); if(lay&&!lay.err&&lay.fromEdge){s.orient=deg360(lay.bearing); toast(`Orientación de «${s.nombre||'superficie'}»: ${cardName(s.orient)}.`);}
     commit(true); cvUI(); return;

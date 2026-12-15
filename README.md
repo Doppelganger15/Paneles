@@ -6,9 +6,9 @@ Herramienta de Naval Motor para hacer un diseño fotovoltaico preliminar con equ
 
 1. **Proyecto:** cliente, dirección y coordenadas copiadas de Google Maps.
 2. **Panel y equipo:** ficha del panel, equipo BLUETTI, cantidad de equipos en paralelo y criterios de diseño. Cada equipo tiene sus límites de MPPT, tensión, corriente, potencia y paralelo tomados de su ficha, con la fuente a la vista.
-3. **Superficies:** cuántos paneles entran en cada techo o terreno y cuántos admite el equipo. Se puede medir sobre una captura de Google Earth o Google Maps, o sobre el plano del proyecto en imagen o PDF: se marca la escala y el norte, se dibuja la superficie y se marca el alero, o la cumbrera si el techo es a dos aguas (queda una superficie por agua, cada una con sus strings). Respeta retiros, separación entre paneles, pasillos de mantenimiento, bloques a lo largo de la fila y un despeje alrededor de los obstáculos marcados en el techo (tanques, equipos de aire, claraboyas). Muestra el peso sobre el techo y, en la Patagonia, avisa por vientos fuertes y sugiere un retiro de 1 m. En «Paneles a instalar» se elige lo que se va a instalar: el máximo que admite el equipo (automático, repartido entre las superficies que más generan) o una cantidad menor de una lista que solo trae las que arman strings completos; el dibujo, los strings y el informe siguen esa cantidad. El dibujo muestra cada panel con el color de su MPPT. Sin imagen, también se pueden cargar las medidas a mano.
+3. **Superficies:** cuántos paneles entran en cada techo o terreno y cuántos admite el equipo. Se puede medir sobre una captura de Google Earth o Google Maps, o sobre el plano del proyecto en imagen o PDF: se marca la escala y el norte, se dibuja la superficie y se marca el alero, o la cumbrera si el techo es a dos aguas (queda una superficie por agua, cada una con sus strings). En techo inclinado las filas van paralelas a la cumbrera o, sin cumbrera ni alero, al borde del techo que mira hacia la orientación cargada. Respeta retiros, separación entre paneles, pasillos de mantenimiento, bloques a lo largo de la fila y un despeje alrededor de los obstáculos marcados en el techo (tanques, equipos de aire, claraboyas). Muestra el peso sobre el techo y, en la Patagonia, avisa por vientos fuertes y sugiere un retiro de 1 m. En «Paneles a instalar» se elige lo que se va a instalar: el máximo que admite el equipo (automático, repartido entre las superficies que más generan) o una cantidad menor de una lista que solo trae las que arman strings completos; el dibujo, los strings y el informe siguen esa cantidad. El dibujo muestra cada panel con el color de su MPPT. Sin imagen, también se pueden cargar las medidas a mano.
 4. **Sombras:** obstáculos, trayectoria del sol y horas de sol tapadas por mes. El relieve del terreno se baja de PVGIS y se suma a los obstáculos.
-5. **Generación:** datos de PVGIS 5.3 para 1 kWp, por superficie, y temperatura mínima del año típico. En techo inclinado promedia los montajes libre e integrado, y descuenta el recorte del equipo cuando hay más paneles que potencia.
+5. **Generación:** datos de PVGIS 5.3 para 1 kWp, por superficie, y temperatura mínima del año típico. Un archivo por superficie, en montaje libre; en techo inclinado descuenta un 2 % (editable) por el calor de los paneles sobre el techo, y el recorte del equipo cuando hay más paneles que potencia. Un archivo de otra inclinación u orientación no se carga, y si ya estaba cargado se marca «No coincide».
 6. **Strings:** paneles por string y asignación de MPPT, con verificación de tensión, corriente y potencia. Admite largos distintos en MPPT distintos, strings de dos superficies en paralelo en un MPPT con lugar y paneles bifaciales.
 7. **Informe:** dos hojas A4 para el cliente y un anexo para el instalador (plano de strings numerados, unifilar simplificado, protecciones de referencia y peso), para imprimir o guardar en PDF, con el texto de distribuidor, el logo y los pies de página editables.
 
@@ -55,7 +55,7 @@ Cada cambio de la herramienta sale junto con su manual, con los dos números de 
 3. Subir los dos archivos a la carpeta «Diseño FV» del Drive de Naval Motor: `Diseño FV Bluetti X.Y.html` y `Manual del Diseño FV Bluetti X.Y.pdf`.
 4. Commit y push a este repositorio.
 
-Versiones publicadas: herramienta 1.9 y manual 1.4 (antes 1.8 y 1.3; 1.7 y 1.2; 1.6 y 1.1; 1.5, que en el código figuraba como 0.5, y 1.0). La próxima es herramienta 1.10 y manual 1.5.
+Versiones publicadas: herramienta 1.10 y manual 1.5 (antes 1.9 y 1.4; 1.8 y 1.3; 1.7 y 1.2; 1.6 y 1.1; 1.5, que en el código figuraba como 0.5, y 1.0). La próxima es herramienta 1.11 y manual 1.6.
 
 ## Pendientes
 
@@ -65,6 +65,8 @@ Críticas de instalador del 11/12/2026, respondidas por Pablo el 14/12/2026 (pre
 - Explicadas, a decidir: cables, sección y caída de tensión (5); sombras por fila (13).
 - Quedan como están: mesas en techo plano (8), pendiente baja (10), catálogo de paneles compartido (11).
 - BLUETTI: falta el cortocircuito máximo del ES60 y del HV6K. Actualizar la ficha del ES125X con los datos del manual.
+
+Consultas del 15/12/2026: en la 1.10 se hicieron las filas alineadas al techo (A), un solo archivo de PVGIS con descuento por calor (B) y el rechazo de archivos que no coinciden (C); el pie del informe ya no muestra el recuadro amarillo del asesor. Los «Datos para cotizador» quedan: se van a usar cuando se integren las dos herramientas.
 
 ## Modificar
 
@@ -88,6 +90,8 @@ python3 test/t_galpon.py                         # galpón de un agua: pasillos,
 python3 test/t_cantidad.py 60 51 85 ""          # paneles a instalar elegidos de la lista
 python3 test/t_zona.py                           # obstáculos en el techo: despeje y borrar
 python3 test/t_compartir.py                      # HV6K a dos aguas: un MPPT compartido
+python3 test/t_alinear.py                        # filas alineadas a la cumbrera o al borde del techo
+python3 test/t_pvgis_archivo.py                  # un archivo de PVGIS, calor sobre el techo y «No coincide»
 ```
 
 `test/fixtures/pvgis_pvcalc_real.json` y `pvgis_tmy_real_trimmed.json` son respuestas reales de PVGIS 5.3 (Centro Común de Investigación de la Comisión Europea), usadas para verificar el lector. La imagen satelital y el plano de prueba son sintéticos.
