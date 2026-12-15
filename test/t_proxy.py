@@ -29,7 +29,7 @@ try:
             await pg.fill('[data-k="proyecto.coords"]','-34.5275, -58.4740')
             await pg.click('[data-go="superficies"]')
             await pg.fill('[data-k="sup.0.paneles"]','18')
-            await pg.click('#bSupAdd'); await pg.select_option('[data-k="sup.1.montaje"]','plano'); await pg.fill('[data-k="sup.1.paneles"]','9'); await pg.fill('[data-k="sup.1.orient"]','350')
+            await pg.click('#bSupAdd'); await pg.select_option('[data-k="sup.1.montaje"]','plano'); await pg.fill('[data-k="sup.1.paneles"]','9'); await pg.fill('[data-az="1"]','170')
             await pg.click('[data-go="generacion"]'); await pg.wait_for_timeout(300)
             print('mode:',await pg.inner_text('#pvMode'))
             print('lead:',(await pg.inner_text('#genLead'))[:80])

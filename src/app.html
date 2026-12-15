@@ -188,7 +188,7 @@ table.tb td.n{white-space:nowrap}
 <body>
 
 <div id="bar">
-  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v1.10</small></div>
+  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v1.11</small></div>
   <button class="sec" id="bNew" title="Empezar un proyecto vacío">Nuevo</button>
   <button class="sec" id="bOpen" title="Abrir un proyecto guardado (.json)">Abrir</button>
   <button id="bSave" title="Guardar el proyecto en un archivo .json">Guardar</button>
@@ -287,7 +287,7 @@ table.tb td.n{white-space:nowrap}
 <!-- ========== 3. SUPERFICIES ========== -->
 <section class="step" data-step="superficies">
   <h2 class="t">Superficies</h2>
-  <p class="lead">Cada faldón o sector con su propia inclinación y orientación es una superficie. La orientación es hacia dónde mira el panel, en grados de brújula: norte 0°, este 90°, sur 180°, oeste 270°.</p>
+  <p class="lead">Cada faldón o sector con su propia inclinación y orientación es una superficie. La orientación se carga como el <b>azimut de PVGIS</b>, hacia dónde mira el panel: sur 0°, este −90°, oeste 90°, norte 180° (o −180°). Con el dibujo se completa sola.</p>
   <div class="card" id="planoCard">
     <div class="head"><div class="ttl">Medir sobre imagen satelital o plano</div></div>
     <p class="hint" style="margin-top:0">Usá una captura de Google Earth o Google Maps con el norte arriba, o el plano del proyecto si todavía no hay imágenes. Marcá la escala con una distancia conocida y después dibujá cada superficie: la herramienta reparte los paneles con los retiros y la separación entre filas.</p>
@@ -352,7 +352,7 @@ table.tb td.n{white-space:nowrap}
   <div class="card soft" id="pvWeb">
     <div class="head"><div class="ttl">PVGIS en la web</div><span id="pvMode"></span></div>
     <div class="row"><a class="btn sec" href="https://re.jrc.ec.europa.eu/pvg_tools/es/" target="_blank" rel="noopener">Abrir PVGIS</a><button class="btn" id="bPvAll" style="display:none">Calcular todo con PVGIS</button></div>
-    <p class="hint" style="margin:8px 0 0">Para revisar los datos o bajarlos a mano: en «Sistema FV conectado a red», cargá la ubicación, la tecnología silicio cristalino 2025, montaje libre, 1 kWp y las pérdidas de los criterios. En PVGIS el azimut 0 es el sur, 180 el norte, −90 el este y 90 el oeste. Bajá el resultado en JSON y arrastralo acá.</p>
+    <p class="hint" style="margin:8px 0 0">Para revisar los datos o bajarlos a mano: en la pestaña «Conectado a red» de PVGIS cargá la ubicación, la tecnología silicio cristalino (2025), 1 kWp, las pérdidas de los criterios, montaje libre, y la inclinación y el azimut de cada tarjeta (es el mismo número que usa PVGIS). Bajalo con el botón «json» de abajo de todo y arrastralo acá. El paso a paso está en el manual.</p>
   </div>
   <div class="drop" id="dropAll">Arrastrá acá uno o varios archivos de PVGIS, también directo desde la barra de descargas del navegador, o <button class="btn sm" id="bPvFiles">elegí los archivos</button><input type="file" id="fPv" accept=".json,application/json" multiple hidden></div>
   <div class="card" style="margin-top:14px">
@@ -391,7 +391,7 @@ table.tb td.n{white-space:nowrap}
 const LOGO='data:image/png;base64,/*LOGO*/';
 const LOGO_NAVAL='data:image/png;base64,/*NAVAL*/';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const VERSION='1.10';
+const VERSION='1.11';
 
 /* ================== equipos ================== */
 const EQ={
@@ -549,7 +549,11 @@ function shadeByMonth(lat){
 
 /* ================== orientación ================== */
 const CARD=[['Norte',0],['Noreste',45],['Este',90],['Sureste',135],['Sur',180],['Suroeste',225],['Oeste',270],['Noroeste',315]];
-function cardName(o){if(o==null)return '—';const v=((o%360)+360)%360;let best=CARD[0],bd=999;for(const c of CARD){let dd=Math.abs(((v-c[1]+540)%360)-180);if(dd<bd){bd=dd;best=c;}}return bd<0.5?best[0]:best[0]+' ('+fmt(v)+'°)';}
+/* la orientación se guarda como rumbo (0 = norte, 90 = este) y se muestra y se carga como el azimut de PVGIS
+   (0 = sur, −90 = este, 90 = oeste, 180 = norte) */
+function cardBase(o){const v=((o%360)+360)%360;let best=CARD[0],bd=999;for(const c of CARD){let dd=Math.abs(((v-c[1]+540)%360)-180);if(dd<bd){bd=dd;best=c;}}return best[0];}
+function azTxt(o){return fmt(aspectOf(o))+'°';}
+function cardName(o){if(o==null)return '—';return cardBase(o)+' · azimut '+azTxt(o);}
 function aspectOf(o){let a=((num(o)||0)-180)%360; if(a<=-180)a+=360; if(a>180)a-=360; if(a===-180)a=180; return Math.round(a*10)/10;}
 function orientFromAspect(a){return (((a+180)%360)+360)%360;}
 
@@ -922,7 +926,8 @@ function parsePV(js){
     const db=ins.meteo_data&&ins.meteo_data.radiation_db||'';
     const tec=ins.pv_module&&ins.pv_module.technology!=null?String(ins.pv_module.technology):'';
     const mt=String(fx&&fx.type||''), mount=/build|integr/i.test(mt)?'building':'free';
-    return {tipo:'pv',esp:ms2.map(v=>v/(kwp||1)),slope,azi,opt,loss,lat:lc.latitude,lon:lc.longitude,db,tec,mount};
+    const md=ins.meteo_data||{}, hzdb=md.horizon_db!=null?String(md.horizon_db):'', usehz=md.use_horizon!=null?!!md.use_horizon:null;
+    return {tipo:'pv',esp:ms2.map(v=>v/(kwp||1)),slope,azi,opt,loss,lat:lc.latitude,lon:lc.longitude,db,tec,mount,hzdb,usehz,kwp};
   }
   const tmy=findDeep(js,x=>Array.isArray(x)&&x.length>0&&x[0]&&typeof x[0]==='object'&&'T2m' in x[0]);
   if(tmy){let mn=Infinity;for(const r of tmy){const v=Number(r.T2m);if(isFinite(v)&&v<mn)mn=v;} const lo=findDeep(js,x=>x&&!Array.isArray(x)&&x.location&&typeof x.location==='object'&&'latitude' in x.location); const lc=(lo&&lo.location)||{}; if(!isFinite(mn))return null; return {tipo:'tmy',tmin:mn,lat:lc.latitude,lon:lc.longitude,elev:lc.elevation};}
@@ -967,7 +972,7 @@ function ingest(js,fname,supId,quiet){
         const sig=supSig(s), prev=s.pv&&s.pv.sig===sig&&s.pv.mods&&!pvModViejo(s.pv)?s.pv.mods:{}, mods=Object.assign({},prev);
         if((r.mount||'free')==='free')for(const k of Object.keys(mods))delete mods[k];
         mods[r.mount||'free']={esp:r.esp,archivo:f.name,fecha:hoy(),db:r.db};
-        s.pv={esp:r.esp,anual,archivo:Object.values(mods).map(x=>x.archivo).filter((x,i,a)=>a.indexOf(x)===i).join(' + '),fecha:hoy(),sig,db:r.db,slope:r.slope,azi:r.azi,mod:PV_TEC,tec:r.tec,mods};
+        s.pv={esp:r.esp,anual,archivo:Object.values(mods).map(x=>x.archivo).filter((x,i,a)=>a.indexOf(x)===i).join(' + '),fecha:hoy(),sig,db:r.db,slope:r.slope,azi:r.azi,mod:PV_TEC,tec:r.tec,loss:r.loss,hzdb:r.hzdb,usehz:r.usehz,mods};
       }
       toast(`Cargado: ${fmt(anual)} kWh por kWp al año${targets.length>1?` en ${targets.length} superficies`:''}.`);
       commit(true);
@@ -1067,6 +1072,7 @@ function onInput(e){
   const el=e.target;
   if(el.dataset&&el.dataset.ed){const k=el.dataset.ed, t=el.textContent; S.marca[k]=t; $$(`[data-ed="${k}"]`).forEach(o=>{if(o!==el)o.textContent=t; o.classList.toggle('ph',isPh(t));}); saveDraft(); saveMarca(); return;}
   if(el.id==='escM')return;
+  if(el.dataset&&el.dataset.az!=null){const s=S.sup[+el.dataset.az], a=num(el.value); if(!s||a==null)return; s.orient=orientFromAspect(a); commit(false); return;}
   if(!el.dataset||!el.dataset.k)return;
   let v;
   if(el.type==='checkbox')v=el.checked;
@@ -1128,7 +1134,7 @@ function renderLists(){
       <label class="f">Nombre<input class="i" data-k="sup.${i}.nombre" value="${esc(s.nombre)}"></label>
       <label class="f">Montaje<select class="i" data-k="sup.${i}.montaje"><option value="inclinado"${s.montaje==='inclinado'?' selected':''}>Techo inclinado</option><option value="plano"${s.montaje==='plano'?' selected':''}>Plano, con estructura</option></select></label>
       <label class="f">Inclinación <span class="u">(°)</span><input class="i" data-k="sup.${i}.incl" data-num inputmode="decimal" value="${fmtIn(s.incl)}"></label>
-      <label class="f">Orientación <span class="u">(° de brújula)</span><input class="i" data-k="sup.${i}.orient" data-num inputmode="decimal" value="${fmtIn(s.orient)}"></label>
+      <label class="f">Azimut <span class="u">(°, como PVGIS)</span><input class="i" data-az="${i}" inputmode="decimal" value="${fmtIn(aspectOf(s.orient))}" title="0 = sur, −90 = este, 90 = oeste, 180 o −180 = norte"></label>
       <label class="f">Paneles a instalar<span data-panfield="${s.id}" style="display:block;margin-top:3px"></span></label>
       <label class="f">Paneles por string<input class="i" data-k="sup.${i}.nStr" data-num inputmode="numeric" placeholder="Automático" value="${fmtIn(s.nStr)}"></label>
     </div>
@@ -1150,7 +1156,7 @@ function renderLists(){
     <div class="head"><div class="ttl">Obstáculo ${i+1}</div><button class="btn del sm" data-obsdel="${o.id}">Quitar</button></div>
     <div class="grid">
       <label class="f">Nombre<input class="i" data-k="obs.${i}.nombre" value="${esc(o.nombre)}" placeholder="Ej.: edificio vecino"></label>
-      <label class="f">Dirección <span class="u">(° de brújula)</span><input class="i" data-k="obs.${i}.dir" data-num inputmode="decimal" value="${fmtIn(o.dir)}"></label>
+      <label class="f">Dirección <span class="u">(° de brújula: norte 0, este 90)</span><input class="i" data-k="obs.${i}.dir" data-num inputmode="decimal" value="${fmtIn(o.dir)}"></label>
       <label class="f">Altura sobre los paneles <span class="u">(m)</span><input class="i" data-k="obs.${i}.altura" data-num inputmode="decimal" value="${fmtIn(o.altura)}"></label>
       <label class="f">Distancia <span class="u">(m)</span><input class="i" data-k="obs.${i}.dist" data-num inputmode="decimal" value="${fmtIn(o.dist)}"></label>
       <label class="f">Ancho <span class="u">(m)</span><input class="i" data-k="obs.${i}.ancho" data-num inputmode="decimal" value="${fmtIn(o.ancho)}"></label>
@@ -1283,6 +1289,9 @@ function renderGen(st,gen){
     if(!l)h+='<br><span class="hint">Cargá las coordenadas para armar el enlace.</span>';
     if(s.pv&&s.pv.esp){const b0=pvBase(s), cf=b0.mount==='building'?1:calorF(s);
       h+=`<br>${fmt(b0.esp.reduce((x,y)=>x+y,0))} kWh por kWp al año${cf<1?`, menos ${fmtP((1-cf)*100)} % por calor sobre el techo`:''}${b0.mount==='building'?' (montaje integrado)':''}${p.clip>=0.005?`, menos ${fmt(p.clip*100,1)} % de recorte del equipo`:''}${p.anual!=null?` → <b>${fmt(p.anual)} kWh al año</b>`:''} · ${esc(s.pv.archivo)}${s.pv.slope!=null&&s.pv.azi!=null?` (${fmt(s.pv.slope)}° · ${cardName(orientFromAspect(s.pv.azi))})`:''}${s.pv.db?' · '+esc(s.pv.db):''}`;
+      if(p.est==='ok'&&s.pv.loss!=null&&Math.abs(s.pv.loss-(num(S.crit.perdidas)??14))>0.05)h+=`<div class="msg av">El archivo usa ${fmtP(s.pv.loss)} % de pérdidas y los criterios dicen ${fmtP(num(S.crit.perdidas)??14)} %. Bajalo de nuevo con ${fmtP(num(S.crit.perdidas)??14)} %.</div>`;
+      if(p.est==='ok'&&usaHz()&&/DEM/i.test(s.pv.hzdb||''))h+=`<div class="msg av">El archivo usa el relieve de PVGIS, sin los obstáculos cargados en el paso 4. Para incluirlos, bajalo con el botón de esta tarjeta.</div>`;
+      if(p.est==='ok'&&s.pv.usehz===false)h+=`<div class="msg av">El archivo se calculó sin las sombras del terreno. En PVGIS dejá tildado «Horizonte calculado».</div>`;
       if(p.est==='nocoincide')h+=`<div class="msg er">El archivo cargado es de ${fmt(s.pv.slope)}° y orientación ${cardName(orientFromAspect(s.pv.azi))}, y esta superficie tiene ${fmt(num(s.incl))}° y ${cardName(num(s.orient))}: no se usa. Bajá el archivo con el botón de esta superficie y cargalo acá.</div>`;
       if(p.est==='vieja')h+=s.pv.sig===supSig(s)?`<div class="msg av">Se calculó con el modelo anterior de silicio cristalino. Volvé a descargarlo: el modelo 2025 de PVGIS da entre un 2 y un 3 % más.</div>`:`<div class="msg av">Cambió la inclinación, la orientación, las pérdidas o los obstáculos desde que se descargó. Volvé a abrir PVGIS y cargá el archivo nuevo.</div>`;}
     out.innerHTML=h;
@@ -1314,7 +1323,7 @@ function renderReport(st,gen,op){
   const head=`<div class="ph"><img src="${LOGO}" alt="BLUETTI"><div class="dist"><span class="ed" ${ED} data-ed="dist" data-ph="Texto">${esc(M.dist)}</span><img class="dlogo${M.logo?' custom':''}" src="${M.logo||LOGO_NAVAL}" alt="Logo del distribuidor" title="Clic: cambiar el logo · Clic derecho: volver al original"></div></div>`;
   const site=siteComposite(), conDib=S.sup.some(x=>x.poly&&x.poly.length>=3);
   const panelTxt=[S.panel.marca,S.panel.modelo].filter(Boolean).join(' ');
-  const supRows=gen.per.map(p=>`<tr><td>${esc(p.s.nombre||'Superficie')}</td><td>${p.s.montaje==='plano'?'Con estructura':'Sobre el techo'}</td><td class="n">${fmt(num(p.s.incl))}°</td><td>${cardName(num(p.s.orient))}</td><td class="n">${fmt(p.used)}</td><td class="n">${fmt(p.kwp,2)}</td><td class="n">${p.anual!=null?fmt(p.anual):'—'}</td></tr>`).join('');
+  const supRows=gen.per.map(p=>`<tr><td>${esc(p.s.nombre||'Superficie')}</td><td>${p.s.montaje==='plano'?'Con estructura':'Sobre el techo'}</td><td class="n">${fmt(num(p.s.incl))}°</td><td>${cardBase(num(p.s.orient))} (${azTxt(num(p.s.orient))})</td><td class="n">${fmt(p.used)}</td><td class="n">${fmt(p.kwp,2)}</td><td class="n">${p.anual!=null?fmt(p.anual):'—'}</td></tr>`).join('');
   const p1=`<section class="page">${head}
     <div class="band"><h1>Diseño fotovoltaico</h1><div class="sub">${esc(titulo)}</div>
       <div class="line">${st.cant>1?st.cant+' × ':''}${e.nombre} · ${fmt(panT(st))} paneles ${panelTxt?esc(panelTxt)+' ':''}de ${fmt(num(S.panel.pmax))} W · ${fmt(gen.kwpT,2)} kWp</div></div>
@@ -1334,7 +1343,7 @@ function renderReport(st,gen,op){
       </div></div>
       ${site?`<h4 class="st">${conDib?'Distribución de paneles':'Imagen del sitio'}</h4><div class="siteimg" style="height:${op.siteH}px"><img src="${site}" alt=""></div>${conDib?`<div class="leg">${legendItems(st).map(i=>`<span><i style="background:${i.c}"></i>${esc(i.t)}</span>`).join('')}</div>`:''}`:''}
       <h4 class="st">Superficies</h4>
-      <table class="tb"><tr><th>Superficie</th><th>Montaje</th><th class="n">Inclinación</th><th>Orientación</th><th class="n">Paneles</th><th class="n">kWp</th><th class="n">kWh por año</th></tr>${supRows}</table>
+      <table class="tb"><tr><th>Superficie</th><th>Montaje</th><th class="n">Inclinación</th><th>Orientación (azimut)</th><th class="n">Paneles</th><th class="n">kWp</th><th class="n">kWh por año</th></tr>${supRows}</table>
       <h4 class="st">Generación mensual estimada</h4>
       ${gen.have?svgBars(gen.months,{u:'kWh',labels:true,h:site?op.chartH:230,key:'kWh por mes'}):'<p class="note">Falta cargar los datos de PVGIS.</p>'}
       <p class="note" style="margin:0">Fuente: PVGIS 5.3, Centro Común de Investigación de la Comisión Europea${gen.per.find(p=>p.s.pv&&p.s.pv.db)?', base '+esc(gen.per.find(p=>p.s.pv&&p.s.pv.db).s.pv.db):''}. ${gen.per.every(p=>!p.s.pv||!pvModViejo(p.s.pv))?'Modelo de silicio cristalino 2025. ':''}${gen.per.some(p=>p.s.pv&&calorF(p.s)<1&&pvBase(p.s).mount!=='building')?`En techos inclinados, ${fmtP(num(S.crit.calorTecho)??2)} % menos por el calor de los paneles sobre el techo. `:''}${st.clip&&st.clip.total>=0.005?`Descuenta ${fmt(st.clip.total*100,1)} % de recorte estimado del equipo. `:''}Incluye ${fmt(num(S.crit.perdidas),1)} % de pérdidas del sistema${usaHz()?' y las sombras de los obstáculos cargados':''}.</p>
