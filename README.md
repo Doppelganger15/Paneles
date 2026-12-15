@@ -55,7 +55,7 @@ Cada cambio de la herramienta sale junto con su manual, con los dos números de 
 3. Subir los dos archivos a la carpeta «Diseño FV» del Drive de Naval Motor: `Diseño FV Bluetti X.Y.html` y `Manual del Diseño FV Bluetti X.Y.pdf`.
 4. Commit y push a este repositorio.
 
-Versiones publicadas: herramienta 1.11 y manual 1.6 (antes 1.10 y 1.5; 1.9 y 1.4; 1.8 y 1.3; 1.7 y 1.2; 1.6 y 1.1; 1.5, que en el código figuraba como 0.5, y 1.0). La próxima es herramienta 1.12 y manual 1.7.
+Numeración (regla de Pablo, 15/12/2026, para todos los documentos): después de x.9 sigue (x+1).0, nunca x.10. Versiones publicadas: herramienta 2.0 y manual 1.6. Antes: 1.10 (que con esta regla hubiera sido la 2.0) y 1.5; 1.9 y 1.4; 1.8 y 1.3; 1.7 y 1.2; 1.6 y 1.1; 1.5, que en el código figuraba como 0.5, y 1.0. La que se publicó como 1.11 se renumeró como 2.0. La próxima es herramienta 2.1 y manual 1.7.
 
 ## Pendientes
 
@@ -68,7 +68,7 @@ Críticas de instalador del 11/12/2026, respondidas por Pablo el 14/12/2026 (pre
 
 Consultas del 15/12/2026: en la 1.10 se hicieron las filas alineadas al techo (A), un solo archivo de PVGIS con descuento por calor (B) y el rechazo de archivos que no coinciden (C); el pie del informe ya no muestra el recuadro amarillo del asesor. Los «Datos para cotizador» quedan: se van a usar cuando se integren las dos herramientas.
 
-En la 1.11 la orientación de las superficies se carga y se muestra como el azimut de PVGIS (0 = sur, −90 = este, 90 = oeste, ±180 = norte); los proyectos guardan el rumbo como antes, así que los viejos abren igual. El manual 1.6 suma una página con los campos de la web de PVGIS y qué poner en cada uno. La tarjeta de cada superficie avisa si el archivo usa otras pérdidas o no incluye los obstáculos. La dirección de los obstáculos sigue en grados de brújula.
+En la 2.0 (publicada primero como 1.11) la orientación de las superficies se carga y se muestra como el azimut de PVGIS (0 = sur, −90 = este, 90 = oeste, ±180 = norte); los proyectos guardan el rumbo como antes, así que los viejos abren igual. El manual 1.6 suma una página con los campos de la web de PVGIS y qué poner en cada uno. La tarjeta de cada superficie avisa si el archivo usa otras pérdidas o no incluye los obstáculos. La dirección de los obstáculos sigue en grados de brújula.
 
 ## Modificar
 
