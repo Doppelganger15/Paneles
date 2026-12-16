@@ -28,6 +28,8 @@ a{color:var(--acc-d)}
 #bar button{background:var(--acc);color:#06202e;border:0;border-radius:6px;padding:7px 12px}
 #bar button.sec{background:#3b4650;color:#fff}
 #bar button:hover{filter:brightness(1.08)}
+#bar #bManual{border:1px solid var(--acc);color:var(--acc);border-radius:6px;padding:6px 12px;text-decoration:none;font:inherit;font-weight:600}
+#bar #bManual:hover{background:var(--acc);color:#06202e}
 
 /* ---------- pasos ---------- */
 #steps{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 0;max-width:1180px;margin:0 auto;scrollbar-width:thin}
@@ -188,12 +190,13 @@ table.tb td.n{white-space:nowrap}
 <body>
 
 <div id="bar">
-  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v2.0</small></div>
+  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v2.1</small></div>
   <button class="sec" id="bNew" title="Empezar un proyecto vacío">Nuevo</button>
   <button class="sec" id="bOpen" title="Abrir un proyecto guardado (.json)">Abrir</button>
   <button id="bSave" title="Guardar el proyecto en un archivo .json">Guardar</button>
   <button class="sec" id="bCot" title="Descargar los datos para el cotizador">Datos para cotizador</button>
   <button class="sec" id="bPrint" title="Ver el informe e imprimir o guardar en PDF">Informe</button>
+  <a id="bManual" target="_blank" rel="noopener" title="Abrir el manual del Diseño FV de esta versión">Manual</a>
   <input type="file" id="fOpen" accept=".json,application/json" hidden>
 </div>
 <div class="banner" id="draftBanner">Se recuperó el último borrador de este navegador.<button class="btn sm sec" id="bDiscard">Empezar de cero</button></div>
@@ -391,7 +394,9 @@ table.tb td.n{white-space:nowrap}
 const LOGO='data:image/png;base64,/*LOGO*/';
 const LOGO_NAVAL='data:image/png;base64,/*NAVAL*/';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const VERSION='2.0';
+const VERSION='2.1';
+/* el manual de esta versión, en el Drive de Naval Motor (lo completa build.py desde manual_url.txt) */
+const MANUAL_URL='/*MANUAL_URL*/';
 
 /* ================== equipos ================== */
 const EQ={
@@ -1572,6 +1577,7 @@ function renderAll(){
 
 /* ================== inicio ================== */
 (function init(){
+  {const a=$('#bManual'); if(/^https?:/.test(MANUAL_URL))a.href=MANUAL_URL; else a.style.display='none';}
   try{const d=localStorage.getItem('bluetti-fv-borrador');if(d){const js=JSON.parse(d);if(js&&js.tipo==='bluetti-fv-proyecto'){S=hydrate(js);$('#draftBanner').style.display='block';}}}catch(_){}
   cvInit(); ensurePlanoImg(); bindStatic(); renderLists(); go('proyecto'); detectPX();
   window.FV={get S(){return S;},cv,cvDraw,layoutPoly,mpp,siteComposite,designStrings,EQ,parMax,supSig,genCalc,pvEsp};

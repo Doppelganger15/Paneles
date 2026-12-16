@@ -6,7 +6,7 @@ from PIL import Image
 M = Path(__file__).resolve().parent
 R = M.parent.parent
 IMG = M / 'img'
-VERSION_MANUAL = '1.6'
+VERSION_MANUAL = '1.7'
 VERSION_HERRAMIENTA = re.search(r"const VERSION='([^']+)'", (R / 'src/app.html').read_text(encoding='utf-8')).group(1)
 FONTS = (R / 'assets/fonts.css').read_text(encoding='utf-8')
 LOGO = (R / 'assets/bluetti_logo.b64').read_text().strip()
@@ -106,6 +106,7 @@ PAGES.append(page(2, 'La barra superior y el resumen', 'La barra oscura y las pe
     (6, '<b>Pestañas.</b> Se puede ir y volver en cualquier orden. Lo recomendable es seguirlas del 1 al 7 la primera vez.'),
     (7, '<b>Resumen.</b> Paneles, potencia, generación anual y equipo del diseño que estás armando.'),
     (8, '<b>Verificación.</b> <i>Sin observaciones</i>, <i>Con avisos</i> o <i>Con errores</i>. El detalle está en el paso 6.'),
+    (9, '<b>Manual.</b> Abre este manual, el de la misma versión de la herramienta, en el Drive de Naval Motor. Hace falta internet y acceso a la carpeta.'),
 ], cols=2)}
 <h3>Borrador y archivos</h3>
 <p>El navegador guarda un borrador mientras trabajás. Al volver a abrir la herramienta en esa misma computadora aparece <i>Se recuperó el último borrador</i>, con el botón <i>Empezar de cero</i>. El borrador vive solo en ese navegador: para pasarle el proyecto a otra persona o abrirlo en otra computadora, usá <b>Guardar</b> y mandá el {code(".json")}.</p>

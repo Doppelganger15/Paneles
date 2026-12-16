@@ -144,8 +144,8 @@ async def main():
         await pg.evaluate("window.scrollTo(0,0)")
         await pg.screenshot(path=str(IMG/'p0_barra.png'),clip={'x':0,'y':0,'width':1180,'height':175})
         bars=[]
-        for n,sel in [(1,'#bNew'),(2,'#bOpen'),(3,'#bSave'),(4,'#bCot'),(5,'#bPrint'),(6,'#steps button[data-go="superficies"]'),(7,'#sum .k:nth-child(3)'),(8,'#sum .k:nth-child(5)')]:
-            e=await pg.locator(sel).bounding_box(); bx=e['x']+e['width']/2 if n<6 else (e['x']+16 if n==6 else e['x']+e['width']-16); by=58 if n<6 else (e['y'] if n==6 else e['y']+e['height']/2)
+        for n,sel in [(1,'#bNew'),(2,'#bOpen'),(3,'#bSave'),(4,'#bCot'),(5,'#bPrint'),(6,'#steps button[data-go="superficies"]'),(7,'#sum .k:nth-child(3)'),(8,'#sum .k:nth-child(5)'),(9,'#bManual')]:
+            e=await pg.locator(sel).bounding_box(); top=n<6 or n==9; bx=e['x']+e['width']/2 if top else (e['x']+16 if n==6 else e['x']+e['width']-16); by=58 if top else (e['y'] if n==6 else e['y']+e['height']/2)
             bars.append({'n':n,'x':round(bx/1180*100,2),'y':round(by/175*100,2)})
         marks['p0_barra']={'w':1180,'h':175,'m':bars}
         # ---------- Paso 7

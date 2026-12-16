@@ -52,10 +52,11 @@ Cada cambio de la herramienta sale junto con su manual, con los dos números de 
 
 1. Subir `VERSION` en `src/app.html` y `VERSION_MANUAL` en `docs/manual/build_manual.py`.
 2. `python3 build.py`, `python3 docs/manual/capturas.py` y `python3 docs/manual/build_manual.py`.
-3. Subir los dos archivos a Drive, en `Distribuidores Bluetti / Cotizador + Diseño FV / Diseño FV` (id de la carpeta `1N5XE-NOCu0EASa1AzZw1RwZ00087atq_`): `Diseño FV Bluetti X.Y.html` y `Manual del Diseño FV Bluetti X.Y.pdf`. Después, mandar a la papelera las versiones anteriores de los dos, para que en la carpeta queden solo las últimas (regla de Pablo, 16/12/2026).
-4. Commit y push a este repositorio.
+3. Botón «Manual» de la barra: primero subir el PDF del manual a Drive, copiar su enlace en `manual_url.txt` y volver a correr `python3 build.py`; así la herramienta abre el manual de su misma versión. Después subir la herramienta.
+4. Subir los dos archivos a Drive, en `Distribuidores Bluetti / Cotizador + Diseño FV / Diseño FV` (id de la carpeta `1N5XE-NOCu0EASa1AzZw1RwZ00087atq_`): `Diseño FV Bluetti X.Y.html` y `Manual del Diseño FV Bluetti X.Y.pdf`. Después, mandar a la papelera las versiones anteriores de los dos, para que en la carpeta queden solo las últimas (regla de Pablo, 16/12/2026).
+5. Commit y push a este repositorio.
 
-Numeración (regla de Pablo, 15/12/2026, para todos los documentos): después de x.9 sigue (x+1).0, nunca x.10. Versiones publicadas: herramienta 2.0 y manual 1.6. Antes: 1.10 (que con esta regla hubiera sido la 2.0) y 1.5; 1.9 y 1.4; 1.8 y 1.3; 1.7 y 1.2; 1.6 y 1.1; 1.5, que en el código figuraba como 0.5, y 1.0. La que se publicó como 1.11 se renumeró como 2.0. La próxima es herramienta 2.1 y manual 1.7.
+Numeración (regla de Pablo, 15/12/2026, para todos los documentos): después de x.9 sigue (x+1).0, nunca x.10. Versiones publicadas: herramienta 2.1 y manual 1.7. Antes: 2.0 y 1.6; 1.10 (que con esta regla hubiera sido la 2.0) y 1.5; 1.9 y 1.4; 1.8 y 1.3; 1.7 y 1.2; 1.6 y 1.1; 1.5, que en el código figuraba como 0.5, y 1.0. La que se publicó como 1.11 se renumeró como 2.0. La próxima es herramienta 2.2 y manual 1.8.
 
 ## Pendientes
 

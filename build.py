@@ -9,6 +9,10 @@ logo = (R/'assets/bluetti_logo.b64').read_text().strip()
 naval = (R/'assets/naval_logo.b64').read_text().strip()
 for ph in ('/*FONTS*/', '/*LOGO*/', '/*NAVAL*/', '/*PLANO*/'):
     assert src.count(ph) == 1, ph
+# enlace al manual de esta versión (el id del PDF en Drive se conoce después de subirlo)
+mu = (R/'manual_url.txt').read_text(encoding='utf-8').strip() if (R/'manual_url.txt').exists() else ''
+assert src.count('/*MANUAL_URL*/') == 1
+src = src.replace('/*MANUAL_URL*/', mu)
 out = src.replace('/*FONTS*/', fonts).replace('/*PLANO*/', plano).replace('/*LOGO*/', logo).replace('/*NAVAL*/', naval)
 (R/'dist').mkdir(exist_ok=True)
 p = R/'dist/diseno-fv-bluetti.html'
