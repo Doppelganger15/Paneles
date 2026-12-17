@@ -52,7 +52,7 @@ Cada cambio de la herramienta sale junto con su manual, con los dos números de 
 
 1. Subir `VERSION` en `src/app.html` y `VERSION_MANUAL` en `docs/manual/build_manual.py`.
 2. `python3 build.py`, `python3 docs/manual/capturas.py` y `python3 docs/manual/build_manual.py`.
-3. Botón «Manual Diseño FV» de la barra: abre la carpeta «Diseño FV» del Drive (enlace fijo en `manual_url.txt`, pedido por Pablo el 17/12/2026), así no se rompe cuando cambia el PDF del manual.
+3. Botón «Manual Diseño FV» de la barra: abre el PDF del manual en Drive con el enlace de `manual_url.txt` (Pablo lo pasó el 17/12/2026). Si se sube un manual nuevo, hay que actualizar ese enlace antes de armar la herramienta.
 4. Subir los dos archivos a Drive, en `Distribuidores Bluetti / Cotizador + Diseño FV / Diseño FV` (id de la carpeta `1N5XE-NOCu0EASa1AzZw1RwZ00087atq_`): `Diseño FV Bluetti X.Y.html` y `Manual del Diseño FV Bluetti X.Y.pdf`. Después, mandar a la papelera las versiones anteriores de los dos, para que en la carpeta queden solo las últimas (regla de Pablo, 16/12/2026).
 5. Commit y push a este repositorio.
 
