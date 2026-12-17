@@ -335,7 +335,7 @@ PVW_FORM = f'''
       <span class="mk" style="left:-8px;bottom:9px;top:auto">1</span>
     </div>
     <div class="pvw-fm">
-      <div class="pvw-hz"><b>Utilizar las sombras del terreno:</b><div><span class="ck on"></span>Horizonte calculado <u>json</u></div><div><span class="ck"></span>Cargar archivo de horizonte</div>{mk(2, -10, 18)}{mk('R', 166, 18)}</div>
+      <div class="pvw-hz"><b>Utilizar las sombras del terreno:</b><div><span class="pck on"></span>Horizonte calculado <u>json</u></div><div><span class="pck"></span>Cargar archivo de horizonte</div>{mk(2, -10, 18)}{mk('R', 166, 18)}</div>
       <div class="pvw-tb"><span class="on">CONECTADO A RED</span><span>FV CON SEGUIMIENTO</span><span>FV AUTÓNOMO</span><span>DATOS MENSUALES</span><span>…</span><span>TMY</span>{mk(3, -10, 2)}</div>
       <div class="pvw-rw">Base de datos de radiación solar<em class="sel">PVGIS-SARAH3</em>{mk(4, -10, 3)}</div>
       <div class="pvw-rw">Tecnología FV<em class="sel">Silicio cristalino (2025)</em>{mk(5, -10, 3)}</div>
@@ -343,9 +343,9 @@ PVW_FORM = f'''
       <div class="pvw-rw">Pérdidas sistema [%]<em>14</em>{mk(7, -10, 3)}</div>
       <div class="pvw-sb">Opciones de montaje fijo</div>
       <div class="pvw-rw">Posición de montaje<em class="sel">Montaje libre</em>{mk(8, -10, 3)}</div>
-      <div class="pvw-rw">Inclinación [°]<em>15</em><span class="pvw-op"><span class="ck"></span>Optimizar inclinación</span>{mk(9, -10, 3)}</div>
-      <div class="pvw-rw">Azimut [°]<em>-112</em><span class="pvw-op"><span class="ck"></span>Optimizar inclinación y azimut</span>{mk(10, -10, 3)}</div>
-      <div class="pvw-rw"><span><span class="ck"></span>Precio electricidad FV</span>{mk(11, -10, 3)}</div>
+      <div class="pvw-rw">Inclinación [°]<em>15</em><span class="pvw-op"><span class="pck"></span>Optimizar inclinación</span>{mk(9, -10, 3)}</div>
+      <div class="pvw-rw">Azimut [°]<em>-112</em><span class="pvw-op"><span class="pck"></span>Optimizar inclinación y azimut</span>{mk(10, -10, 3)}</div>
+      <div class="pvw-rw"><span><span class="pck"></span>Precio electricidad FV</span>{mk(11, -10, 3)}</div>
     </div>
   </div>
   <div class="pvw-ft"><u class="g">Visualizar resultados</u><u>csv</u><u class="on">json</u><span class="mk" style="right:-8px;left:auto;top:9px">12</span></div>
@@ -571,8 +571,8 @@ code{font:700 11.5px 'DejaVu Sans Mono',ui-monospace,monospace;background:#eef3f
 .pvw-fm>div{position:relative}
 .pvw-hz{border-bottom:1px solid #e3e9ed;padding:0 0 6px 14px;margin-bottom:6px}
 .pvw-hz div{display:flex;align-items:center;gap:5px;margin-top:3px}
-.ck{display:inline-block;width:10px;height:10px;border:1px solid #8a99a5;border-radius:2px;vertical-align:-1px;margin-right:4px;background:#fff}
-.ck.on{background:#1f73c8;border-color:#1f73c8;box-shadow:inset 0 0 0 2px #fff}
+.pvw .pck{display:inline-block;width:10px;height:10px;border:1px solid #8a99a5;border-radius:2px;vertical-align:-1px;margin-right:4px;background:#fff}
+.pvw .pck.on{background:#1f73c8;border-color:#1f73c8;box-shadow:inset 0 0 0 2px #fff}
 .pvw-tb{display:flex;flex-wrap:wrap;gap:4px;padding:0 0 6px 14px;margin-bottom:4px}
 .pvw-tb span:not(.mk){font-size:9px;font-weight:700;color:#1f73c8;border:1px solid #d6e2ea;border-radius:3px;padding:2px 5px}
 .pvw-tb span.on:not(.mk){background:#e8731a;color:#fff;border-color:#e8731a}
