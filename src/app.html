@@ -28,6 +28,9 @@ a{color:var(--acc-d)}
 #bar button{background:var(--acc);color:#06202e;border:0;border-radius:6px;padding:7px 12px}
 #bar button.sec{background:#3b4650;color:#fff}
 #bar button:hover{filter:brightness(1.08)}
+.cadrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line,#d6dde2)}
+.cadrow .cadtx{grid-column:1/-1;font-size:13px}
+@media(max-width:640px){.cadrow{grid-template-columns:1fr}}
 #bar #bManual{border:1px solid var(--acc);color:var(--acc);border-radius:6px;padding:6px 12px;text-decoration:none;font:inherit;font-weight:600}
 #bar #bManual:hover{background:var(--acc);color:#06202e}
 
@@ -190,7 +193,7 @@ table.tb td.n{white-space:nowrap}
 <body>
 
 <div id="bar">
-  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v2.4</small></div>
+  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v2.5</small></div>
   <button class="sec" id="bNew" title="Empezar un proyecto vacío">Nuevo</button>
   <button class="sec" id="bOpen" title="Abrir un proyecto guardado (.json)">Abrir</button>
   <button id="bSave" title="Guardar el proyecto en un archivo .json">Guardar</button>
@@ -308,6 +311,8 @@ table.tb td.n{white-space:nowrap}
       <button class="btn sec" data-cvmode="borde">3 · Alero o borde</button>
       <button class="btn sec" data-cvmode="cumbrera" title="Techo a dos aguas: divide la superficie en dos">Cumbrera</button>
       <button class="btn sec" data-cvmode="zona" title="Tanques, equipos de aire, claraboyas: los paneles dejan un despeje alrededor">Obstáculo en el techo</button>
+      <button class="btn sec" data-cvmode="bloq" title="Tocá un lugar de panel para dejarlo libre">Bloquear lugar</button>
+      <button class="btn sec" data-cvmode="mover" title="Tocá un string y después el panel donde tiene que empezar">Mover string</button>
       <button class="btn del sm" id="bPolyDel">Borrar dibujo</button>
       <input type="file" id="fPlano" accept="image/*,application/pdf,.pdf" hidden>
     </div>
@@ -395,7 +400,7 @@ table.tb td.n{white-space:nowrap}
 const LOGO='data:image/png;base64,/*LOGO*/';
 const LOGO_NAVAL='data:image/png;base64,/*NAVAL*/';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const VERSION='2.4';
+const VERSION='2.5';
 /* el manual de esta versión, en el Drive de Naval Motor (lo completa build.py desde manual_url.txt) */
 const MANUAL_URL='/*MANUAL_URL*/';
 
@@ -1242,6 +1247,13 @@ function renderSup(st){
       if(!isAuto(s))t+=` <button class="btn sm sec" data-panauto="${s.id}">Volver al máximo</button>`;
     } else if(!isAuto(s)&&f.n!==(num(s.paneles)||0))t+=` <button class="btn sm" data-usefit="${s.id}" data-n="${f.n}">Usar ${f.n} paneles</button>`;
     if(r&&r.P>0){const pw=pesoSup(s,r.P); if(pw)t+=`<br><span class="hint">${esc(pesoTxt(pw))}</span>`;}
+    if(drawn&&r&&r.s&&!st.noFV){
+      const cad=s.cad||{}, ub=f.ubear??0, pl=s.montaje==='plano', np=Object.keys(cad.pins||{}).length, nb=(s.bloq||[]).length;
+      t+=`<div class="cadrow"><label class="f">Cadenas: se arman desde<select class="i" data-cad="${s.id}|desde">
+          <option value="">Lejos de obstáculos (automático)</option><option value="alero"${cad.desde==='alero'?' selected':''}>${pl?'El frente':'El alero'}</option><option value="cumbrera"${cad.desde==='cumbrera'?' selected':''}>${pl?'El fondo':'La cumbrera'}</option></select></label>
+        <label class="f">Vueltas en U del lado<select class="i" data-cad="${s.id}|lado"><option value="">${cardBase(ub).toLowerCase()}</option><option value="izq"${cad.lado==='izq'?' selected':''}>${cardBase(ub+180).toLowerCase()}</option></select></label>
+        <div class="cadtx">${np?`${np} string${np>1?'s':''} movido${np>1?'s':''} a mano. <button class="btn sm sec" data-cadreset="${s.id}">Volver a automático</button>`:'<span class="hint">Para cambiar dónde empieza un string: <b>Mover string</b>, arriba en la imagen.</span>'}${nb?` · ${nb} lugar${nb>1?'es':''} bloqueado${nb>1?'s':''}`:''}</div></div>`;
+    }
     fo.innerHTML=t;
   }
 }
@@ -1525,6 +1537,7 @@ document.addEventListener('change',e=>{
   if(t.dataset&&t.dataset.pan){const s=S.sup.find(x=>x.id===t.dataset.pan); if(!s)return;
     if(t.value==='otra'){panTyping.add(s.id); renderAll(); const inp=$(`[data-panfield="${s.id}"] input`); if(inp){inp.focus(); inp.select();} return;}
     s.paneles=t.value===''?'':Number(t.value); commit(false); return;}
+  if(t.dataset&&t.dataset.cad){const [id,k]=t.dataset.cad.split('|'), s=S.sup.find(x=>x.id===id); if(!s)return; s.cad=Object.assign({},s.cad||{}); if(t.value)s.cad[k]=t.value; else delete s.cad[k]; commit(true); return;}
   if(t.tagName==='SELECT'||t.type==='checkbox')onInput(e);});
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,[data-go]'); if(!t)return;
@@ -1536,6 +1549,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.panlist){panTyping.delete(t.dataset.panlist);renderAll();return;}
   if(t.dataset.supup){const i=S.sup.findIndex(x=>x.id===t.dataset.supup); if(i>0){const [x]=S.sup.splice(i,1); S.sup.splice(i-1,0,x);} commit(true);return;}
   if(t.dataset.useor){const s=S.sup.find(x=>x.id===t.dataset.useor);s.orient=Number(t.dataset.or);commit(true);return;}
+  if(t.dataset.cadreset){const s=S.sup.find(x=>x.id===t.dataset.cadreset); if(s&&s.cad){s.cad=Object.assign({},s.cad,{pins:{}});} commit(true); return;}
   if(t.dataset.cvsel){cv.sel=t.dataset.cvsel; $('#cvSup').value=cv.sel; const s=selSup(); $('#planoCard').scrollIntoView({behavior:'smooth',block:'start'}); if(imgReady()&&!(s.poly&&s.poly.length>=3))cvSetMode('dibujar'); else cvUI(); return;}
   if(t.dataset.cvmode){cvSetMode(t.dataset.cvmode);return;}
   if(t.dataset.zoom){if(!imgReady())return; if(t.dataset.zoom==='fit'){cvFit();cvDraw();} else cvZoomAt(cv.W/2,cv.H/2,t.dataset.zoom==='in'?1.35:1/1.35); return;}

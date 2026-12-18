@@ -99,7 +99,7 @@ async def main():
             (1,'#bPlano','l'),(2,'[data-cvmode="escala"]','b'),(3,'label:has(#norteIn)','b'),(4,'#cvSup','b'),(5,'[data-cvmode="dibujar"]','b'),(6,'[data-cvmode="borde"]','b'),(7,'.tools [data-cvmode="cumbrera"]','b'),
             (8,'[data-cvmode="zona"]','l'),(9,[rm[0],rm[1]-16,1,1],'c'),(10,[t0[0],t0[1],1,1],'c'),(11,[z0[0],z0[1]-6,1,1],'c'),(12,[cvb['x']+14,cvb['y']+cvb['height']-60,1,1],'c'),(13,'#cvZoom','l'),(14,'#cvMsg','l')])
         await cap('p3_superficie','#supList > .card',[
-            (15,'[data-k="sup.1.montaje"]','l'),(16,'[data-k="sup.1.incl"]','l'),(17,'[data-az="1"]','l'),(18,'#supList > .card:nth-child(2) [data-panfield]','l'),(19,'[data-k="sup.1.nStr"]','l'),(20,'#supList > .card:nth-child(2) [data-supup]','l'),(21,'#supList > .card:nth-child(2) [data-supout] .msg','l'),(22,'#supList > .card:nth-child(2) [data-fitout]','l'),(23,'#supList > .card:nth-child(2) [data-cvsel]','l')],nth=1)
+            (15,'[data-k="sup.1.montaje"]','l'),(16,'[data-k="sup.1.incl"]','l'),(17,'[data-az="1"]','l'),(18,'#supList > .card:nth-child(2) [data-panfield]','l'),(19,'[data-k="sup.1.nStr"]','l'),(20,'#supList > .card:nth-child(2) [data-supup]','l'),(21,'#supList > .card:nth-child(2) [data-supout] .msg','l'),(22,'#supList > .card:nth-child(2) [data-fitout] b','l'),(23,'#supList > .card:nth-child(2) [data-cvsel]','l')],nth=1)
         # dos aguas: acercar el galpón
         await pg.evaluate("(P)=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),c=FV.cv,k=Math.min(c.W/(x1-x0),c.H/(y1-y0))*0.9; c.k=k; c.x=c.W/2-(x0+x1)/2*k; c.y=c.H/2-(y0+y1)/2*k; FV.cvDraw();}",GALPON)
         await pg.locator('#cvWrap').scroll_into_view_if_needed(); await pg.wait_for_timeout(150)
@@ -113,6 +113,21 @@ async def main():
         if fr: items.append((2,[fr[0],fr[1],1,1],'c'))
         items.append((3,[cvb['x']+14,cvb['y']+cvb['height']-50,1,1],'c'))
         await cap('p3_dosaguas','#cvWrap',items)
+        # ---------- cadenas: un lugar bloqueado, un string elegido para mover y la fila de ajustes
+        sid1=await pg.evaluate("FV.S.sup[1].id")
+        CTR="(r)=>[(r[0][0]+r[2][0])/2,(r[0][1]+r[2][1])/2]"
+        blk=await pg.evaluate("()=>{const p=FV.panelPaint(FV.designStrings()).get(FV.S.sup[1].id), l=p.lay, ch=p.chains[p.chains.length-1], r=l.px[ch.ix[ch.ix.length-1]]; return [(r[0][0]+r[2][0])/2,(r[0][1]+r[2][1])/2];}")
+        await pg.click('[data-cvmode="bloq"]'); await click_img(blk); await pg.click('[data-cvmode="bloq"]')
+        sel=await pg.evaluate("()=>{const p=FV.panelPaint(FV.designStrings()).get(FV.S.sup[1].id), l=p.lay, ch=p.chains[0], r=l.px[ch.ix[Math.min(2,ch.ix.length-1)]]; return [(r[0][0]+r[2][0])/2,(r[0][1]+r[2][1])/2];}")
+        await pg.click('[data-cvmode="mover"]'); await click_img(sel); await pg.wait_for_timeout(150)
+        b1=await vp_pt(blk); s1=await vp_pt(sel)
+        await cap('p3_cadenas','#planoCard',[(1,'[data-cvmode="bloq"]','b'),(2,'[data-cvmode="mover"]','b'),(3,[b1[0],b1[1],1,1],'c'),(4,[s1[0],s1[1],1,1],'c'),(5,'#cvMsg','l')])
+        fre=await pg.evaluate("()=>{const p=FV.panelPaint(FV.designStrings()).get(FV.S.sup[1].id), l=p.lay, u=new Set(p.idx), i=l.px.findIndex((_,j)=>!u.has(j)); if(i<0)return null; const r=l.px[i]; return [(r[0][0]+r[2][0])/2,(r[0][1]+r[2][1])/2];}")
+        if fre: await click_img(fre)
+        await pg.click('[data-cvmode="mover"]'); await pg.wait_for_timeout(150)
+        await cap('p3_cadenas_tarjeta',f'[data-fitout="{sid1}"] .cadrow',[(6,f'[data-cad="{sid1}|desde"]','l'),(7,f'[data-cad="{sid1}|lado"]','l'),(8,f'[data-cadreset="{sid1}"]','l')])
+        await pg.evaluate("()=>{const s=FV.S.sup[1]; s.bloq=[]; if(s.cad)s.cad.pins={};}")
+        await pg.click('[data-go="proyecto"]'); await pg.click('[data-go="superficies"]'); await pg.wait_for_timeout(200)
         await pg.click('[data-zoom="fit"]'); await pg.wait_for_timeout(100)
         # ---------- Paso 4
         await pg.click('[data-go="sombras"]'); await pg.wait_for_timeout(150)

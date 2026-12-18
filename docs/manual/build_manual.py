@@ -6,7 +6,7 @@ from PIL import Image
 M = Path(__file__).resolve().parent
 R = M.parent.parent
 IMG = M / 'img'
-VERSION_MANUAL = '2.0'
+VERSION_MANUAL = '2.1'
 VERSION_HERRAMIENTA = re.search(r"const VERSION='([^']+)'", (R / 'src/app.html').read_text(encoding='utf-8')).group(1)
 FONTS = (R / 'assets/fonts.css').read_text(encoding='utf-8')
 LOGO = (R / 'assets/bluetti_logo.b64').read_text().strip()
@@ -64,10 +64,10 @@ TOC = [
     (2, 'La barra superior y el resumen'), (3, 'Paso 1 · Proyecto'),
     (4, 'Paso 2 · Panel y criterios'), (5, 'Paso 2 · Equipos BLUETTI'),
     (6, 'Paso 3 · Medir sobre la imagen'), (7, 'Paso 3 · Dos aguas y paneles por equipo'),
-    (8, 'Paso 3 · Qué calcula cada superficie'), (9, 'Paso 4 · Sombras'),
-    (10, 'Paso 5 · Generación con PVGIS'), (11, 'Paso 5 · El archivo desde la web de PVGIS'),
-    (12, 'Paso 6 · Strings por MPPT'), (13, 'Paso 7 · Informe y datos para el cotizador'),
-    (14, 'Paso 7 · Anexo para el instalador'), (15, 'Lista de control'), (16, 'Errores comunes y consejos'),
+    (8, 'Paso 3 · Qué calcula cada superficie'), (9, 'Paso 3 · Cadenas: ajustes y edición'), (10, 'Paso 4 · Sombras'),
+    (11, 'Paso 5 · Generación con PVGIS'), (12, 'Paso 5 · El archivo desde la web de PVGIS'),
+    (13, 'Paso 6 · Strings por MPPT'), (14, 'Paso 7 · Informe y datos para el cotizador'),
+    (15, 'Paso 7 · Anexo para el instalador'), (16, 'Lista de control'), (17, 'Errores comunes y consejos'),
 ]
 
 # ---------------------------------------------------------------- página 1
@@ -245,7 +245,7 @@ PAGES.append(page(7, 'Paso 3 · Dos aguas y paneles por equipo', 'Cada agua de u
 
 # ---------------------------------------------------------------- página 8
 PAGES.append(page(8, 'Paso 3 · Qué calcula cada superficie', 'Cada faldón o sector con su propia inclinación y orientación es una superficie. Debajo de la imagen está su tarjeta.', f'''
-{shot('p3_superficie', 'full')}
+{shot('p3_superficie', 'full', crop=(0, 73))}
 {items([
     (15, '<b>Montaje.</b> <i>Techo inclinado</i>: paneles apoyados sobre el techo. <i>Plano, con estructura</i>: terrazas y suelo, en filas.'),
     (16, '<b>Inclinación.</b> La pendiente real del techo. En techo plano o suelo, la de la estructura; la herramienta sugiere una y ofrece <i>Usar</i>.'),
@@ -268,8 +268,33 @@ PAGES.append(page(8, 'Paso 3 · Qué calcula cada superficie', 'Cada faldón o s
 {co('<b>Zonas de viento fuerte:</b> si las coordenadas están en la Patagonia o la dirección nombra una provincia o ciudad patagónica, aparece un aviso arriba de las superficies. Sugiere un retiro de 1 m (botón <i>Usar retiro de 1 m</i>) y verificar la estructura y las fijaciones con el reglamento CIRSOC 102.', 'amber')}
 '''))
 
+# ---------------------------------------------------------------- página 9 (nueva en 2.1): cadenas
+PAGES.append(page(9, 'Paso 3 · Cadenas: ajustes y edición', 'La herramienta arma las cadenas sola, con criterio de instalador. Si en obra conviene otra cosa, se puede bloquear un lugar, mover un string o cambiar desde dónde se arman.', f'''
+{shot('p3_cadenas', 'full', crop=(11, 100), style='width:84%;margin-left:8%')}
+{items([
+    (1, '<b>Bloquear lugar.</b> Tocá un lugar de panel y queda libre: una canaleta, una zona débil, un paso. Tocalo de nuevo para habilitarlo.'),
+    (2, '<b>Mover string.</b> Tocá un panel del string y después el lugar donde tiene que empezar. Los demás se reacomodan.'),
+    (3, '<b>Lugar bloqueado.</b> En gris con una cruz.'),
+    (4, '<b>String elegido.</b> Con borde amarillo. Con el modo activo se ven los números y el recorrido de todos.'),
+    (5, '<b>Indicación.</b> Qué tocar; <i>Cancelar</i> sale del modo.'),
+], cols=2)}
+{shot('p3_cadenas_tarjeta', 'full', style='width:86%;margin-left:7%;margin-top:6px')}
+{items([
+    (6, '<b>Se arman desde.</b> Lejos de obstáculos (automático), desde el alero o desde la cumbrera. En techo plano: el frente o el fondo.'),
+    (7, '<b>Vueltas en U del lado.</b> Punto cardinal donde doblan los strings que no entran en una fila.'),
+    (8, '<b>Volver a automático.</b> Saca los strings movidos a mano de esa superficie.'),
+], cols=3)}
+{calc('Cómo arma las cadenas', [
+    'Cada string va en una fila completa; cruza un pasillo o un obstáculo con una extensión (salto).',
+    'Si el string es más largo que la fila, dobla en U en el extremo de dos filas vecinas, nunca en el medio.',
+    'Elige las filas lejos de los obstáculos (más del lado de su sombra) y, a igualdad, en el centro. Con <i>desde el alero</i> o <i>desde la cumbrera</i> manda el lado elegido.',
+    'Un string movido a mano empieza en el panel elegido y sigue a lo largo de la fila; ningún otro string pasa por encima.',
+])}
+{co('<b>La parte eléctrica no cambia:</b> la cantidad de strings, los paneles por string y las entradas los sigue calculando la herramienta. Si cambiás el dibujo, la cantidad o el equipo, revisá los strings movidos.')}
+'''))
+
 # ---------------------------------------------------------------- página 8
-PAGES.append(page(9, 'Paso 4 · Sombras', 'Los obstáculos cercanos se cargan con su dirección, altura y distancia. La herramienta muestra cuándo tapan el sol y se los manda a PVGIS.', f'''
+PAGES.append(page(10, 'Paso 4 · Sombras', 'Los obstáculos cercanos se cargan con su dirección, altura y distancia. La herramienta muestra cuándo tapan el sol y se los manda a PVGIS.', f'''
 {shot('p4_obstaculo', 'full')}
 {items([
     (1, '<b>Dirección.</b> Hacia dónde está el obstáculo visto desde los paneles, en grados de brújula (norte 0°, este 90°), como la regla de Google Earth.'),
@@ -298,7 +323,7 @@ PAGES.append(page(9, 'Paso 4 · Sombras', 'Los obstáculos cercanos se cargan co
 '''))
 
 # ---------------------------------------------------------------- página 9
-PAGES.append(page(10, 'Paso 5 · Generación con PVGIS', 'PVGIS es la base de datos de radiación del Centro Común de Investigación de la Comisión Europea. Da la generación de cada mes para un año típico.', f'''
+PAGES.append(page(11, 'Paso 5 · Generación con PVGIS', 'PVGIS es la base de datos de radiación del Centro Común de Investigación de la Comisión Europea. Da la generación de cada mes para un año típico.', f'''
 {shot('p5_web', 'full', crop=(0, 62))}
 {shot('p5_temp', 'full', style='margin-top:8px')}
 {shot('p5_sup', 'full', style='margin-top:8px')}
@@ -365,7 +390,7 @@ PV_ROWS = [
     ['11', 'Precio electricidad FV', 'Sin tildar.'],
     ['12', 'Descarga', 'El botón <b>json</b> de abajo de todo; no hace falta <i>Visualizar resultados</i>. Arrastrá el archivo a la tarjeta de su superficie: si es de otra inclinación o azimut, no se carga, y si las pérdidas o las sombras no son las del proyecto, la tarjeta avisa.'],
 ]
-PAGES.append(page(11, 'Paso 5 · El archivo desde la web de PVGIS', 'El botón <i>Descargar archivo de PVGIS</i> de cada tarjeta ya arma el pedido completo. Si preferís bajarlo desde la web de PVGIS, estos son los campos y qué poner en cada uno.', f'''
+PAGES.append(page(12, 'Paso 5 · El archivo desde la web de PVGIS', 'El botón <i>Descargar archivo de PVGIS</i> de cada tarjeta ya arma el pedido completo. Si preferís bajarlo desde la web de PVGIS, estos son los campos y qué poner en cada uno.', f'''
 {PVW_FORM}
 {table(['', 'Campo de PVGIS', 'Qué poner'], PV_ROWS, widths=['5%', '27%', '68%'], cls='sm')}
 {co('<b>R · Relieve:</b> el botón <i>json</i> de arriba, al lado de <i>Horizonte calculado</i>, baja el relieve del terreno, no la generación. Ese archivo va en la tarjeta <i>Relieve del terreno</i> del paso 4.', 'gray')}
@@ -387,7 +412,7 @@ err_rows = [
     ['Queda sin paneles', 'El equipo ya se completó con las superficies que más generan', 'Aviso'],
     ['Mira al sur… genera un X % menos', 'Esa superficie rinde menos que las que miran al norte', 'Aviso'],
 ]
-PAGES.append(page(12, 'Paso 6 · Strings por MPPT', 'La herramienta propone cuántos paneles van por string y en qué entrada, y verifica tensión, corriente y potencia contra la ficha del equipo. Un aviso se puede entregar si está explicado; un error no.', f'''
+PAGES.append(page(13, 'Paso 6 · Strings por MPPT', 'La herramienta propone cuántos paneles van por string y en qué entrada, y verifica tensión, corriente y potencia contra la ficha del equipo. Un aviso se puede entregar si está explicado; un error no.', f'''
 <div class="side"><div>{shot('p6_strings', 'full')}</div>
 {items([
     (1, '<b>Rango por string.</b> Tensión de un panel en frío y en calor, y entre cuántos paneles puede ir cada string.'),
@@ -407,7 +432,7 @@ PAGES.append(page(12, 'Paso 6 · Strings por MPPT', 'La herramienta propone cuá
 '''))
 
 # ---------------------------------------------------------------- página 11
-PAGES.append(page(13, 'Paso 7 · Informe y datos para el cotizador', 'El informe tiene dos hojas A4 para el cliente con la estética BLUETTI, y una tercera con el anexo para el instalador. La vista previa es lo que se imprime.', f'''
+PAGES.append(page(14, 'Paso 7 · Informe y datos para el cotizador', 'El informe tiene dos hojas A4 para el cliente con la estética BLUETTI, y una tercera con el anexo para el instalador. La vista previa es lo que se imprime.', f'''
 <div class="two rep">
 <div>{shot('p7_pag1', 'pagecap')}</div>
 <div>{shot('p7_pag2', 'pagecap')}</div>
@@ -419,7 +444,7 @@ PAGES.append(page(13, 'Paso 7 · Informe y datos para el cotizador', 'El informe
     (4, '<b>Pie de página.</b> Empresa y web. Lo que cambies en una hoja se copia a la otra.'),
     (5, '<b>Asesor.</b> Nombre, teléfono y email. Lo que está entre corchetes falta completar.'),
 ], cols=2)}
-<p>La hoja 1 resume el proyecto, la potencia, la generación anual, cada superficie y la generación mes a mes. La hoja 2 trae sol y sombras, la conexión eléctrica, la verificación, la nota de diseño preliminar y el lugar para la firma y la matrícula del instalador. La hoja 3 es el anexo para el instalador (página 14); se saca destildando <i>Incluir anexo para el instalador</i>. El texto del distribuidor, el logo y el pie quedan guardados en el navegador para los proyectos siguientes.</p>
+<p>La hoja 1 resume el proyecto, la potencia, la generación anual, cada superficie y la generación mes a mes. La hoja 2 trae sol y sombras, la conexión eléctrica, la verificación, la nota de diseño preliminar y el lugar para la firma y la matrícula del instalador. La hoja 3 es el anexo para el instalador (página 15); se saca destildando <i>Incluir anexo para el instalador</i>. El texto del distribuidor, el logo y el pie quedan guardados en el navegador para los proyectos siguientes.</p>
 {calc('Para imprimir o guardar en PDF', [
     '<i>Imprimir o guardar PDF</i>, y en el diálogo elegí <i>Guardar como PDF</i>.',
     'Tamaño A4, márgenes <i>Ninguno</i> y <i>Gráficos de fondo</i> activado. Sin los gráficos de fondo se pierden los colores.',
@@ -429,7 +454,7 @@ PAGES.append(page(13, 'Paso 7 · Informe y datos para el cotizador', 'El informe
 '''))
 
 # ---------------------------------------------------------------- página 13 (nueva en 1.4)
-PAGES.append(page(14, 'Paso 7 · Anexo para el instalador', 'Una hoja más para quien arma la obra: qué string va a cada entrada, cómo se protege y cuánto pesa.', f'''
+PAGES.append(page(15, 'Paso 7 · Anexo para el instalador', 'Una hoja más para quien arma la obra: qué string va a cada entrada, cómo se protege y cuánto pesa.', f'''
 <div class="side an"><div>{shot('p7_pag3', 'pagecap')}</div>
 {items([
     (1, '<b>Plano de strings.</b> Cada string con su número y su recorrido: punto blanco donde empieza, oscuro donde termina; en rojo punteado, las extensiones (saltos y vueltas en U).'),
@@ -459,7 +484,7 @@ chk = [
     'Informe generado en PDF, A4 y con gráficos de fondo.', 'Cliente avisado de que el diseño se confirma con el relevamiento en obra.',
 ]
 chk_html = ''.join(f'<div class="ck"><span class="bx"></span><div>{c}</div></div>' for c in chk)
-PAGES.append(page(15, 'Lista de control', 'Lo que hay que revisar antes de mandarle el informe al cliente o pasar los datos al cotizador.', f'''
+PAGES.append(page(16, 'Lista de control', 'Lo que hay que revisar antes de mandarle el informe al cliente o pasar los datos al cotizador.', f'''
 <h3>Antes de entregar</h3>
 <div class="cks">{chk_html}</div>
 <h3>Del diseño a la obra</h3>
@@ -495,7 +520,7 @@ faq = [
     ['El archivo de PVGIS no aparece', 'Quedó en Descargas o en la barra del navegador', 'Arrastralo desde la barra de descargas o buscalo en Descargas'],
     ['«El ES215 no tiene entrada fotovoltaica»', 'El equipo es de acople en CA', 'Los paneles van con un inversor de red aparte'],
 ]
-PAGES.append(page(16, 'Errores comunes y consejos', 'Qué significa cada aviso de la herramienta y cómo resolverlo.', f'''
+PAGES.append(page(17, 'Errores comunes y consejos', 'Qué significa cada aviso de la herramienta y cómo resolverlo.', f'''
 {table(['Si ves esto', 'Qué significa', 'Qué hacer'], faq, ['34%', '33%', '33%'], 'small faq')}
 <div class="two">
 {co('<b>Una superficie por orientación:</b> en un techo a dos aguas usá <i>Cumbrera</i>; en uno de cuatro aguas, dibujá cada faldón aparte. Cada superficie va a sus propias entradas MPPT, salvo que comparta una con lugar libre.')}
