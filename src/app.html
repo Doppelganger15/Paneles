@@ -190,7 +190,7 @@ table.tb td.n{white-space:nowrap}
 <body>
 
 <div id="bar">
-  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v2.2</small></div>
+  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v2.3</small></div>
   <button class="sec" id="bNew" title="Empezar un proyecto vacío">Nuevo</button>
   <button class="sec" id="bOpen" title="Abrir un proyecto guardado (.json)">Abrir</button>
   <button id="bSave" title="Guardar el proyecto en un archivo .json">Guardar</button>
@@ -275,6 +275,7 @@ table.tb td.n{white-space:nowrap}
       <label class="f">Margen sobre la mínima de PVGIS <span class="u">(°C)</span><input class="i" data-k="crit.margen" data-num inputmode="decimal"></label>
       <label class="f">Pérdidas del sistema en PVGIS <span class="u">(%)</span><input class="i" data-k="crit.perdidas" data-num inputmode="decimal"></label>
       <label class="f">Calor de paneles sobre techo inclinado <span class="u">(%)</span><input class="i" data-k="crit.calorTecho" data-num inputmode="decimal"></label>
+      <label class="f">Resignar paneles para evitar vueltas en U <span class="u">(hasta %)</span><input class="i" data-k="crit.tolU" data-num inputmode="decimal"></label>
       <label class="f">Retiro perimetral <span class="u">(cm, mínimo 40)</span><input class="i" data-k="crit.retiro" data-num inputmode="decimal"></label>
       <label class="f">Separación entre paneles <span class="u">(cm, grampas)</span><input class="i" data-k="crit.sep" data-num inputmode="decimal"></label>
       <label class="f">Pasillos de mantenimiento<select class="i" data-k="crit.pasillo"><option value="auto">Automático</option><option value="0">Sin pasillos</option><option value="1">Cada fila</option><option value="2">Cada 2 filas</option><option value="3">Cada 3 filas</option><option value="4">Cada 4 filas</option></select></label>
@@ -283,7 +284,7 @@ table.tb td.n{white-space:nowrap}
       <label class="f">Despeje alrededor de obstáculos del techo <span class="u">(cm)</span><input class="i" data-k="crit.despeje" data-num inputmode="decimal"></label>
       <label class="f">Filas en techo plano<select class="i" data-k="crit.filas"><option value="mediodia">Libres a las 12 h (21 jun)</option><option value="10a14">Libres de 10 a 14 h (21 jun)</option></select></label>
     </div>
-    <p class="hint" style="margin:10px 0 0">Pasillos en automático: en techos inclinados con más de 3 filas, un pasillo cada 2 filas en vertical o cada 4 en horizontal, para llegar a cada panel sin pisar otro. En techos planos el paso entre filas ya sirve de pasillo. El largo máximo de bloque corta las filas largas en tramos iguales, con un pasillo entre tramos. PVGIS calcula con paneles bien ventilados; sobre un techo inclinado se calientan más, y la generación de esas superficies se descuenta en el porcentaje de <i>Calor de paneles sobre techo inclinado</i>.</p>
+    <p class="hint" style="margin:10px 0 0">Pasillos en automático: en techos inclinados con más de 3 filas, un pasillo cada 2 filas en vertical o cada 4 en horizontal, para llegar a cada panel sin pisar otro. En techos planos el paso entre filas ya sirve de pasillo. El largo máximo de bloque corta las filas largas en tramos iguales, con un pasillo entre tramos. PVGIS calcula con paneles bien ventilados; sobre un techo inclinado se calientan más, y la generación de esas superficies se descuenta en el porcentaje de <i>Calor de paneles sobre techo inclinado</i>. Cada string se arma en una sola fila, aunque tenga que saltar un obstáculo con una extensión; la vuelta en U a la fila de al lado se evita si cuesta menos paneles que el porcentaje indicado (0 = siempre el máximo de paneles).</p>
   </div>
 </section>
 
@@ -394,7 +395,7 @@ table.tb td.n{white-space:nowrap}
 const LOGO='data:image/png;base64,/*LOGO*/';
 const LOGO_NAVAL='data:image/png;base64,/*NAVAL*/';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const VERSION='2.2';
+const VERSION='2.3';
 /* el manual de esta versión, en el Drive de Naval Motor (lo completa build.py desde manual_url.txt) */
 const MANUAL_URL='/*MANUAL_URL*/';
 
@@ -451,7 +452,7 @@ function DEF(){return {
   plano:{src:null,w:0,h:0,nombre:'',tipo:'',esc:null,norte:0,zonas:[]},
   panel:{marca:'',modelo:'',pmax:550,voc:49.6,vmp:41.6,isc:14,imp:13.2,bvoc:-0.27,bvmp:-0.35,largo:2278,ancho:1134,peso:'',fusible:'',bifacial:false,ejemplo:true},
   equipo:{modelo:'EP760',cant:1,vlim:500,modo:'red'},
-  crit:{tcelda:70,margen:5,perdidas:14,retiro:50,sep:2,filas:'mediodia',usarHorizonte:true,pasillo:'auto',pasilloAncho:60,bloque:20,bifInc:5,bifPlano:10,despeje:50,calorTecho:2,anexo:true},
+  crit:{tcelda:70,margen:5,perdidas:14,retiro:50,sep:2,filas:'mediodia',usarHorizonte:true,pasillo:'auto',pasilloAncho:60,bloque:20,bifInc:5,bifPlano:10,despeje:50,calorTecho:2,tolU:5,anexo:true},
   sup:[{id:uid(),nombre:'Techo principal',montaje:'inclinado',incl:20,orient:0,paneles:'',L:'',W:'',disp:'auto',nStr:'',poly:null,edge:null,dir:null,ridge:null}],
   obs:[],
   temp:{tmin:null,archivo:'',fecha:'',elev:null,manual:''}
@@ -702,9 +703,20 @@ function designStrings(o){
     }
     return out;};
   const lenTxt=(sd,lens)=>{const g=new Map(); sd.forEach((x,j)=>g.set(lens[j],(g.get(lens[j])||0)+x)); return [...g.entries()].sort((a,b)=>b[0]-a[0]).map(([n,k])=>`${k} × ${n}`).join(' + ');};
-  const items=base.map(b=>{const over=Math.floor(num(b.s.nStr)||0), cx=ctxOf(b.s); return {b,over,cx,cands:genCands(b.P,over,cx),pick:null};});
-  const prefer=list=>{let pk=null; for(const c of list)if(!pk||better(c.sc,pk.sc))pk=c;
+  // vueltas en U que pide cada armado en las filas del dibujo (cadenas continuas)
+  const uOfMk=s=>{const lay=s.poly&&s.poly.length>=3?layoutPoly(s):null; if(!lay||lay.err||!lay.px||!lay.px.length)return null; const memo=new Map();
+    return c=>{const key=c.sd.join(',')+'/'+c.lens.join(','); if(memo.has(key))return memo.get(key); const L=[]; c.sd.forEach((x,j)=>{for(let q=0;q<x;q++)L.push(c.lens[j]);}); const u=uTurnsFor(lay,L); memo.set(key,u); return u;};};
+  const tolU=Math.max(0,num(S.crit.tolU)??5)/100;
+  const items=base.map(b=>{const over=Math.floor(num(b.s.nStr)||0), cx=ctxOf(b.s); return {b,over,cx,cands:genCands(b.P,over,cx),pick:null,uOf:uOfMk(b.s)};});
+  const prefer=(list,it,tol)=>{let pk=null; for(const c of list)if(!pk||better(c.sc,pk.sc))pk=c;
     if(pk&&!pk.inFull){const alt=list.filter(c=>c.inFull&&c.sc[0]===pk.sc[0]&&c.sc[1]===pk.sc[1]&&c.eff>=0.97*pk.eff).sort((x,y)=>better(x.sc,y.sc)?-1:1)[0]; if(alt)pk=alt;}
+    // cadenas continuas: con la misma energía, el armado con menos vueltas en U; en las automáticas se resigna hasta tolU de energía
+    if(pk&&it&&it.uOf){const u0=it.uOf(pk); if(u0>0){const lim=pk.eff*(1-(tol||0))-1e-6; let bu=pk,bv=u0;
+      const par0=Math.max(...pk.sd);
+      for(const c of list){if(c===pk||c.sc[0]!==pk.sc[0]||c.sc[1]!==pk.sc[1]||c.eff<lim||(pk.inFull&&!c.inFull))continue; if(!tol&&(c.eff!==pk.eff||c.used!==pk.used))continue;
+        if(c.need>pk.need||Math.max(...c.sd)>par0)continue; // sin ocupar más entradas ni sumar strings en paralelo por entrada
+        const u=it.uOf(c); if(u<bv||(u===bv&&c.eff>bu.eff)||(u===bv&&c.eff===bu.eff&&better(c.sc,bu.sc))){bu=c;bv=u;}}
+      pk=bu;}}
     return pk;};
   // menos strings y largos parejos, a igual energía
   const scOf=(c,f1,f2)=>[f1,f2,c.eff,c.used,c.inFull?1:0,c.m===c.need?1:0,-c.k];
@@ -712,7 +724,7 @@ function designStrings(o){
   let fixSlots=0, fixW=0;
   for(const it of items){ if(it.b.auto||!it.cands.length)continue;
     if(it.over>0)it.pick=it.cands[0];
-    else it.pick=prefer(it.cands.map(c=>Object.assign({},c,{sc:scOf(c,fixSlots+c.need<=slotsTotal?1:0,c.mOK&&fixW+c.W<=budget+1e-6?1:0)})));
+    else it.pick=prefer(it.cands.map(c=>Object.assign({},c,{sc:scOf(c,fixSlots+c.need<=slotsTotal?1:0,c.mOK&&fixW+c.W<=budget+1e-6?1:0)})),it,0);
     fixSlots+=it.pick.need; fixW+=it.pick.W; }
   // automáticas: se reparten las entradas y la potencia que quedan para generar lo más posible
   const autos=items.filter(it=>it.b.auto&&it.cands.length);
@@ -722,7 +734,7 @@ function designStrings(o){
   const ymax=allPv?Math.max(1,...autos.map(yieldOf)):1;
   autos.forEach(it=>{it.wt=Math.round((allPv?yieldOf(it)/ymax:relEst(it.b.s))*33)/33;
     const g=new Map(); for(const c of it.cands){if(!c.mOK)continue; if(!g.has(c.need))g.set(c.need,[]); g.get(c.need).push(Object.assign({},c,{sc:scOf(c,1,1)}));}
-    it.opts=[...g.keys()].sort((x,y)=>y-x).map(k=>{const L=g.get(k), pk=prefer(L); return {need:k,list:[pk,...L.filter(c=>c!==pk).sort((x,y)=>better(x.sc,y.sc)?-1:1)]};});});
+    it.opts=[...g.keys()].sort((x,y)=>y-x).map(k=>{const L=g.get(k), pk=prefer(L,it,tolU); return {need:k,list:[pk,...L.filter(c=>c!==pk).sort((x,y)=>better(x.sc,y.sc)?-1:1)]};});});
   let bestV=-1, bestSel=null, nodes=0;
   const sel=new Array(autos.length).fill(null);
   (function dfs(i,R,B,V){
@@ -740,8 +752,12 @@ function designStrings(o){
     const cap=it.b.fit&&!it.b.fit.err?it.b.fit.n:it.b.P; if(!cap)continue;
     const cc=cap!==it.b.P?genCands(cap,it.over,it.cx):it.cands;
     const own=it.pick&&!it.b.auto, R0=slotsTotal-(sumNeed-(own?it.pick.need:0)), B0=budget-(sumW-(own?it.pick.W:0)), by=new Map();
-    for(const c of cc){if(!c.mOK||c.need>R0||c.W>B0+1e-6)continue; const o=by.get(c.used); if(!o||better(scOf(c,1,1),scOf(o,1,1)))by.set(c.used,c);}
-    it.choices=[...by.values()].sort((a,b)=>b.used-a.used).map(c=>({n:c.used,s:c.s,per:c.n,txt:lenTxt(c.sd,c.lens)}));
+    const uq=it.uOf&&cap===it.b.P?it.uOf:(it.uOf?uOfMk(it.b.s):null);
+    for(const c of cc){if(!c.mOK||c.need>R0||c.W>B0+1e-6)continue; const o=by.get(c.used);
+      if(!o){by.set(c.used,c);continue;}
+      if(c.eff>o.eff+1e-6){by.set(c.used,c);continue;} if(c.eff<o.eff-1e-6)continue;
+      const uc=uq?uq(c):0, uo=uq?uq(o):0; if(uc<uo||(uc===uo&&better(scOf(c,1,1),scOf(o,1,1))))by.set(c.used,c);}
+    it.choices=[...by.values()].sort((a,b)=>b.used-a.used).map(c=>({n:c.used,s:c.s,per:c.n,txt:lenTxt(c.sd,c.lens),u:uq?uq(c):0}));
   }
   // entradas MPPT en el orden de la lista
   const mp=[];
@@ -785,7 +801,7 @@ function designStrings(o){
     }
     const sdA=[], lnA=[];
     for(const m of mine){const q=m.parts.find(x=>x.it===it); sdA.push(q.strs); lnA.push(m.n); r.mppts.push({idx:m.idx,unit:m.unit,inp:m.inp,strs:q.strs,n:m.n,shared:m.parts.length>1,mp:m});}
-    r.s=sdA.reduce((a,x)=>a+x,0); r.used=sdA.reduce((a,x,j)=>a+x*lnA[j],0); r.n=Math.max(...lnA); r.nMin=Math.min(...lnA); r.txt=lenTxt(sdA,lnA);
+    r.s=sdA.reduce((a,x)=>a+x,0); r.used=sdA.reduce((a,x,j)=>a+x*lnA[j],0); r.n=Math.max(...lnA); r.nMin=Math.min(...lnA); r.txt=lenTxt(sdA,lnA); r.u=it.uOf?it.uOf({sd:sdA,lens:lnA}):0;
     if(b.auto){
       r.P=r.used;
       if(b.fit&&b.fit.n-r.used>=r.nMin)r.msgs.push(['in',`Entran ${b.fit.n} paneles y se usan ${r.used}: es lo que admite${cant>1?'n':''} ${eqTxt}${items.filter(x=>x.pick&&x!==it).length?' junto con las otras superficies':''}.${cant<pmx?' Con otro equipo en paralelo se pueden usar más.':''}`]);
@@ -1238,8 +1254,8 @@ function panField(s,r,st){
     let sel=box.querySelector('select');
     if(!sel){box.innerHTML=`<select class="i" data-pan="${s.id}"></select>`; sel=box.querySelector('select');}
     const cur=isAuto(s)?'':String(Math.floor(num(s.paneles)||0)), au=isAuto(s)?r:designStrings({auto:[s.id]}).sups.find(x=>x.id===s.id);
-    let o=`<option value="">Automático: ${au?`${fmt(au.P)}${au.s?` · ${au.txt}`:''}`:'máximo'}</option>`;
-    o+=ch.filter(c=>!(isAuto(s)&&au&&c.n===au.P)).map(c=>`<option value="${c.n}">${fmt(c.n)} · ${c.txt}</option>`).join('');
+    let o=`<option value="">Automático: ${au?`${fmt(au.P)}${au.s?` · ${au.txt}${au.u?` · ${au.u} con vuelta en U`:' · cadenas rectas'}`:''}`:'máximo'}</option>`;
+    o+=ch.filter(c=>!(isAuto(s)&&au&&c.n===au.P)).map(c=>`<option value="${c.n}">${fmt(c.n)} · ${c.txt}${c.u?` · ${c.u} con vuelta en U`:' · cadenas rectas'}</option>`).join('');
     if(cur&&!ch.some(c=>String(c.n)===cur))o+=`<option value="${cur}">${fmt(Number(cur))} · no se conectan todos</option>`;
     o+=`<option value="otra">Escribir otra cantidad…</option>`;
     if(sel.innerHTML!==o)sel.innerHTML=o;
@@ -1313,6 +1329,7 @@ function renderStrings(st){
     h+=`<h3>Asignación de entradas</h3><div class="tbw"><table class="tb"><tr><th>Entrada</th><th>Superficie</th><th class="n">Strings × paneles</th><th class="n">Voc a ${st.w?fmt(st.w.T,1):''} °C</th><th class="n">Vmp a ${st.w?fmt(st.w.Tc):''} °C</th><th class="n">Potencia</th></tr>`+
       st.mppts.map(m=>`<tr><td class="nowrap">${st.cant>1||m.unit>1?'Equipo '+m.unit+' · ':''}MPPT ${m.inp}</td><td>${esc(m.sup)}</td><td class="n">${m.strs} × ${m.n}</td><td class="n">${fmt(m.vocS,1)} V</td><td class="n">${fmt(m.vmpHs,1)} V</td><td class="n">${fmt(m.w)} W</td></tr>`).join('')+
       `<tr><td colspan="5"><b>Total conectado</b></td><td class="n"><b>${fmt(st.dcW/1000,2)} kWp</b></td></tr></table></div>`;
+    const cn=chainNote(st); if(cn)h+=cn.replace('<p class="note" style="margin:4px 0 0">','<div class="msg in">').replace(/<\/p>$/,'</div>').replace(' En el plano, las líneas punteadas rojas son las extensiones; el punto blanco marca dónde empieza cada string y el oscuro dónde termina.',' El recorrido se ve en el dibujo del paso 3 (con zoom) y en el anexo del informe.').replace(' El punto blanco marca dónde empieza cada string y el oscuro dónde termina.',' El recorrido se ve en el dibujo del paso 3 (con zoom) y en el anexo del informe.');
   }
   $('#strOut').innerHTML=h;
 }
@@ -1383,7 +1400,7 @@ function renderReport(st,gen,op){
     p3=`<section class="page">${head}
     <div class="bd" style="padding-top:16px">
       <h4 class="st">Anexo para el instalador · plano de strings</h4>
-      ${siteL?`<div class="siteimg" style="height:${op.siteH3}px"><img src="${siteL}" alt=""></div><div class="leg">${legendItems(st).map(i=>`<span><i style="background:${i.c}"></i>${esc(i.t)}</span>`).join('')}</div>`:'<p class="note" style="margin:0">Sin dibujo sobre imagen: la numeración de strings sigue la tabla.</p>'}
+      ${siteL?`<div class="siteimg" style="height:${op.siteH3}px"><img src="${siteL}" alt=""></div><div class="leg">${legendItems(st).map(i=>`<span><i style="background:${i.c}"></i>${esc(i.t)}</span>`).join('')}</div>${chainNote(st)}`:'<p class="note" style="margin:0">Sin dibujo sobre imagen: la numeración de strings sigue la tabla.</p>'}
       <h4 class="st">Unifilar simplificado</h4>
       ${svgUnifilar(st)}
       <h4 class="st">Protecciones de referencia</h4>
@@ -1415,6 +1432,33 @@ function fitReport(){const w=$('#repWrap').clientWidth; if(!w)return; const sc=M
 
 /* ================== anexo para el instalador ================== */
 /* número de cada string (S1, S2…) por entrada, en el orden de las entradas */
+/* recorrido de las cadenas para el instalador: saltos con extensión, vueltas en U y caída de tensión en las extensiones */
+function chainList(st){
+  const out=[]; if(!st||!st.mppts||!st.mppts.length)return out;
+  const vmp=num(S.panel.vmp)||0, imp=num(S.panel.imp)||0;
+  for(const [id,p] of panelPaint(st)){
+    if(!p.chains)continue; const s=S.sup.find(x=>x.id===id), g=s?bifGain(s):0;
+    for(const c of p.chains){if(!c.sn||!c.ix.length)continue;
+      const ext=[...c.saltos,...c.us].map(x=>x+1), L=ext.reduce((a,b)=>a+b,0);
+      const dv=L>0&&vmp>0?imp*(1+g)*(L/(56*4))/(c.n*vmp)*100:0;
+      out.push({sn:c.sn,n:c.n,saltos:c.saltos,us:c.us.length,ext,dv});}
+  }
+  return out.sort((a,b)=>a.sn-b.sn);
+}
+function snList(a){const r=[]; let i=0; while(i<a.length){let j=i; while(j+1<a.length&&a[j+1]===a[j]+1)j++; r.push(j>i+1?`S${a[i]} a S${a[j]}`:j===i+1?`S${a[i]}, S${a[j]}`:`S${a[i]}`); i=j+1;} return r.join(', ');}
+function chainNote(st){
+  const L=chainList(st); if(!L.length)return '';
+  const rect=L.filter(c=>!c.saltos.length&&!c.us).map(c=>c.sn), parts=[];
+  if(rect.length===L.length)return `<p class="note" style="margin:4px 0 0"><b>Cadenas:</b> todas van en una sola fila, sin saltos ni vueltas en U. El punto blanco marca dónde empieza cada string y el oscuro dónde termina.</p>`;
+  if(rect.length)parts.push(`${snList(rect)} en una sola fila`);
+  const g=new Map(); L.filter(c=>c.saltos.length||c.us).forEach(c=>{const k=`${c.us}|${c.saltos.length}|${c.saltos.length?fmt(Math.max(...c.saltos),1):''}`; if(!g.has(k))g.set(k,[]); g.get(k).push(c.sn);});
+  for(const [k,sn] of g){const [u,ns,mx]=k.split('|').map((x,i)=>i<2?+x:x), t=[];
+    if(ns)t.push(`${ns===1?'un salto':ns+' saltos'} sobre obstáculos (hasta ${mx} m)`);
+    if(u)t.push(`${u===1?'una vuelta':u+' vueltas'} en U`);
+    parts.push(`${snList(sn)}: ${t.join(' y ')}`);}
+  const dmax=Math.max(...L.map(c=>c.dv)), us=L.some(c=>c.us);
+  return `<p class="note" style="margin:4px 0 0"><b>Cadenas:</b> ${parts.join('. ')}. En el plano, las líneas punteadas rojas son las extensiones; el punto blanco marca dónde empieza cada string y el oscuro dónde termina.${dmax>0?` Caída de tensión en las extensiones: hasta ${fmt(dmax,2)} % con cable de 4 mm² (límite 1 %)${dmax>1?': usá 6 mm² o acortá el recorrido':''}.`:''}${us?' En cada vuelta en U, llevá el cable del otro polo por el mismo camino para no formar un lazo.':''}</p>`;
+}
 function strRanges(st){let k=0; return st.mppts.map(m=>{const a=k+1; k+=m.strs; return {m,a,b:k,txt:m.strs>1?`S${a} a S${k}`:`S${a}`};});}
 const STD_FUS=[10,12,15,16,20,25,30,32,35,40,50,63], STD_V=[600,800,1000,1100,1500];
 const upStd=(v,arr)=>arr.find(x=>x>=v-1e-9)||Math.ceil(v);
@@ -1580,7 +1624,7 @@ function renderAll(){
   {const a=$('#bManual'); if(/^https?:/.test(MANUAL_URL))a.href=MANUAL_URL; else a.style.display='none';}
   try{const d=localStorage.getItem('bluetti-fv-borrador');if(d){const js=JSON.parse(d);if(js&&js.tipo==='bluetti-fv-proyecto'){S=hydrate(js);$('#draftBanner').style.display='block';}}}catch(_){}
   cvInit(); ensurePlanoImg(); bindStatic(); renderLists(); go('proyecto'); detectPX();
-  window.FV={get S(){return S;},cv,cvDraw,layoutPoly,mpp,siteComposite,designStrings,EQ,parMax,supSig,genCalc,pvEsp};
+  window.FV={get S(){return S;},cv,cvDraw,layoutPoly,mpp,siteComposite,designStrings,EQ,parMax,supSig,genCalc,pvEsp,panelPaint};
 })();
 </script>
 </body>

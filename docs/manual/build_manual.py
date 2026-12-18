@@ -6,7 +6,7 @@ from PIL import Image
 M = Path(__file__).resolve().parent
 R = M.parent.parent
 IMG = M / 'img'
-VERSION_MANUAL = '1.8'
+VERSION_MANUAL = '1.9'
 VERSION_HERRAMIENTA = re.search(r"const VERSION='([^']+)'", (R / 'src/app.html').read_text(encoding='utf-8')).group(1)
 FONTS = (R / 'assets/fonts.css').read_text(encoding='utf-8')
 LOGO = (R / 'assets/bluetti_logo.b64').read_text().strip()
@@ -162,6 +162,7 @@ PAGES.append(page(4, 'Paso 2 · Panel y criterios', 'La ficha del panel define c
     (16, '<b>Filas en techo plano.</b> Separadas para que no se hagan sombra el 21 de junio al mediodía, o de 10 a 14 h. Ese paso entre filas ya sirve de pasillo.'),
     (17, '<b>Despeje de obstáculos.</b> 50 cm libres alrededor de lo marcado en el techo.'),
     (18, '<b>Calor sobre techo inclinado.</b> PVGIS calcula con paneles ventilados; sobre un techo se calientan más: se descuenta 2 %.'),
+    (19, '<b>Vueltas en U.</b> Cuántos paneles (en %) se resignan para que cada string vaya en una sola fila. 0 = siempre el máximo.'),
 ], cols=2)}
 '''))
 
@@ -235,7 +236,7 @@ PAGES.append(page(7, 'Paso 3 · Dos aguas y paneles por equipo', 'Cada agua de u
 {calc('Cuántos paneles se usan', [
     'En <i>Paneles a instalar</i>, <b>Automático</b> es lo que entra en el dibujo, hasta lo que admite el equipo en entradas MPPT, corriente y potencia, y siempre en strings completos.',
     'Si el equipo no alcanza para todas las superficies, las entradas y la potencia van primero a las que más generan. Con PVGIS cargado usa la generación real; si no, una estimación por orientación e inclinación. Si dos generan parecido, manda el orden de la lista (<i>Subir</i>).',
-    'Filas paralelas a la cumbrera, las del centro del techo. Cada MPPT va entero a un bloque si entra, y cada string con paneles vecinos.',
+    'Filas paralelas a la cumbrera. Cada string va en <b>una sola fila</b>, aunque salte un obstáculo; si es más largo que la fila, sigue en zigzag con la vuelta en U en el extremo. Las filas se eligen lejos de los obstáculos del techo.',
     'Un string nunca mezcla dos aguas: cada superficie va a sus propias entradas MPPT. Si un MPPT tiene lugar libre, puede llevar en paralelo strings de otra agua, siempre del mismo largo y si el equipo lo admite; la herramienta lo avisa.',
     'En <i>Paneles a instalar</i> elegís lo que de verdad se va a instalar: lo automático u otra cantidad de la lista. Si en un agua elegís menos, las entradas que quedan libres pasan a la otra; si elegís más, la otra se achica. Con <i>Escribir otra cantidad</i> se carga cualquier número; si el equipo no puede conectarlo todo, es un <b>error</b>.',
 ])}
@@ -249,7 +250,7 @@ PAGES.append(page(8, 'Paso 3 · Qué calcula cada superficie', 'Cada faldón o s
     (15, '<b>Montaje.</b> <i>Techo inclinado</i>: paneles apoyados sobre el techo. <i>Plano, con estructura</i>: terrazas y suelo, en filas.'),
     (16, '<b>Inclinación.</b> La pendiente real del techo. En techo plano o suelo, la de la estructura; la herramienta sugiere una y ofrece <i>Usar</i>.'),
     (17, '<b>Azimut.</b> Hacia dónde miran los paneles, con el mismo número que PVGIS: sur 0°, este −90°, oeste 90°, norte 180°. Con el dibujo se carga solo.'),
-    (18, '<b>Paneles a instalar.</b> <i>Automático</i> es lo máximo que el equipo conecta en esta superficie, después de las que más generan. Para otra cantidad, elegila de la lista: solo trae las que arman strings completos. El dibujo, los strings y el informe se actualizan solos.'),
+    (18, '<b>Paneles a instalar.</b> <i>Automático</i> es lo máximo que el equipo conecta en esta superficie, después de las que más generan. Para otra cantidad, elegila de la lista: solo trae las que arman strings completos, y dice si las cadenas van rectas o cuántas necesitan vuelta en U. El dibujo, los strings y el informe se actualizan solos.'),
     (19, '<b>Paneles por string.</b> Vacío es automático. Escribí un número solo si el instalador quiere un armado fijo.'),
     (20, '<b>Subir.</b> Las superficies de arriba se llenan primero cuando generan parecido.'),
     (21, '<b>Avisos de la superficie.</b> Por ejemplo, que mira al sur y genera menos, o que el equipo ya está completo.'),
@@ -376,11 +377,10 @@ err_rows = [
     ['Voc en frío supera el límite', 'El string es muy largo para la mañana más fría', 'Error'],
     ['Vmp en calor queda bajo el mínimo MPPT', 'El string es muy corto para el verano', 'Error'],
     ['Fuera del rango de plena potencia', 'El equipo funciona, pero no entrega toda su potencia', 'Aviso'],
-    ['Se recorta en las horas pico', 'Más corriente o potencia de la que admite la entrada; se pierde un poco en las horas de más sol', 'Aviso'],
+    ['Se recorta en las horas pico · Recorte estimado: X %', 'Más corriente o potencia de la que admite la entrada o el equipo; ya está descontado de la generación', 'Aviso'],
     ['Isc supera el máximo', 'El cortocircuito del panel o de los strings en paralelo supera lo que admite la entrada', 'Error'],
     ['Hace falta una caja combinadora', 'Varios strings en paralelo por entrada (línea C&amp;I)', 'Información'],
     ['Comparte el MPPT con…', 'Strings de dos superficies en paralelo en la misma entrada', 'Aviso'],
-    ['Recorte estimado del equipo: X %', 'Energía que se pierde en las horas pico; ya está descontada', 'Información'],
     ['Hacen falta N entradas MPPT', 'Hay más superficies o strings que entradas disponibles', 'Error'],
     ['Supera la potencia FV máxima', 'Hay más paneles de los que admite el equipo', 'Error'],
     ['N paneles quedan sin conectar', 'La cantidad cargada a mano no entra en el equipo o no arma strings completos', 'Error'],
@@ -398,9 +398,10 @@ PAGES.append(page(12, 'Paso 6 · Strings por MPPT', 'La herramienta propone cuá
     'Tensión en frío de un panel = Voc × (1 + coeficiente × (temperatura mínima − 25)). Con −0,27 %/°C y −5 °C, un panel de 49,6 V llega a 53,6 V.',
     'El string no puede pasar la tensión máxima del equipo en frío ni bajar del mínimo MPPT en calor: de ahí sale el rango por string.',
     'Cada superficie va a sus propias entradas. Si un MPPT queda con lugar, puede sumar en paralelo strings de otra superficie del mismo largo, y lo avisa.',
-    'Puede armar strings de distinto largo en entradas distintas (14 en un MPPT y 13 en otro); dentro de un MPPT, siempre iguales.',
+    'Strings de distinto largo solo en entradas distintas (14 en un MPPT y 13 en otro).',
     'Elige el armado que más potencia aprovecha sin pasar los límites; si cuesta menos del 3 %, el que queda en plena potencia. En la línea C&amp;I pone en paralelo lo que admite cada entrada.',
-    'Si hay más paneles que potencia del equipo, estima el <b>recorte</b> en las horas pico (1 % con 25 % de sobredimensión, 16 % con el doble) y lo descuenta de la generación.',
+    '<b>Cadenas:</b> a igual potencia, el largo que entra en las filas sin vuelta en U; en automático resigna hasta un 5 % de paneles (paso 2).',
+    'Con más paneles que potencia del equipo, descuenta el <b>recorte</b> de las horas pico (1 % con 25 % de sobredimensión, 16 % con el doble).',
 ])}
 {table(['Si ves esto', 'Qué significa', 'Nivel'], err_rows, ['36%', '50%', '14%'], 'small')}
 '''))
@@ -431,7 +432,7 @@ PAGES.append(page(13, 'Paso 7 · Informe y datos para el cotizador', 'El informe
 PAGES.append(page(14, 'Paso 7 · Anexo para el instalador', 'Una hoja más para quien arma la obra: qué string va a cada entrada, cómo se protege y cuánto pesa.', f'''
 <div class="side an"><div>{shot('p7_pag3', 'pagecap')}</div>
 {items([
-    (1, '<b>Plano de strings.</b> Cada string con su número (S1, S2…) sobre el techo, en el color de su entrada MPPT. Los paneles de un string van juntos.'),
+    (1, '<b>Plano de strings.</b> Cada string con su número y su recorrido: punto blanco donde empieza, oscuro donde termina; en rojo punteado, las extensiones (saltos y vueltas en U).'),
     (2, '<b>Unifilar simplificado.</b> Strings, caja con fusibles si hace falta, seccionador DC, descargador DC, entradas MPPT de cada equipo y protección CA.'),
     (3, '<b>Protecciones de referencia.</b> Fusible por string, seccionador y descargador DC de cada entrada. Las entradas con el mismo armado van en una fila.'),
     (4, '<b>Peso sobre el techo.</b> Por superficie: paneles y paneles con estructura, en kg por m².'),
@@ -440,6 +441,7 @@ PAGES.append(page(14, 'Paso 7 · Anexo para el instalador', 'Una hoja más para 
     '<b>Fusible por string</b> (gPV, en positivo y negativo): hace falta con 3 o más strings en paralelo en una entrada, salvo que el fusible máximo en serie del panel aguante la corriente de los demás. Se elige el tamaño normal que sigue a 1,5 veces la Isc.',
     '<b>Seccionador DC:</b> tensión mayor que la Voc en frío del string más largo y corriente de 1,25 veces la Isc de la entrada.',
     '<b>Descargador DC:</b> tipo 2, con tensión de trabajo mayor que la Voc en frío.',
+    '<b>Extensiones:</b> cada salto o vuelta en U suma su largo más 1 m de cable. La caída de tensión se calcula con 4 mm² y tiene que quedar debajo del 1 %. En una vuelta en U, el cable del otro polo va por el mismo camino para no formar un lazo.',
     '<b>Peso:</b> el de la ficha del panel o 12,5 kg por m² si no se cargó. La estructura suma unos 3 kg por m² en techo inclinado; en techo plano con lastre, 25 a 40 kg por m².',
 ])}
 {co('<b>Son referencias, no un proyecto eléctrico.</b> El instalador calcula cables, protecciones y puesta a tierra según la reglamentación AEA 90364-7-712, y la estructura y su fijación las verifica un calculista.', 'amber')}
@@ -486,6 +488,7 @@ faq = [
     ['«N paneles quedan sin conectar»', 'La cantidad escrita a mano no entra en el equipo', 'Elegí una cantidad de la lista, <i>Volver al máximo</i> o un equipo más en paralelo'],
     ['«Queda sin paneles»', 'El equipo se completó con las superficies que más generan', 'Sumá un equipo en paralelo o subí esa superficie en la lista'],
     ['«Hacen falta N entradas MPPT»', 'Más superficies o strings que entradas', 'Sumá un equipo en paralelo o juntá superficies con la misma orientación'],
+    ['La lista dice «N con vuelta en U»', 'Los strings son más largos que las filas', 'Elegí una cantidad con «cadenas rectas» o subí el % de vueltas en U del paso 2'],
     ['«Zona de vientos fuertes…»', 'El proyecto está en la Patagonia', '<i>Usar retiro de 1 m</i> y pedir la verificación de la fijación'],
     ['«El proyecto es muy pesado para guardarlo como borrador»', 'La imagen ocupa más de lo que guarda el navegador', f'Usá <i>Guardar</i>: el {code(".json")} no tiene ese límite'],
     ['«No se pudo cargar el lector de PDF»', 'Sin conexión a internet', 'Conectate o exportá el plano como imagen'],

@@ -1,6 +1,6 @@
 {
  "tipo": "bluetti-fv-proyecto",
- "version": "2.2",
+ "version": "2.3",
  "proyecto": {
   "nombre": "Galpón de ejemplo",
   "cliente": "Cliente de ejemplo S.A.",
@@ -8,7 +8,7 @@
   "coords": "-34.5275, -58.4740",
   "instalador": "Instalaciones de ejemplo",
   "matricula": "Mat. 0000",
-  "fecha": "2026-12-16",
+  "fecha": "2026-12-18",
   "notas": ""
  },
  "marca": {
@@ -37,7 +37,7 @@
   "norte": 0,
   "zonas": [
    {
-    "id": "e05k9n",
+    "id": "jy93gs",
     "poly": [
      [
       1180,
@@ -58,7 +58,7 @@
     ]
    },
    {
-    "id": "go7lez",
+    "id": "dhnci5",
     "poly": [
      [
       1240,
@@ -118,11 +118,12 @@
   "bifPlano": 10,
   "despeje": 50,
   "calorTecho": 2,
+  "tolU": 5,
   "anexo": true
  },
  "sup": [
   {
-   "id": "9wnaim",
+   "id": "7095at",
    "nombre": "Galpón · agua norte",
    "montaje": "inclinado",
    "incl": 20,
@@ -182,7 +183,7 @@
     ],
     "anual": 1499,
     "archivo": "PVcalc_superficie_1.json",
-    "fecha": "2026-12-16",
+    "fecha": "2026-12-18",
     "sig": "20,0|-165|14,0|24.4,0.5,0.5,0.5,0.5,0.6,0.6,0.6,0.6,0.6,0.5,0.5,0.4,0.2,0.2,0.2,0.3,0.4,0.6,0.7,0.8,0.8,0.8,0.8,0.7,0.5,0.4,0.4,0.3,0.3,24.4,25.8,26.5,26.6,26.5,25.8",
     "db": "",
     "mod": "crystSi2025",
@@ -205,13 +206,13 @@
        171
       ],
       "archivo": "PVcalc_superficie_1.json",
-      "fecha": "2026-12-16"
+      "fecha": "2026-12-18"
      }
     }
    }
   },
   {
-   "id": "e8dm0l",
+   "id": "rxdgt6",
    "nombre": "Galpón · agua sur",
    "montaje": "inclinado",
    "incl": 20,
@@ -271,7 +272,7 @@
     ],
     "anual": 1163,
     "archivo": "PVcalc_superficie_2.json",
-    "fecha": "2026-12-16",
+    "fecha": "2026-12-18",
     "sig": "20,0|15|14,0|24.4,0.5,0.5,0.5,0.5,0.6,0.6,0.6,0.6,0.6,0.5,0.5,0.4,0.2,0.2,0.2,0.3,0.4,0.6,0.7,0.8,0.8,0.8,0.8,0.7,0.5,0.4,0.4,0.3,0.3,24.4,25.8,26.5,26.6,26.5,25.8",
     "db": "",
     "mod": "crystSi2025",
@@ -294,13 +295,13 @@
        157
       ],
       "archivo": "PVcalc_superficie_2.json",
-      "fecha": "2026-12-16"
+      "fecha": "2026-12-18"
      }
     }
    }
   },
   {
-   "id": "3x0eb1",
+   "id": "g2ys7w",
    "nombre": "Terraza",
    "montaje": "plano",
    "incl": 15,
@@ -356,7 +357,7 @@
     ],
     "anual": 1479,
     "archivo": "PVcalc_superficie_3.json",
-    "fecha": "2026-12-16",
+    "fecha": "2026-12-18",
     "sig": "15,0|180|14,0|24.4,0.5,0.5,0.5,0.5,0.6,0.6,0.6,0.6,0.6,0.5,0.5,0.4,0.2,0.2,0.2,0.3,0.4,0.6,0.7,0.8,0.8,0.8,0.8,0.7,0.5,0.4,0.4,0.3,0.3,24.4,25.8,26.5,26.6,26.5,25.8",
     "db": "",
     "mod": "crystSi2025",
@@ -379,7 +380,7 @@
        174
       ],
       "archivo": "PVcalc_superficie_3.json",
-      "fecha": "2026-12-16"
+      "fecha": "2026-12-18"
      }
     }
    }
@@ -387,7 +388,7 @@
  ],
  "obs": [
   {
-   "id": "cs9fdo",
+   "id": "oxhab8",
    "nombre": "Edificio vecino",
    "dir": 330,
    "altura": 9,
@@ -766,7 +767,7 @@
    0.5
   ],
   "archivo": "Horizonte_PVGIS_ejemplo.json",
-  "fecha": "2026-12-16",
+  "fecha": "2026-12-18",
   "lat": -34.5275,
   "lon": -58.474
  }

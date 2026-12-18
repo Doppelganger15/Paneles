@@ -63,7 +63,7 @@ async def main():
         await cap('p2_equipo','section[data-step="equipo"] .card',[
             (8,'[data-k="equipo.modelo"]','l'),(9,'#eqCant','l'),(10,'#eqSpec table','tl'),(11,'#eqSpec p','l')],nth=1)
         await cap('p2_criterios','section[data-step="equipo"] .card',[
-            (12,'[data-k="crit.tcelda"]','l'),(13,'[data-k="crit.perdidas"]','l'),(14,'[data-k="crit.retiro"]','l'),(15,'[data-k="crit.pasillo"]','l'),(16,'[data-k="crit.filas"]','l'),(17,'[data-k="crit.despeje"]','l'),(18,'[data-k="crit.calorTecho"]','l')],nth=2)
+            (12,'[data-k="crit.tcelda"]','l'),(13,'[data-k="crit.perdidas"]','l'),(14,'[data-k="crit.retiro"]','l'),(15,'[data-k="crit.pasillo"]','l'),(16,'[data-k="crit.filas"]','l'),(17,'[data-k="crit.despeje"]','l'),(18,'[data-k="crit.calorTecho"]','l'),(19,'[data-k="crit.tolU"]','l')],nth=2)
         # ---------- Paso 3
         await pg.click('[data-go="superficies"]'); await pg.wait_for_timeout(200)
         await pg.set_input_files('#fPlano',str(IMG/'ejemplo_satelite.png')); await pg.wait_for_timeout(800)

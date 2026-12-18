@@ -156,6 +156,10 @@ function layoutCompute(s,m,pl,pw,l){
   const toImg=(u,vp)=>{const v=vp/k;return [(u*ux+v*fi.vx)/m,(u*uy+v*fi.vy)/m];};
   best.px=best.rects.map(r=>[toImg(r[0],r[1]),toImg(r[2],r[1]),toImg(r[2],r[3]),toImg(r[0],r[3])]);
   best.row=best.rects.map(r=>r[4]); best.blk=best.rects.map(r=>r[5]);
+  // para armar las cadenas: cada lugar en metros a lo largo de la fila (u) y entre filas (v), los obstáculos
+  // y hacia dónde caen sus sombras (al sur en el hemisferio sur)
+  best.uv=best.rects.map(r=>[r[0],r[1],r[2],r[3]]); best.zs=Zs; best.sep=sep;
+  {const sb=bearingVec(l&&l.lat>0?0:180), su=sb[0]*ux+sb[1]*uy, sv=(sb[0]*fi.vx+sb[1]*fi.vy), L=Math.hypot(su,sv)||1; best.shadow=[su/L,sv/L];}
   delete best.rects;
   const aPlan=polyArea(P);
   return Object.assign(best,{bearing:Math.round(fi.bearing*10)/10,fromEdge:fi.fromEdge,snapped:!!fi.snapped,fromRidge:!!fi.fromRidge,areaPlan:aPlan,areaReal:aPlan*k});
@@ -197,6 +201,100 @@ function choosePos(lay,P){
   else{const all=pickIn(lay,lay.px.map((_,i)=>i),P), blk=lay.blk; idx=[]; bl.forEach((_,b)=>idx.push(...all.filter(i=>blk[i]===b)));}
   lay._pk={key,idx}; return idx;
 }
+/* ---- cadenas continuas ----
+   Criterio de instalador: cada string en una sola fila, aunque tenga que saltar un obstáculo con una extensión;
+   la vuelta en U a la fila de al lado, solo si no entra en ninguna fila. Las filas se eligen lejos de los
+   obstáculos del techo (sobre todo del lado de su sombra) y, a igualdad, en el centro del techo, donde el viento carga menos. */
+function shadeRisk(lay,i){
+  const zs=lay.zs; if(!zs||!zs.length||!lay.uv)return 0;
+  const r=lay.uv[i], cx=(r[0]+r[2])/2, cy=(r[1]+r[3])/2, sh=lay.shadow||[0,-1]; let pen=0;
+  for(const Z of zs){
+    let zx=0,zy=0; Z.forEach(q=>{zx+=q[0];zy+=q[1];}); zx/=Z.length; zy/=Z.length;
+    const rad=Math.max(...Z.map(q=>Math.hypot(q[0]-zx,q[1]-zy))), dx=cx-zx, dy=cy-zy, dd=Math.hypot(dx,dy)||1e-9;
+    const d=Math.max(0,dd-rad), cs=(dx*sh[0]+dy*sh[1])/dd;
+    pen+=Math.max(0,1-d/3)*(1+2*Math.max(0,cs));
+  }
+  return pen;
+}
+function rowsOf(lay,pool){
+  const m=new Map(); pool.forEach(i=>{const r=lay.row?lay.row[i]:0; if(!m.has(r))m.set(r,[]); m.get(r).push(i);});
+  const U=i=>lay.uv?lay.uv[i][0]:i;
+  return [...m.entries()].sort((a,b)=>a[0]-b[0]).map(([r,ix])=>({r,ix:ix.sort((a,b)=>U(a)-U(b))}));
+}
+/* salto entre dos lugares seguidos de una cadena: 0 si son vecinos, si no la distancia entre bordes (m) */
+function hopOf(lay,a,b){
+  if(!lay.uv)return {len:0,u:false};
+  const A=lay.uv[a], B=lay.uv[b], sep=(lay.sep||0)+0.05, du=Math.max(0,Math.max(A[0],B[0])-Math.min(A[2],B[2])), dv=Math.max(0,Math.max(A[1],B[1])-Math.min(A[3],B[3]));
+  const sameRow=lay.row&&lay.row[a]===lay.row[b];
+  if(sameRow)return {len:du>sep?du:0,u:false};
+  return {len:Math.hypot(du,dv),u:true};
+}
+/* vueltas en U que hacen falta para acomodar strings de estos largos en las filas (estimación rápida) */
+function uTurnsFor(lay,lens){
+  if(!lay||!lay.px||!lay.px.length||!lens.length)return 0;
+  if(!lay._caps){const c=[]; blocksOf(lay).forEach(b=>rowsOf(lay,b).forEach(r=>c.push(r.ix.length))); lay._caps=c;}
+  const rem=lay._caps.slice(); let u=0;
+  for(const L of lens.slice().sort((a,b)=>b-a)){let bi=-1; rem.forEach((v,i)=>{if(v>=L&&(bi<0||v<rem[bi]))bi=i;}); if(bi>=0)rem[bi]-=L; else u++;}
+  return u;
+}
+/* acomoda los strings (largos `lens`, en orden) y `extra` paneles sueltos en un bloque.
+   Devuelve, para cada string, sus lugares en el orden de la cadena, y los lugares de los paneles sueltos. */
+function chainIn(lay,pool,lens,extra){
+  const rows=rowsOf(lay,pool), nR=rows.length; if(!nR)return {groups:lens.map(()=>[]),extra:[]};
+  const sc=new Map(); pool.forEach(i=>sc.set(i,shadeRisk(lay,i)));
+  const mid=(rows[0].r+rows[nR-1].r)/2;
+  rows.forEach(R=>{R.cap=R.ix.length; R.rank=R.ix.reduce((a,i)=>a+sc.get(i),0)/R.cap+0.02*Math.abs(R.r-mid); R.rem=R.cap; R.strs=[]; R.open=false;});
+  const order=lens.map((L,k)=>({L,k}));
+  const uList=[];
+  for(const it of order){
+    // primero una fila ya usada donde entre justo; si no, la mejor fila nueva (pegada a las usadas, si da igual)
+    let pick=null;
+    for(const R of rows)if(R.open&&R.rem>=it.L&&(!pick||R.rem<pick.rem))pick=R;
+    if(!pick){
+      const adj=R=>rows.some(Q=>Q.open&&Math.abs(Q.r-R.r)===1);
+      for(const R of rows){if(R.open||R.rem<it.L)continue; const v=R.rank+(rows.some(Q=>Q.open)&&!adj(R)?0.05:0); if(!pick||v<pick._v){pick=R;pick._v=v;}}
+    }
+    if(pick){pick.open=true; pick.rem-=it.L; pick.strs.push(it);} else uList.push(it);
+  }
+  const groups=lens.map(()=>[]), used=new Set();
+  // en cada fila: tramos seguidos para cada string, con la menor cantidad de saltos y lejos de los obstáculos
+  for(const R of rows){
+    if(!R.strs.length)continue;
+    const p=R.ix, c=p.length, k=R.strs.length, jmp=[0];
+    for(let j=1;j<c;j++)jmp.push(jmp[j-1]+(hopOf(lay,p[j-1],p[j]).len>0?1:0));
+    const sP=[0]; for(let j=0;j<c;j++)sP.push(sP[j]+sc.get(p[j]));
+    const INF=1e18, f=Array.from({length:c+1},()=>new Array(k+1).fill(INF)), from=Array.from({length:c+1},()=>new Array(k+1).fill(null)); f[0][0]=0;
+    for(let i=0;i<c;i++)for(let t=0;t<=k;t++){
+      const v=f[i][t]; if(v>=INF)continue;
+      const sk=v+(t===0?0.001:t<k?0.01:0); if(sk<f[i+1][t]){f[i+1][t]=sk;from[i+1][t]=[i,t,false];}
+      if(t<k){const L=R.strs[t].L, e=i+L; if(e<=c){const cost=v+(jmp[e-1]-jmp[i])+0.5*(sP[e]-sP[i]); if(cost<f[e][t+1]){f[e][t+1]=cost;from[e][t+1]=[i,t,true];}}}
+    }
+    let i=c,t=k; if(f[c][k]>=INF){uList.push(...R.strs); continue;}
+    while(i>0){const fr=from[i][t]; if(fr[2]){const st=R.strs[fr[1]]; for(let j=fr[0];j<i;j++){groups[st.k].push(p[j]); used.add(p[j]);}} i=fr[0]; t=fr[1];}
+  }
+  // strings que no entran en ninguna fila: zigzag por filas vecinas, así cada vuelta en U cae en el extremo de la fila.
+  // Primero un grupo de filas libres seguidas (el de menos sombra); si no alcanza, los lugares libres que queden.
+  if(uList.length){
+    uList.sort((x,y)=>x.k-y.k);
+    const need=uList.reduce((a,it)=>a+it.L,0), free=rows.filter(R=>!R.strs.length);
+    let best=null;
+    for(let a=0;a<free.length;a++){let cap=0,rk=0;
+      for(let b=a;b<free.length;b++){if(b>a&&free[b].r-free[b-1].r!==1)break; cap+=free[b].cap; rk+=free[b].rank;
+        if(cap>=need){const v=rk/(b-a+1); if(!best||v<best.v)best={a,b,v}; break;}}}
+    const snake=list=>{const z=[]; list.forEach((R,t)=>{const l=R.ix.filter(i=>!used.has(i)); z.push(...(t%2?l.reverse():l));}); return z;};
+    let z=best?snake(free.slice(best.a,best.b+1)):[];
+    if(z.length<need)z=snake(rows.filter(R=>R.ix.some(i=>!used.has(i))));
+    let q=0; for(const it of uList){const ch=z.slice(q,q+it.L); q+=it.L; ch.forEach(i=>used.add(i)); groups[it.k]=ch;}
+  }
+  // paneles sueltos: en los lugares libres con menos sombra
+  const ex=pool.filter(i=>!used.has(i)).sort((a,b)=>sc.get(a)-sc.get(b)).slice(0,Math.max(0,extra|0));
+  return {groups,extra:ex};
+}
+/* recorrido de cada string: saltos con extensión y vueltas en U */
+function chainInfo(lay,ch){
+  const hops=[]; for(let j=1;j<ch.length;j++){const h=hopOf(lay,ch[j-1],ch[j]); if(h.len>0||h.u)hops.push(h);}
+  return {saltos:hops.filter(h=>!h.u).map(h=>h.len), us:hops.filter(h=>h.u).map(h=>h.len)};
+}
 /* colores por entrada MPPT; los strings de una misma entrada alternan dos tonos */
 const MP_COL=['#1f5fa8','#c2671b','#23875a','#8a3fb8','#b03a48','#12808c','#7d6b12','#4d5b66'];
 function mpCol(i,alt){const h=MP_COL[i%MP_COL.length]; if(!alt)return h; const n=parseInt(h.slice(1),16),mix=c=>Math.round(c+(255-c)*0.28); return `rgb(${mix(n>>16&255)},${mix(n>>8&255)},${mix(n&255)})`;}
@@ -225,15 +323,17 @@ function panelPaint(st){
       if(bi>=0){for(let j=0;j<u.m.strs;j++)asg[bi].push({m:u.m,j}); rem[bi]-=u.size; continue;}
       for(let j=0;j<u.m.strs;j++){let b2=most(u.m.n); if(b2<0)b2=rem.indexOf(Math.max(...rem)); asg[b2].push({m:u.m,j}); rem[b2]-=u.m.n;}
     }
-    let extra=Math.max(0,r.P-r.used); const idx=[], col=[];
+    let extra=Math.max(0,r.P-r.used); const idx=[], col=[], chains=[];
     bl.forEach((pool,bi)=>{
       asg[bi].sort((a,b)=>a.m.idx-b.m.idx||a.j-b.j);
       let cnt=asg[bi].reduce((a,g)=>a+g.m.n,0), add=0; if(extra>0){add=Math.min(extra,Math.max(0,pool.length-cnt)); extra-=add;}
-      const got=pickIn(lay,pool,cnt+add); let t=0;
-      for(const g of asg[bi]){const sn=nums.get(g.m.idx+'|'+r.id+'|'+g.j); for(let q=0;q<g.m.n&&t<got.length;q++){idx.push(got[t]); col.push({c:mpCol(g.m.idx,g.j%2===1),mp:g.m.mp||g.m,sn:sn?sn.num:null}); t++;}}
-      for(;t<got.length;t++){idx.push(got[t]); col.push(null);}
+      const got=chainIn(lay,pool,asg[bi].map(g=>g.m.n),add);
+      asg[bi].forEach((g,k)=>{const sn=nums.get(g.m.idx+'|'+r.id+'|'+g.j), ch=got.groups[k]||[];
+        ch.forEach(i=>{idx.push(i); col.push({c:mpCol(g.m.idx,g.j%2===1),mp:g.m.mp||g.m,sn:sn?sn.num:null});});
+        chains.push(Object.assign({sn:sn?sn.num:null,mp:g.m.mp||g.m,n:g.m.n,ix:ch},chainInfo(lay,ch)));});
+      got.extra.forEach(i=>{idx.push(i); col.push(null);});
     });
-    const val={idx,col,lay}; lay._pp={key,val}; out.set(r.id,val);
+    const val={idx,col,lay,chains}; lay._pp={key,val}; out.set(r.id,val);
   }
   return out;
 }
@@ -248,6 +348,26 @@ function drawStringLabels(c,T,paint,fs){
       c.fillStyle='rgba(255,255,255,.92)'; c.fillRect(q[0]-w/2,q[1]-fs*0.65,w,fs*1.3); c.fillStyle='#1d2a33'; c.fillText(t,q[0],q[1]+0.5);
     }
   }
+}
+
+/* recorrido de cada cadena: línea fina por el centro de los paneles; los saltos con extensión y las vueltas en U, punteados */
+function drawChains(c,T,paint,lw){
+  c.save(); c.lineCap='round'; c.lineJoin='round';
+  for(const [,p] of paint){
+    if(!p.chains)continue;
+    for(const ch of p.chains){
+      const ix=ch.ix; if(!ix||ix.length<2)continue;
+      const ctr=i=>{const r=p.lay.px[i]; return T([(r[0][0]+r[2][0])/2,(r[0][1]+r[2][1])/2]);};
+      for(let j=1;j<ix.length;j++){
+        const a=ctr(ix[j-1]), b=ctr(ix[j]), h=hopOf(p.lay,ix[j-1],ix[j]), hop=h.len>0||h.u;
+        c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]);
+        c.setLineDash(hop?[lw*3,lw*2.2]:[]); c.lineWidth=hop?lw*1.5:lw; c.strokeStyle=hop?'rgba(176,34,28,.95)':'rgba(255,255,255,.85)'; c.stroke();
+      }
+      const a=ctr(ix[0]), z=ctr(ix[ix.length-1]); c.setLineDash([]);
+      [[a,'#ffffff'],[z,'#1d2a33']].forEach(([q,f])=>{c.beginPath(); c.arc(q[0],q[1],lw*2.2,0,Math.PI*2); c.fillStyle=f; c.fill(); c.lineWidth=lw*0.8; c.strokeStyle='#1d2a33'; c.stroke();});
+    }
+  }
+  c.restore();
 }
 
 /* ---- lienzo ---- */
@@ -452,8 +572,8 @@ function drawOverlay(c,T,o){
     c.strokeStyle='rgba(160,30,25,.55)'; c.lineWidth=1; for(let t=x0-(y1-y0);t<x1;t+=7){c.beginPath(); c.moveTo(t,y1); c.lineTo(t+(y1-y0),y0); c.stroke();}
     c.restore(); c.beginPath(); z.poly.forEach((p,j)=>{const q=T(p); j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);}); c.closePath();
     c.setLineDash([5,3]); c.lineWidth=sel?2.5:1.5; c.strokeStyle='#a01e19'; c.stroke(); c.setLineDash([]);});
-  if(o.labels)drawStringLabels(c,T,paint,o.lfs||12);
-  else if(o.ui){let big=false; for(const [,p] of paint){const r=p.lay.px[p.idx[0]]; if(r){const a=T(r[0]),b=T(r[2]); big=Math.min(Math.abs(b[0]-a[0])||99,Math.abs(b[1]-a[1])||99)>22||Math.hypot(b[0]-a[0],b[1]-a[1])>40;} break;} if(big)drawStringLabels(c,T,paint,11);}
+  if(o.labels){drawChains(c,T,paint,o.lfs?Math.max(1.4,o.lfs/7):1.6); drawStringLabels(c,T,paint,o.lfs||12);}
+  else if(o.ui){let big=false; for(const [,p] of paint){const r=p.lay.px[p.idx[0]]; if(r){const a=T(r[0]),b=T(r[2]); big=Math.min(Math.abs(b[0]-a[0])||99,Math.abs(b[1]-a[1])||99)>22||Math.hypot(b[0]-a[0],b[1]-a[1])>40;} break;} if(big){drawChains(c,T,paint,1.5); drawStringLabels(c,T,paint,11);}}
   return st;
 }
 /* leyenda de colores: una entrada por MPPT con paneles dibujados */
