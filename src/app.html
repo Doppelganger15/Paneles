@@ -190,7 +190,7 @@ table.tb td.n{white-space:nowrap}
 <body>
 
 <div id="bar">
-  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v2.3</small></div>
+  <div class="brand">Diseño fotovoltaico · BLUETTI <small>v2.4</small></div>
   <button class="sec" id="bNew" title="Empezar un proyecto vacío">Nuevo</button>
   <button class="sec" id="bOpen" title="Abrir un proyecto guardado (.json)">Abrir</button>
   <button id="bSave" title="Guardar el proyecto en un archivo .json">Guardar</button>
@@ -284,7 +284,7 @@ table.tb td.n{white-space:nowrap}
       <label class="f">Despeje alrededor de obstáculos del techo <span class="u">(cm)</span><input class="i" data-k="crit.despeje" data-num inputmode="decimal"></label>
       <label class="f">Filas en techo plano<select class="i" data-k="crit.filas"><option value="mediodia">Libres a las 12 h (21 jun)</option><option value="10a14">Libres de 10 a 14 h (21 jun)</option></select></label>
     </div>
-    <p class="hint" style="margin:10px 0 0">Pasillos en automático: en techos inclinados con más de 3 filas, un pasillo cada 2 filas en vertical o cada 4 en horizontal, para llegar a cada panel sin pisar otro. En techos planos el paso entre filas ya sirve de pasillo. El largo máximo de bloque corta las filas largas en tramos iguales, con un pasillo entre tramos. PVGIS calcula con paneles bien ventilados; sobre un techo inclinado se calientan más, y la generación de esas superficies se descuenta en el porcentaje de <i>Calor de paneles sobre techo inclinado</i>. Cada string se arma en una sola fila, aunque tenga que saltar un obstáculo con una extensión; la vuelta en U a la fila de al lado se evita si cuesta menos paneles que el porcentaje indicado (0 = siempre el máximo de paneles).</p>
+    <p class="hint" style="margin:10px 0 0">Pasillos en automático: en techos inclinados con más de 3 filas, un pasillo cada 2 filas en vertical o cada 4 en horizontal, para llegar a cada panel sin pisar otro. En techos planos el paso entre filas ya sirve de pasillo. El largo máximo de bloque corta las filas largas en tramos iguales, con un pasillo entre tramos. PVGIS calcula con paneles bien ventilados; sobre un techo inclinado se calientan más, y la generación de esas superficies se descuenta en el porcentaje de <i>Calor de paneles sobre techo inclinado</i>. Cada string se arma en una sola fila, aunque tenga que saltar un pasillo o un obstáculo con una extensión; la vuelta en U a la fila de al lado se evita si cuesta menos paneles que el porcentaje indicado (0 = siempre el máximo de paneles).</p>
   </div>
 </section>
 
@@ -395,7 +395,7 @@ table.tb td.n{white-space:nowrap}
 const LOGO='data:image/png;base64,/*LOGO*/';
 const LOGO_NAVAL='data:image/png;base64,/*NAVAL*/';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const VERSION='2.3';
+const VERSION='2.4';
 /* el manual de esta versión, en el Drive de Naval Motor (lo completa build.py desde manual_url.txt) */
 const MANUAL_URL='/*MANUAL_URL*/';
 
@@ -1453,7 +1453,7 @@ function chainNote(st){
   if(rect.length)parts.push(`${snList(rect)} en una sola fila`);
   const g=new Map(); L.filter(c=>c.saltos.length||c.us).forEach(c=>{const k=`${c.us}|${c.saltos.length}|${c.saltos.length?fmt(Math.max(...c.saltos),1):''}`; if(!g.has(k))g.set(k,[]); g.get(k).push(c.sn);});
   for(const [k,sn] of g){const [u,ns,mx]=k.split('|').map((x,i)=>i<2?+x:x), t=[];
-    if(ns)t.push(`${ns===1?'un salto':ns+' saltos'} sobre obstáculos (hasta ${mx} m)`);
+    if(ns)t.push(`${ns===1?'un salto':ns+' saltos'} con extensión sobre un pasillo u obstáculo (hasta ${mx} m)`);
     if(u)t.push(`${u===1?'una vuelta':u+' vueltas'} en U`);
     parts.push(`${snList(sn)}: ${t.join(' y ')}`);}
   const dmax=Math.max(...L.map(c=>c.dv)), us=L.some(c=>c.us);

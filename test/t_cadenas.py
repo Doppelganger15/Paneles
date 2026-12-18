@@ -49,7 +49,7 @@ async def main():
         await pg.locator('#cvWrap').screenshot(path=str(T/f'out/cadenas_{EQ}_{CANT}_{int(OBS)}_zoom.png'))
         # lista de «Paneles a instalar» y efecto del criterio de vueltas en U
         await pg.click('[data-go="superficies"]'); await pg.wait_for_timeout(200)
-        ops=await pg.evaluate("()=>[...document.querySelectorAll('#supList [data-panfield] option')].slice(0,6).map(o=>o.textContent)")
+        ops=await pg.evaluate("()=>[...document.querySelectorAll('#supList [data-panfield] option')].slice(0,40).map(o=>o.textContent)")
         print('lista:',ops)
         for tol in [0,20]:
             r=await pg.evaluate("(t)=>{FV.S.crit.tolU=t; const st=FV.designStrings(); return st.sups.map(x=>[x.nombre,x.used,x.txt]);}",tol)

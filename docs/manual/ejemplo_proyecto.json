@@ -1,6 +1,6 @@
 {
  "tipo": "bluetti-fv-proyecto",
- "version": "2.3",
+ "version": "2.4",
  "proyecto": {
   "nombre": "Galpón de ejemplo",
   "cliente": "Cliente de ejemplo S.A.",
@@ -37,7 +37,7 @@
   "norte": 0,
   "zonas": [
    {
-    "id": "jy93gs",
+    "id": "ynj249",
     "poly": [
      [
       1180,
@@ -58,7 +58,7 @@
     ]
    },
    {
-    "id": "dhnci5",
+    "id": "w76nsf",
     "poly": [
      [
       1240,
@@ -123,7 +123,7 @@
  },
  "sup": [
   {
-   "id": "7095at",
+   "id": "trsflu",
    "nombre": "Galpón · agua norte",
    "montaje": "inclinado",
    "incl": 20,
@@ -212,7 +212,7 @@
    }
   },
   {
-   "id": "rxdgt6",
+   "id": "w9bi4s",
    "nombre": "Galpón · agua sur",
    "montaje": "inclinado",
    "incl": 20,
@@ -301,7 +301,7 @@
    }
   },
   {
-   "id": "g2ys7w",
+   "id": "upnif4",
    "nombre": "Terraza",
    "montaje": "plano",
    "incl": 15,
@@ -388,7 +388,7 @@
  ],
  "obs": [
   {
-   "id": "oxhab8",
+   "id": "sovbzi",
    "nombre": "Edificio vecino",
    "dir": 330,
    "altura": 9,

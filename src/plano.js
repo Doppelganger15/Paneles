@@ -232,7 +232,7 @@ function hopOf(lay,a,b){
 /* vueltas en U que hacen falta para acomodar strings de estos largos en las filas (estimación rápida) */
 function uTurnsFor(lay,lens){
   if(!lay||!lay.px||!lay.px.length||!lens.length)return 0;
-  if(!lay._caps){const c=[]; blocksOf(lay).forEach(b=>rowsOf(lay,b).forEach(r=>c.push(r.ix.length))); lay._caps=c;}
+  if(!lay._caps)lay._caps=rowsOf(lay,lay.px.map((_,i)=>i)).map(r=>r.ix.length);
   const rem=lay._caps.slice(); let u=0;
   for(const L of lens.slice().sort((a,b)=>b-a)){let bi=-1; rem.forEach((v,i)=>{if(v>=L&&(bi<0||v<rem[bi]))bi=i;}); if(bi>=0)rem[bi]-=L; else u++;}
   return u;
@@ -243,24 +243,35 @@ function chainIn(lay,pool,lens,extra){
   const rows=rowsOf(lay,pool), nR=rows.length; if(!nR)return {groups:lens.map(()=>[]),extra:[]};
   const sc=new Map(); pool.forEach(i=>sc.set(i,shadeRisk(lay,i)));
   const mid=(rows[0].r+rows[nR-1].r)/2;
-  rows.forEach(R=>{R.cap=R.ix.length; R.rank=R.ix.reduce((a,i)=>a+sc.get(i),0)/R.cap+0.02*Math.abs(R.r-mid); R.rem=R.cap; R.strs=[]; R.open=false;});
-  const order=lens.map((L,k)=>({L,k}));
+  rows.forEach(R=>{R.cap=R.ix.length; R.rank=R.ix.reduce((a,i)=>a+sc.get(i),0)/R.cap+0.02*Math.abs(R.r-mid); R.rem=R.cap; R.strs=[]; R.open=false; R.res=null;});
   const uList=[];
-  for(const it of order){
-    // primero una fila ya usada donde entre justo; si no, la mejor fila nueva (pegada a las usadas, si da igual)
+  // 1) cada string en una fila donde entre entero: primero una fila ya usada donde entre justo; si no, la mejor fila nueva
+  for(const it of lens.map((L,k)=>({L,k}))){
     let pick=null;
     for(const R of rows)if(R.open&&R.rem>=it.L&&(!pick||R.rem<pick.rem))pick=R;
     if(!pick){
-      const adj=R=>rows.some(Q=>Q.open&&Math.abs(Q.r-R.r)===1);
-      for(const R of rows){if(R.open||R.rem<it.L)continue; const v=R.rank+(rows.some(Q=>Q.open)&&!adj(R)?0.05:0); if(!pick||v<pick._v){pick=R;pick._v=v;}}
+      const adj=R=>rows.some(Q=>Q.open&&Math.abs(Q.r-R.r)===1), any=rows.some(Q=>Q.open);
+      for(const R of rows){if(R.open||R.rem<it.L)continue; const v=R.rank+(any&&!adj(R)?0.05:0); if(!pick||v<pick._v){pick=R;pick._v=v;}}
     }
     if(pick){pick.open=true; pick.rem-=it.L; pick.strs.push(it);} else uList.push(it);
   }
+  // 2) los que no entran en ninguna fila: vuelta en U por el extremo derecho de dos filas vecinas
+  const snakeList=[];
+  for(const it of uList){
+    let best=null;
+    for(let j=0;j<nR-1;j++){const A=rows[j],B=rows[j+1]; if(B.r-A.r!==1||A.res||B.res||A.rem<1||B.rem<1||A.rem+B.rem<it.L)continue;
+      const v=A.rank+B.rank; if(!best||v<best.v)best={A,B,v};}
+    if(!best){snakeList.push(it);continue;}
+    const {A,B}=best; let na=Math.min(A.rem,it.L-1), nb=it.L-na; if(nb>B.rem){nb=B.rem; na=it.L-nb;}
+    A.rem-=na; B.rem-=nb; A.res={k:it.k,n:na,first:true}; B.res={k:it.k,n:nb,first:false}; A.open=B.open=true;
+  }
   const groups=lens.map(()=>[]), used=new Set();
-  // en cada fila: tramos seguidos para cada string, con la menor cantidad de saltos y lejos de los obstáculos
+  // 3) en cada fila: tramos seguidos para cada string, con la menor cantidad de saltos y lejos de los obstáculos
   for(const R of rows){
+    const nres=R.res?R.res.n:0, p=R.ix.slice(0,R.ix.length-nres);
+    if(R.res){const seg=R.ix.slice(R.ix.length-nres); seg.forEach(i=>used.add(i)); R.res.seg=seg;}
     if(!R.strs.length)continue;
-    const p=R.ix, c=p.length, k=R.strs.length, jmp=[0];
+    const c=p.length, k=R.strs.length, jmp=[0];
     for(let j=1;j<c;j++)jmp.push(jmp[j-1]+(hopOf(lay,p[j-1],p[j]).len>0?1:0));
     const sP=[0]; for(let j=0;j<c;j++)sP.push(sP[j]+sc.get(p[j]));
     const INF=1e18, f=Array.from({length:c+1},()=>new Array(k+1).fill(INF)), from=Array.from({length:c+1},()=>new Array(k+1).fill(null)); f[0][0]=0;
@@ -269,14 +280,16 @@ function chainIn(lay,pool,lens,extra){
       const sk=v+(t===0?0.001:t<k?0.01:0); if(sk<f[i+1][t]){f[i+1][t]=sk;from[i+1][t]=[i,t,false];}
       if(t<k){const L=R.strs[t].L, e=i+L; if(e<=c){const cost=v+(jmp[e-1]-jmp[i])+0.5*(sP[e]-sP[i]); if(cost<f[e][t+1]){f[e][t+1]=cost;from[e][t+1]=[i,t,true];}}}
     }
-    let i=c,t=k; if(f[c][k]>=INF){uList.push(...R.strs); continue;}
+    if(f[c][k]>=INF){snakeList.push(...R.strs); continue;}
+    let i=c,t=k;
     while(i>0){const fr=from[i][t]; if(fr[2]){const st=R.strs[fr[1]]; for(let j=fr[0];j<i;j++){groups[st.k].push(p[j]); used.add(p[j]);}} i=fr[0]; t=fr[1];}
   }
-  // strings que no entran en ninguna fila: zigzag por filas vecinas, así cada vuelta en U cae en el extremo de la fila.
-  // Primero un grupo de filas libres seguidas (el de menos sombra); si no alcanza, los lugares libres que queden.
-  if(uList.length){
-    uList.sort((x,y)=>x.k-y.k);
-    const need=uList.reduce((a,it)=>a+it.L,0), free=rows.filter(R=>!R.strs.length);
+  // cadenas con vuelta en U: la primera fila hacia el extremo, la segunda de vuelta desde el extremo
+  for(const R of rows){if(!R.res||!R.res.first)continue; const B=rows.find(Q=>Q.res&&!Q.res.first&&Q.res.k===R.res.k); groups[R.res.k]=[...R.res.seg,...(B?B.res.seg.slice().reverse():[])];}
+  // 4) strings más largos que dos filas: zigzag por un grupo de filas libres seguidas (el de menos sombra), o por lo que quede
+  if(snakeList.length){
+    snakeList.sort((x,y)=>x.k-y.k);
+    const need=snakeList.reduce((a,it)=>a+it.L,0), free=rows.filter(R=>!R.strs.length&&!R.res);
     let best=null;
     for(let a=0;a<free.length;a++){let cap=0,rk=0;
       for(let b=a;b<free.length;b++){if(b>a&&free[b].r-free[b-1].r!==1)break; cap+=free[b].cap; rk+=free[b].rank;
@@ -284,9 +297,9 @@ function chainIn(lay,pool,lens,extra){
     const snake=list=>{const z=[]; list.forEach((R,t)=>{const l=R.ix.filter(i=>!used.has(i)); z.push(...(t%2?l.reverse():l));}); return z;};
     let z=best?snake(free.slice(best.a,best.b+1)):[];
     if(z.length<need)z=snake(rows.filter(R=>R.ix.some(i=>!used.has(i))));
-    let q=0; for(const it of uList){const ch=z.slice(q,q+it.L); q+=it.L; ch.forEach(i=>used.add(i)); groups[it.k]=ch;}
+    let q=0; for(const it of snakeList){const ch=z.slice(q,q+it.L); q+=it.L; ch.forEach(i=>used.add(i)); groups[it.k]=ch;}
   }
-  // paneles sueltos: en los lugares libres con menos sombra
+  // 5) paneles sueltos: en los lugares libres con menos sombra
   const ex=pool.filter(i=>!used.has(i)).sort((a,b)=>sc.get(a)-sc.get(b)).slice(0,Math.max(0,extra|0));
   return {groups,extra:ex};
 }
@@ -315,24 +328,14 @@ function panelPaint(st){
     if(!(r.mppts&&r.mppts.length)){const idx=choosePos(lay,r.P); out.set(r.id,{idx,col:new Array(idx.length).fill(null),lay}); continue;}
     const key=JSON.stringify([r.P,r.used,r.mppts.map(m=>[m.idx,m.strs,m.n])]);
     if(lay._pp&&lay._pp.key===key){out.set(r.id,lay._pp.val);continue;}
-    const bl=blocksOf(lay), rem=bl.map(b=>b.length), asg=bl.map(()=>[]);
-    const units=r.mppts.map(m=>({m,size:m.strs*m.n})).sort((a,b)=>b.size-a.size||a.m.idx-b.m.idx);
-    const most=need=>{let bi=-1; rem.forEach((v,i)=>{if(v>=need&&(bi<0||v>rem[bi]))bi=i;}); return bi;};
-    for(const u of units){
-      const bi=most(u.size);
-      if(bi>=0){for(let j=0;j<u.m.strs;j++)asg[bi].push({m:u.m,j}); rem[bi]-=u.size; continue;}
-      for(let j=0;j<u.m.strs;j++){let b2=most(u.m.n); if(b2<0)b2=rem.indexOf(Math.max(...rem)); asg[b2].push({m:u.m,j}); rem[b2]-=u.m.n;}
-    }
-    let extra=Math.max(0,r.P-r.used); const idx=[], col=[], chains=[];
-    bl.forEach((pool,bi)=>{
-      asg[bi].sort((a,b)=>a.m.idx-b.m.idx||a.j-b.j);
-      let cnt=asg[bi].reduce((a,g)=>a+g.m.n,0), add=0; if(extra>0){add=Math.min(extra,Math.max(0,pool.length-cnt)); extra-=add;}
-      const got=chainIn(lay,pool,asg[bi].map(g=>g.m.n),add);
-      asg[bi].forEach((g,k)=>{const sn=nums.get(g.m.idx+'|'+r.id+'|'+g.j), ch=got.groups[k]||[];
-        ch.forEach(i=>{idx.push(i); col.push({c:mpCol(g.m.idx,g.j%2===1),mp:g.m.mp||g.m,sn:sn?sn.num:null});});
-        chains.push(Object.assign({sn:sn?sn.num:null,mp:g.m.mp||g.m,n:g.m.n,ix:ch},chainInfo(lay,ch)));});
-      got.extra.forEach(i=>{idx.push(i); col.push(null);});
-    });
+    // cadenas por fila completa: un string puede cruzar un pasillo o un obstáculo con una extensión (salto)
+    const strs=[]; r.mppts.slice().sort((a,b)=>a.idx-b.idx).forEach(m=>{for(let j=0;j<m.strs;j++)strs.push({m,j});});
+    const extra=Math.max(0,r.P-r.used), idx=[], col=[], chains=[];
+    const got=chainIn(lay,lay.px.map((_,i)=>i),strs.map(g=>g.m.n),Math.min(extra,Math.max(0,lay.px.length-r.used)));
+    strs.forEach((g,k)=>{const sn=nums.get(g.m.idx+'|'+r.id+'|'+g.j), ch=got.groups[k]||[];
+      ch.forEach(i=>{idx.push(i); col.push({c:mpCol(g.m.idx,g.j%2===1),mp:g.m.mp||g.m,sn:sn?sn.num:null});});
+      chains.push(Object.assign({sn:sn?sn.num:null,mp:g.m.mp||g.m,n:g.m.n,ix:ch},chainInfo(lay,ch)));});
+    got.extra.forEach(i=>{idx.push(i); col.push(null);});
     const val={idx,col,lay,chains}; lay._pp={key,val}; out.set(r.id,val);
   }
   return out;

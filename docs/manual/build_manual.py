@@ -6,7 +6,7 @@ from PIL import Image
 M = Path(__file__).resolve().parent
 R = M.parent.parent
 IMG = M / 'img'
-VERSION_MANUAL = '1.9'
+VERSION_MANUAL = '2.0'
 VERSION_HERRAMIENTA = re.search(r"const VERSION='([^']+)'", (R / 'src/app.html').read_text(encoding='utf-8')).group(1)
 FONTS = (R / 'assets/fonts.css').read_text(encoding='utf-8')
 LOGO = (R / 'assets/bluetti_logo.b64').read_text().strip()
@@ -236,7 +236,7 @@ PAGES.append(page(7, 'Paso 3 · Dos aguas y paneles por equipo', 'Cada agua de u
 {calc('Cuántos paneles se usan', [
     'En <i>Paneles a instalar</i>, <b>Automático</b> es lo que entra en el dibujo, hasta lo que admite el equipo en entradas MPPT, corriente y potencia, y siempre en strings completos.',
     'Si el equipo no alcanza para todas las superficies, las entradas y la potencia van primero a las que más generan. Con PVGIS cargado usa la generación real; si no, una estimación por orientación e inclinación. Si dos generan parecido, manda el orden de la lista (<i>Subir</i>).',
-    'Filas paralelas a la cumbrera. Cada string va en <b>una sola fila</b>, aunque salte un obstáculo; si es más largo que la fila, sigue en zigzag con la vuelta en U en el extremo. Las filas se eligen lejos de los obstáculos del techo.',
+    'Filas paralelas a la cumbrera. Cada string va en <b>una sola fila</b>, aunque salte un pasillo o un obstáculo con una extensión; si la fila no alcanza, dobla en U en el extremo. Las filas se eligen lejos de los obstáculos del techo.',
     'Un string nunca mezcla dos aguas: cada superficie va a sus propias entradas MPPT. Si un MPPT tiene lugar libre, puede llevar en paralelo strings de otra agua, siempre del mismo largo y si el equipo lo admite; la herramienta lo avisa.',
     'En <i>Paneles a instalar</i> elegís lo que de verdad se va a instalar: lo automático u otra cantidad de la lista. Si en un agua elegís menos, las entradas que quedan libres pasan a la otra; si elegís más, la otra se achica. Con <i>Escribir otra cantidad</i> se carga cualquier número; si el equipo no puede conectarlo todo, es un <b>error</b>.',
 ])}
